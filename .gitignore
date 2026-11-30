@@ -1,0 +1,8 @@
+# Keep database credentials and the shared map password out of Git.
+/config.php
+
+# Local operating-system files.
+.DS_Store
+Thumbs.db
+.idea
+kaart.iml

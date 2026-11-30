@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5ef">
+    <title>Armenië — reiskaart</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    >
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #25291f;
+        background: #f7f5ef;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; }
+      button { font: inherit; }
+
+      .app {
+        display: grid;
+        grid-template-columns: 350px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        z-index: 500;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        padding: 32px 26px 24px;
+        background: #f7f5ef;
+        border-right: 1px solid #e6e2d7;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: #737766;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 38px;
+        font-weight: 500;
+        letter-spacing: -.04em;
+        line-height: 1;
+      }
+
+      .intro {
+        margin: 13px 0 0;
+        color: #66695e;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .sync-status {
+        margin: -13px 0 0;
+        color: #77796e;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .sync-status.shared { color: #526443; }
+      .sync-status.error { color: #9c4e3b; }
+
+      .login-form { display: grid; gap: 8px; }
+      .login-form[hidden] { display: none; }
+      .login-label { color: #66695e; font-size: 12px; font-weight: 650; }
+      .login-row { display: flex; gap: 7px; }
+      .login-row input {
+        flex: 1;
+        min-width: 0;
+        padding: 9px 10px;
+        background: #fffefa;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
+      .login-row button, .logout-button {
+        padding: 0 12px;
+        color: white;
+        background: #526443;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .login-row button:hover, .logout-button:hover { background: #405235; }
+      .logout-button { min-height: 34px; }
+      .login-error { margin: 0; color: #9c4e3b; font-size: 12px; }
+
+      .add-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        width: 100%;
+        min-height: 48px;
+        padding: 0 16px;
+        color: white;
+        background: #526443;
+        border: 0;
+        border-radius: 9px;
+        cursor: pointer;
+        font-weight: 650;
+        transition: background .15s, transform .15s;
+      }
+
+      .add-button:hover { background: #405235; }
+      .add-button:disabled { cursor: not-allowed; opacity: .55; }
+      .add-button:active { transform: translateY(1px); }
+      .add-button:focus-visible, .action-button:focus-visible, .highlight:focus-visible,
+      .editor input:focus-visible, .editor textarea:focus-visible, .editor button:focus-visible,
+      .login-form input:focus-visible, .login-form button:focus-visible, .logout-button:focus-visible {
+        outline: 3px solid #a9bd8f;
+        outline-offset: 3px;
+      }
+
+      .add-button .plus { font-size: 21px; font-weight: 400; line-height: 1; }
+
+      .hint {
+        display: none;
+        margin: -14px 0 0;
+        padding: 11px 12px;
+        color: #43533a;
+        background: #e9eee2;
+        border-radius: 8px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .hint.visible { display: block; }
+
+      .list-heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 0 0 10px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing: .02em;
+      }
+
+      .count { color: #858779; font-size: 12px; }
+      .highlights { display: grid; gap: 7px; }
+
+      .highlight-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: transparent;
+        border-radius: 9px;
+      }
+
+      .highlight-row:hover, .highlight-row.active { background: #efede5; }
+      .highlight {
+        display: flex;
+        align-items: flex-start;
+        flex: 1;
+        gap: 11px;
+        min-width: 0;
+        padding: 8px 6px;
+        color: inherit;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .pin { flex: 0 0 auto; margin-top: 2px; font-size: 13px; }
+      .highlight-name { display: block; font-size: 13px; font-weight: 650; line-height: 1.4; }
+      .highlight-note { display: block; margin-top: 3px; color: #77796e; font-size: 11px; }
+      .highlight-description { display: block; margin-top: 5px; color: #66695e; font-size: 12px; line-height: 1.45; }
+      .highlight-actions { display: flex; flex: 0 0 auto; gap: 2px; }
+      .highlight-actions[hidden], .popup-actions[hidden] { display: none; }
+      .action-button {
+        padding: 6px;
+        color: #626657;
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .action-button:hover { background: #e4e1d8; }
+      .action-button.delete { color: #9c4e3b; }
+
+      .editor {
+        display: grid;
+        gap: 12px;
+        padding: 15px;
+        background: #efede5;
+        border: 1px solid #e5e1d5;
+        border-radius: 9px;
+      }
+      .editor[hidden] { display: none; }
+      .editor h2 { font-size: 14px; }
+      .editor label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .editor input[type="text"], .editor textarea {
+        width: 100%;
+        padding: 9px 10px;
+        color: #25291f;
+        background: #fffefa;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
+      .editor textarea { min-height: 76px; resize: vertical; }
+      .editor input[type="color"] {
+        width: 100%;
+        height: 38px;
+        padding: 3px;
+        background: #fffefa;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .editor-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+      .editor-buttons button {
+        min-height: 36px;
+        padding: 0 11px;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .save-button { color: white; background: #526443; }
+      .save-button:hover { background: #405235; }
+      .cancel-button, .move-button { color: #45483d; background: #e2dfd5; }
+      .move-button { width: 100%; }
+
+      .empty {
+        margin: 6px 0 0;
+        color: #77796e;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .sidebar-footer {
+        margin-top: auto;
+        padding-top: 16px;
+        color: #77796e;
+        border-top: 1px solid #e6e2d7;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
+      .map-wrap { position: relative; min-height: 100vh; }
+      #map { position: absolute; inset: 0; background: #e8e7df; }
+
+      .map-label {
+        position: absolute;
+        z-index: 400;
+        top: 18px;
+        right: 18px;
+        padding: 9px 13px;
+        color: #45483d;
+        background: rgba(247, 245, 239, .94);
+        border: 1px solid rgba(220, 216, 205, .9);
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(37, 41, 31, .08);
+        font-size: 12px;
+        font-weight: 650;
+        pointer-events: none;
+      }
+
+      .leaflet-popup-content-wrapper { border-radius: 9px; }
+      .popup-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+      .popup-note { display: block; margin-top: 6px; color: #66695e; font-size: 12px; line-height: 1.45; }
+      .popup-actions { display: flex; gap: 12px; margin-top: 8px; }
+      .popup-actions button {
+        margin-top: 10px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .popup-edit { color: #526443; }
+      .popup-delete { color: #9c4e3b; }
+
+      @media (max-width: 700px) {
+        .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(55vh, 1fr); }
+        .sidebar { gap: 18px; padding: 24px 20px 18px; border-right: 0; border-bottom: 1px solid #e6e2d7; }
+        h1 { font-size: 34px; }
+        .map-wrap { min-height: 55vh; }
+        #map { min-height: 55vh; }
+        .sidebar-footer { margin-top: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <aside class="sidebar" aria-label="Reishighlights">
+        <header>
+          <p class="eyebrow">Jouw reis, jouw kaart</p>
+          <h1>Armenië</h1>
+          <p class="intro">Verzamel plekken voor je reis. Zoom in op de kaart en prik je eigen highlights.</p>
+        </header>
+        <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
+        <form class="login-form" id="login-form" hidden>
+          <label class="login-label" for="shared-password">Gedeeld wachtwoord</label>
+          <div class="login-row">
+            <input id="shared-password" type="password" autocomplete="current-password" required>
+            <button type="submit">Inloggen</button>
+          </div>
+          <p class="login-error" id="login-error" hidden></p>
+        </form>
+        <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
+
+        <button class="add-button" id="add-button" type="button">
+          <span class="plus" aria-hidden="true">+</span>
+          Highlight toevoegen
+        </button>
+        <p class="hint" id="map-hint" role="status">Klik op de kaart waar je een highlight wilt zetten.</p>
+        <form class="editor" id="highlight-editor" hidden>
+          <h2 id="editor-heading">Nieuwe highlight</h2>
+          <label for="highlight-name">Naam</label>
+          <input id="highlight-name" name="name" type="text" maxlength="80" required>
+          <label for="highlight-description">Omschrijving</label>
+          <textarea id="highlight-description" name="description" maxlength="500" placeholder="Wat wil je over deze plek onthouden?"></textarea>
+          <label for="highlight-color">Prikkleur</label>
+          <input id="highlight-color" name="color" type="color" value="#bd694e">
+          <button class="move-button" id="move-pin-button" type="button" hidden>Prik verplaatsen op de kaart</button>
+          <div class="editor-buttons">
+            <button class="save-button" type="submit">Bewaren</button>
+            <button class="cancel-button" id="cancel-editor" type="button">Annuleren</button>
+          </div>
+        </form>
+
+        <section aria-labelledby="highlights-heading">
+          <div class="list-heading">
+            <h2 id="highlights-heading">Jouw highlights</h2>
+            <span class="count" id="highlight-count"></span>
+          </div>
+          <div class="highlights" id="highlights"></div>
+          <p class="empty" id="empty-message" hidden>Er staan nog geen plekken op je lijst.</p>
+        </section>
+
+        <footer class="sidebar-footer">
+          Highlights worden gedeeld via de SiteGround-database. Kaartgegevens © OpenStreetMap-bijdragers.
+        </footer>
+      </aside>
+
+      <section class="map-wrap" aria-label="OpenStreetMap van Armenië">
+        <div id="map"></div>
+        <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP</div>
+      </section>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script>
+      const STORAGE_KEY = "armenie-reiskaart-highlights";
+      const DEFAULT_PIN_COLOR = "#bd694e";
+      const starterHighlight = {
+        id: "dilijan-national-park",
+        name: "Dilijan National Park",
+        lat: 40.741,
+        lng: 44.879,
+        starter: true
+      };
+      const sevanHighlight = {
+        id: "lake-sevan",
+        name: "Sevan — Lake Sevan",
+        lat: 40.3667,
+        lng: 45.35,
+        starter: true
+      };
+
+      const map = L.map("map", { zoomControl: false }).setView([40.2, 44.6], 8);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'
+      }).addTo(map);
+
+      const markerLayer = L.featureGroup().addTo(map);
+      const addButton = document.getElementById("add-button");
+      const hint = document.getElementById("map-hint");
+      const list = document.getElementById("highlights");
+      const count = document.getElementById("highlight-count");
+      const emptyMessage = document.getElementById("empty-message");
+      const editor = document.getElementById("highlight-editor");
+      const editorHeading = document.getElementById("editor-heading");
+      const nameInput = document.getElementById("highlight-name");
+      const descriptionInput = document.getElementById("highlight-description");
+      const colorInput = document.getElementById("highlight-color");
+      const movePinButton = document.getElementById("move-pin-button");
+      const syncStatus = document.getElementById("sync-status");
+      const loginForm = document.getElementById("login-form");
+      const passwordInput = document.getElementById("shared-password");
+      const loginError = document.getElementById("login-error");
+      const logoutButton = document.getElementById("logout-button");
+      let placementMode = null;
+      let editingId = null;
+      let pendingLocation = null;
+      let highlights = loadHighlights();
+      const localHighlightsAtStart = highlights.map((item) => ({ ...item }));
+      let serverAvailable = true;
+      let authenticated = false;
+      let csrfToken = "";
+      let refreshInProgress = false;
+
+      function loadHighlights() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (saved && saved.version === 2 && Array.isArray(saved.highlights)) {
+            return normalizeHighlights(saved.highlights);
+          }
+          if (Array.isArray(saved)) {
+            return normalizeHighlights([
+              starterHighlight,
+              sevanHighlight,
+              ...saved.filter((item) => item && item.id !== starterHighlight.id && item.id !== sevanHighlight.id)
+            ]);
+          }
+        } catch (error) {
+          console.warn("Opgeslagen highlights konden niet worden gelezen.", error);
+        }
+        return normalizeHighlights([starterHighlight, sevanHighlight]);
+      }
+
+      function normalizeHighlights(items) {
+        return items
+          .filter((item) => item && typeof item.id === "string" && typeof item.name === "string")
+          .map((item) => ({
+            ...item,
+            description: typeof item.description === "string" ? item.description : "",
+            color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : DEFAULT_PIN_COLOR
+          }));
+      }
+
+      function saveHighlights() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, highlights }));
+        } catch (error) {
+          console.error("Highlights konden niet op dit apparaat worden bewaard.", error);
+          window.alert("Je highlight kon niet worden bewaard. Controleer de opslaginstellingen van je browser.");
+        }
+      }
+
+      function setSyncStatus(message, state = "") {
+        syncStatus.textContent = message;
+        syncStatus.className = `sync-status ${state}`;
+      }
+
+      async function apiRequest(action, options = {}) {
+        const headers = { "Content-Type": "application/json", ...options.headers };
+        if (options.body && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+        const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+          credentials: "same-origin",
+          ...options,
+          headers
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(result.error || `Serverfout (${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        return result;
+      }
+
+      function updateAuthenticationUI() {
+        loginForm.hidden = !serverAvailable || authenticated;
+        logoutButton.hidden = !authenticated;
+        addButton.disabled = serverAvailable && !authenticated;
+        document.querySelectorAll(".highlight-actions, .popup-actions").forEach((actions) => {
+          actions.hidden = serverAvailable && !authenticated;
+        });
+      }
+
+      async function refreshSharedHighlights() {
+        const result = await apiRequest("highlights");
+        highlights = normalizeHighlights(result.highlights);
+        saveHighlights();
+        render();
+        return result;
+      }
+
+      async function migrateLocalHighlightsIfNeeded(result) {
+        if (!result.firstSetup) return;
+        const localOnly = localHighlightsAtStart.filter((item) =>
+          item.id !== starterHighlight.id && item.id !== sevanHighlight.id
+        );
+        if (localOnly.length === 0) return;
+        setSyncStatus("Je bestaande highlights overzetten…");
+        for (const highlight of localOnly) {
+          await apiRequest("save", { method: "POST", body: JSON.stringify(highlight) });
+        }
+        await refreshSharedHighlights();
+      }
+
+      async function refreshIfIdle() {
+        if (!authenticated || refreshInProgress || !editor.hidden || placementMode) return;
+        refreshInProgress = true;
+        try {
+          await refreshSharedHighlights();
+        } catch (error) {
+          console.error("De gedeelde highlights konden niet worden ververst.", error);
+          if (error.status === 401) {
+            authenticated = false;
+            csrfToken = "";
+            updateAuthenticationUI();
+          }
+          setSyncStatus("Verversen mislukt. Controleer je verbinding.", "error");
+        } finally {
+          refreshInProgress = false;
+        }
+      }
+
+      async function saveHighlight(highlight) {
+        saveHighlights();
+        if (!serverAvailable) return;
+        if (!authenticated) {
+          setSyncStatus("Log in om wijzigingen met je vriend te delen.", "error");
+          return;
+        }
+        setSyncStatus("Wijzigingen opslaan…");
+        try {
+          await apiRequest("save", { method: "POST", body: JSON.stringify(highlight) });
+          setSyncStatus("Gedeelde kaart is bijgewerkt.", "shared");
+        } catch (error) {
+          console.error("Highlight kon niet worden opgeslagen.", error);
+          if (error.status === 401) {
+            authenticated = false;
+            csrfToken = "";
+            updateAuthenticationUI();
+          }
+          setSyncStatus(error.message, "error");
+          try {
+            await refreshSharedHighlights();
+          } catch (refreshError) {
+            console.error("De opgeslagen highlights konden niet opnieuw worden geladen.", refreshError);
+          }
+        }
+      }
+
+      async function deleteHighlight(id) {
+        saveHighlights();
+        if (!serverAvailable || !authenticated) return;
+        setSyncStatus("Wijzigingen opslaan…");
+        try {
+          await apiRequest("delete", { method: "POST", body: JSON.stringify({ id }) });
+          setSyncStatus("Gedeelde kaart is bijgewerkt.", "shared");
+        } catch (error) {
+          console.error("Highlight kon niet worden verwijderd.", error);
+          if (error.status === 401) {
+            authenticated = false;
+            csrfToken = "";
+            updateAuthenticationUI();
+          }
+          setSyncStatus(error.message, "error");
+          try {
+            await refreshSharedHighlights();
+          } catch (refreshError) {
+            console.error("De highlights konden na verwijderen niet opnieuw worden geladen.", refreshError);
+          }
+        }
+      }
+
+      async function initializeSharedDatabase() {
+        try {
+          const session = await apiRequest("session");
+          serverAvailable = true;
+          authenticated = session.authenticated;
+          csrfToken = session.csrfToken || "";
+          updateAuthenticationUI();
+          if (authenticated) {
+            const result = await refreshSharedHighlights();
+            await migrateLocalHighlightsIfNeeded(result);
+            setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
+          } else {
+            setSyncStatus("Log in om de gedeelde highlights te bekijken.");
+          }
+        } catch (error) {
+          console.error("De gedeelde database is niet bereikbaar.", error);
+          serverAvailable = false;
+          updateAuthenticationUI();
+          setSyncStatus("Database niet bereikbaar; je ziet alleen highlights op dit apparaat.", "error");
+        }
+      }
+
+      loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        loginError.hidden = true;
+        try {
+          const result = await apiRequest("login", {
+            method: "POST",
+            body: JSON.stringify({ password: passwordInput.value })
+          });
+          authenticated = true;
+          csrfToken = result.csrfToken;
+          passwordInput.value = "";
+          updateAuthenticationUI();
+          const sharedResult = await refreshSharedHighlights();
+          await migrateLocalHighlightsIfNeeded(sharedResult);
+          setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
+        } catch (error) {
+          loginError.textContent = error.message;
+          loginError.hidden = false;
+        }
+      });
+
+      logoutButton.addEventListener("click", async () => {
+        try {
+          await apiRequest("logout", { method: "POST", body: "{}" });
+        } catch (error) {
+          console.error("Uitloggen bij de gedeelde kaart is mislukt.", error);
+        }
+        authenticated = false;
+        csrfToken = "";
+        closeEditor();
+        stopPlacement();
+        updateAuthenticationUI();
+        setSyncStatus("Uitgelogd. Log in om highlights te bekijken.");
+      });
+
+      function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;"
+        })[character]);
+      }
+
+      function popupContent(highlight) {
+        const title = escapeHtml(highlight.name);
+        const description = highlight.description
+          ? `<span class="popup-note">${escapeHtml(highlight.description)}</span>`
+          : "";
+        const actions = `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`;
+        return `<p class="popup-title">${title}</p>${description}${actions}`;
+      }
+
+      function render() {
+        markerLayer.clearLayers();
+        list.replaceChildren();
+        count.textContent = String(highlights.length);
+        emptyMessage.hidden = highlights.length > 0;
+
+        highlights.forEach((highlight) => {
+          const icon = L.divIcon({
+            className: "",
+            html: `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${highlight.color || DEFAULT_PIN_COLOR}" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg>`,
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [0, -35]
+          });
+          const marker = L.marker([highlight.lat, highlight.lng], { icon }).addTo(markerLayer);
+          marker.bindPopup(popupContent(highlight));
+
+          const row = document.createElement("div");
+          row.className = "highlight-row";
+          const item = document.createElement("button");
+          item.className = "highlight";
+          item.type = "button";
+          const description = highlight.id === sevanHighlight.id
+            ? "Meer in Armenië"
+            : highlight.starter ? "Nationaal park" : "Eigen highlight";
+          const extraDescription = highlight.description
+            ? `<span class="highlight-description">${escapeHtml(highlight.description)}</span>`
+            : "";
+          item.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span>${extraDescription}</span>`;
+          item.addEventListener("click", () => {
+            document.querySelectorAll(".highlight-row.active").forEach((active) => active.classList.remove("active"));
+            row.classList.add("active");
+            map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
+            marker.openPopup();
+          });
+          row.append(item);
+          const actions = document.createElement("div");
+          actions.className = "highlight-actions";
+          actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="Bewerk ${escapeHtml(highlight.name)}">Bewerk</button><button class="action-button delete" type="button" data-remove="${escapeHtml(highlight.id)}" aria-label="Verwijder ${escapeHtml(highlight.name)}">×</button>`;
+          row.append(actions);
+          list.append(row);
+        });
+        updateAuthenticationUI();
+      }
+
+      function showEditor(highlight = null) {
+        if (serverAvailable && !authenticated) return;
+        editingId = highlight ? highlight.id : null;
+        editorHeading.textContent = highlight ? "Highlight bewerken" : "Nieuwe highlight";
+        nameInput.value = highlight ? highlight.name : "";
+        descriptionInput.value = highlight ? highlight.description || "" : "";
+        colorInput.value = highlight ? highlight.color || DEFAULT_PIN_COLOR : DEFAULT_PIN_COLOR;
+        movePinButton.hidden = !highlight;
+        editor.hidden = false;
+        nameInput.focus();
+      }
+
+      function closeEditor() {
+        editor.hidden = true;
+        editingId = null;
+        pendingLocation = null;
+      }
+
+      function startPlacement(mode) {
+        placementMode = mode;
+        hint.textContent = mode === "move"
+          ? "Klik op de kaart op de nieuwe locatie van je highlight."
+          : "Klik op de kaart waar je een highlight wilt zetten.";
+        hint.classList.add("visible");
+        map.getContainer().style.cursor = "crosshair";
+      }
+
+      function stopPlacement() {
+        placementMode = null;
+        hint.classList.remove("visible");
+        map.getContainer().style.cursor = "";
+      }
+
+      addButton.addEventListener("click", () => {
+        if (serverAvailable && !authenticated) return;
+        if (placementMode) {
+          stopPlacement();
+          addButton.innerHTML = '<span class="plus" aria-hidden="true">+</span> Highlight toevoegen';
+          return;
+        }
+        closeEditor();
+        startPlacement("add");
+        addButton.innerHTML = '<span class="plus" aria-hidden="true">×</span> Annuleren';
+      });
+
+      map.on("click", (event) => {
+        if (!placementMode) return;
+        const mode = placementMode;
+        pendingLocation = { lat: event.latlng.lat, lng: event.latlng.lng };
+        stopPlacement();
+        addButton.innerHTML = '<span class="plus" aria-hidden="true">+</span> Highlight toevoegen';
+        if (mode === "add") showEditor();
+        else showEditor(highlights.find((item) => item.id === editingId));
+      });
+
+      editor.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (serverAvailable && !authenticated) {
+          setSyncStatus("Log in om wijzigingen met je vriend te delen.", "error");
+          return;
+        }
+        const name = nameInput.value.trim();
+        if (!name) {
+          nameInput.focus();
+          return;
+        }
+        const existing = highlights.find((item) => item.id === editingId);
+        if (existing) {
+          existing.name = name;
+          existing.description = descriptionInput.value.trim();
+          existing.color = colorInput.value;
+          if (pendingLocation) {
+            existing.lat = pendingLocation.lat;
+            existing.lng = pendingLocation.lng;
+          }
+        } else if (pendingLocation) {
+          highlights.push({
+            id: `place-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name,
+            description: descriptionInput.value.trim(),
+            color: colorInput.value,
+            ...pendingLocation
+          });
+        }
+        const savedHighlight = existing || highlights[highlights.length - 1];
+        saveHighlight(savedHighlight);
+        closeEditor();
+        render();
+      });
+
+      document.getElementById("cancel-editor").addEventListener("click", closeEditor);
+      movePinButton.addEventListener("click", () => startPlacement("move"));
+
+      list.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-edit], [data-remove]");
+        if (!button) return;
+        event.stopPropagation();
+        if (serverAvailable && !authenticated) return;
+        if (button.dataset.edit) {
+          const highlight = highlights.find((item) => item.id === button.dataset.edit);
+          if (highlight) showEditor(highlight);
+        } else {
+          const removedId = button.dataset.remove;
+          highlights = highlights.filter((item) => item.id !== removedId);
+          deleteHighlight(removedId);
+          render();
+        }
+      });
+
+      map.on("popupopen", (event) => {
+        const popup = event.popup.getElement();
+        const popupActions = popup.querySelector(".popup-actions");
+        const editButton = popup.querySelector("[data-edit]");
+        const removeButton = popup.querySelector("[data-remove]");
+        if (popupActions) popupActions.hidden = serverAvailable && !authenticated;
+        if (editButton) {
+          editButton.addEventListener("click", () => {
+            if (serverAvailable && !authenticated) return;
+            const highlight = highlights.find((item) => item.id === editButton.dataset.edit);
+            if (highlight) showEditor(highlight);
+            map.closePopup();
+          });
+        }
+        if (removeButton) {
+          removeButton.addEventListener("click", () => {
+            if (serverAvailable && !authenticated) return;
+            const removedId = removeButton.dataset.remove;
+            highlights = highlights.filter((item) => item.id !== removedId);
+            deleteHighlight(removedId);
+            render();
+          });
+        }
+      });
+
+      render();
+      initializeSharedDatabase();
+      window.setInterval(refreshIfIdle, 15000);
+    </script>
+  </body>
+</html>
