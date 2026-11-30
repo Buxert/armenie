@@ -174,11 +174,19 @@ try {
             day_date DATE NOT NULL PRIMARY KEY,
             plan TEXT NOT NULL,
             report TEXT NOT NULL,
+            day_status VARCHAR(16) NOT NULL DEFAULT \'planning\',
             plan_author VARCHAR(20) NULL,
             report_author VARCHAR(20) NULL,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $dayStatusColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME = 'day_status'"
+    )->fetchColumn();
+    if ((int)$dayStatusColumn === 0) {
+        $pdo->exec("ALTER TABLE travel_days ADD COLUMN day_status VARCHAR(16) NOT NULL DEFAULT 'planning' AFTER report");
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_photos (
             id CHAR(32) NOT NULL PRIMARY KEY,
@@ -428,7 +436,7 @@ try {
         }
 
         $days = $pdo->query(
-            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, plan, report,
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, plan, report, day_status,
                     plan_author, report_author
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
@@ -489,8 +497,15 @@ try {
         $date = $input['date'] ?? null;
         $plan = $input['plan'] ?? null;
         $report = $input['report'] ?? null;
-        if (!is_string($date) || !is_string($plan) || !is_string($report)) {
-            respond(400, ['error' => 'Datum, planning en reisverslag moeten tekst zijn.']);
+        $dayStatus = $input['day_status'] ?? null;
+        if (
+            !is_string($date) ||
+            !is_string($plan) ||
+            !is_string($report) ||
+            !is_string($dayStatus) ||
+            !in_array($dayStatus, ['planning', 'report'], true)
+        ) {
+            respond(400, ['error' => 'Datum, planning, reisverslag of dagstatus is ongeldig.']);
         }
         $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if (
@@ -505,17 +520,18 @@ try {
             respond(400, ['error' => 'Planning mag maximaal 5.000 tekens zijn en een reisverslag maximaal 10.000 tekens.']);
         }
         $statement = $pdo->prepare(
-            'INSERT INTO travel_days (day_date, plan, report, plan_author, report_author)
-             VALUES (?, ?, ?, ?, ?)
+            'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author)
+             VALUES (?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                  plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
                  report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
-                 plan = VALUES(plan), report = VALUES(report)'
+                 plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status)'
         );
         $statement->execute([
             $date,
             $plan,
             $report,
+            $dayStatus,
             $plan === '' ? null : $_SESSION['user'],
             $report === '' ? null : $_SESSION['user'],
         ]);

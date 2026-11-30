@@ -84,7 +84,7 @@
         text-wrap: balance;
         text-shadow: 0 2px 28px rgba(20, 10, 40, .45);
       }
-      .travel-hero__amp { color: #ffb67a; }
+      .travel-hero__amp { color: #fff6ee; }
       .travel-hero__goes { display: block; color: #ffb67a; }
 
       .app {
@@ -359,48 +359,61 @@
       .timeline-heading h2 { color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.03em; }
       .timeline-intro, .timeline-status { margin: 0; color: #66695e; font-size: 13px; line-height: 1.55; }
       .timeline-status.error { color: #9c4e3b; }
-      .timeline-days { position: relative; display: grid; gap: 16px; margin-top: 8px; }
-      .timeline-days::before {
-        position: absolute;
-        top: 22px;
-        bottom: 22px;
-        left: 18px;
-        width: 2px;
-        background: #dcd8cd;
-        content: "";
-      }
-      .timeline-day {
+      .timeline-layout { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: stretch; gap: 14px; margin-top: 8px; }
+      .timeline-navigation { position: relative; display: grid; align-content: start; gap: 4px; padding: 8px 0; }
+      .timeline-navigation::before { position: absolute; top: 24px; bottom: 24px; left: 15px; width: 2px; background: #dcd8cd; content: ""; }
+      .timeline-day-link {
         position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 5px 6px;
+        color: #70766b;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .timeline-day-link:hover { background: #e9eee2; }
+      .timeline-day-link[aria-current="date"] { color: var(--forest-deep); background: #e9eee2; font-weight: 700; }
+      .timeline-day-link:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 2px; }
+      .timeline-day-link-marker {
+        display: grid;
+        flex: 0 0 20px;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        color: #526443;
+        background: #f2efe7;
+        border: 2px solid #dcd8cd;
+        border-radius: 50%;
+        font-size: 9px;
+        font-weight: 750;
+      }
+      .timeline-day-link[aria-current="date"] .timeline-day-link-marker { color: white; background: var(--forest); border-color: var(--forest); }
+      .timeline-day-link-date { overflow: hidden; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+      .timeline-day-panel { min-width: 0; }
+      .timeline-day {
         display: grid;
         gap: 12px;
-        margin-left: 52px;
         padding: 18px;
         background: var(--surface);
         border: 1px solid var(--line);
         border-radius: 14px;
         box-shadow: 0 5px 16px rgba(37, 41, 31, .045);
       }
-      .timeline-marker {
-        position: absolute;
-        top: 18px;
-        left: -45px;
-        display: grid;
-        place-items: center;
-        width: 32px;
-        height: 32px;
-        color: #526443;
-        background: #e9eee2;
-        border: 2px solid #f7f5ef;
-        border-radius: 50%;
-        font-size: 12px;
-        font-weight: 750;
-      }
-      .timeline-day.completed .timeline-marker { color: white; background: #526443; }
       .timeline-day-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .timeline-day-header h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 500; }
+      .timeline-day-heading { display: grid; justify-items: start; gap: 8px; }
       .timeline-day-date { margin: 0 0 4px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
       .timeline-badge { flex: 0 0 auto; padding: 5px 8px; color: #526443; background: #e9eee2; border-radius: 20px; font-size: 10px; font-weight: 700; }
       .timeline-day.completed .timeline-badge { color: #fff; background: #526443; }
+      .timeline-status-toggle { padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
+      .timeline-status-toggle:hover { background: #e9eee2; }
+      .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
       .timeline-form { display: grid; gap: 11px; }
       .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
       .timeline-form textarea { width: 100%; min-height: 74px; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
@@ -516,6 +529,7 @@
         font-weight: 650;
         pointer-events: none;
       }
+      .map-label small { display: block; margin-top: 3px; color: rgba(255, 255, 255, .76); font-size: 10px; font-weight: 500; }
 
       .leaflet-popup-content-wrapper { border-radius: 9px; }
       .popup-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
@@ -551,9 +565,10 @@
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
         .below-map { gap: 18px; padding: 24px 20px 32px; }
-        .timeline-day { margin-left: 44px; padding: 14px; }
-        .timeline-marker { left: -39px; }
-        .timeline-days::before { left: 14px; }
+        .timeline-layout { grid-template-columns: 78px minmax(0, 1fr); gap: 8px; }
+        .timeline-day { padding: 14px; }
+        .timeline-day-link { gap: 5px; padding-inline: 3px; }
+        .timeline-day-link-date { font-size: 9px; }
       }
     </style>
   </head>
@@ -675,7 +690,7 @@
       <section class="main-content">
         <section class="map-wrap" aria-label="OpenStreetMap van Armenië">
           <div id="map"></div>
-          <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP</div>
+          <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP<small>Ctrl + scroll om in te zoomen</small></div>
         </section>
         <div class="below-map">
           <section class="timeline-section" id="trip-timeline" aria-labelledby="timeline-heading">
@@ -684,7 +699,10 @@
             </div>
             <p class="timeline-intro">Bekijk hier de planning, reisverslagen en foto’s. Log in om inhoud toe te voegen of aan te passen.</p>
             <p class="timeline-status" id="timeline-status" role="status">Laad de reisplanning…</p>
-            <div class="timeline-days" id="timeline-days"></div>
+            <div class="timeline-layout">
+              <nav class="timeline-navigation" id="timeline-navigation" aria-label="Kies een reisdag"></nav>
+              <div class="timeline-day-panel" id="timeline-days" aria-live="polite"></div>
+            </div>
           </section>
         </div>
       </section>
@@ -825,7 +843,14 @@
         "route-yerevan"
       ];
 
-      const map = L.map("map", { zoomControl: false }).setView([40.2, 44.6], 8);
+      const map = L.map("map", { zoomControl: false, scrollWheelZoom: false }).setView([40.2, 44.6], 8);
+      map.getContainer().addEventListener("wheel", (event) => {
+        if (!event.ctrlKey) return;
+        event.preventDefault();
+        if (event.deltaY === 0) return;
+        const zoom = map.getZoom() + (event.deltaY < 0 ? 1 : -1);
+        map.setZoomAround(map.mouseEventToContainerPoint(event), zoom);
+      }, { passive: false });
       L.control.zoom({ position: "bottomright" }).addTo(map);
       L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
         maxZoom: 19,
@@ -862,6 +887,7 @@
       const roadtripStatus = document.getElementById("roadtrip-status");
       const roadtripFilter = document.getElementById("roadtrip-filter");
       const categoryFilters = [...document.querySelectorAll("[data-category-filter]")];
+      const timelineNavigation = document.getElementById("timeline-navigation");
       const timelineContainer = document.getElementById("timeline-days");
       const timelineStatus = document.getElementById("timeline-status");
       let placementMode = null;
@@ -873,6 +899,7 @@
       let authenticated = false;
       let currentUser = "";
       let timelineDays = [];
+      let activeTimelineDate = null;
       let csrfToken = "";
       let refreshInProgress = false;
       let geocodeRequestController = null;
@@ -1195,20 +1222,46 @@
       }
 
       function renderTimeline() {
-        const today = todayLocal();
+        if (!timelineDays.some((day) => day.day_date === activeTimelineDate)) {
+          activeTimelineDate = timelineDays[0]?.day_date || null;
+        }
+        timelineNavigation.replaceChildren();
         timelineContainer.replaceChildren();
         timelineDays.forEach((day, index) => {
-          const completed = day.day_date < today;
+          const completed = day.day_status === "report";
           const date = new Date(`${day.day_date}T12:00:00`);
+          const dateText = new Intl.DateTimeFormat("nl-NL", {
+            day: "numeric",
+            month: "short"
+          }).format(date);
+          const dayLink = document.createElement("button");
+          dayLink.className = "timeline-day-link";
+          dayLink.type = "button";
+          dayLink.dataset.timelineDate = day.day_date;
+          dayLink.setAttribute("aria-current", day.day_date === activeTimelineDate ? "date" : "false");
+          dayLink.setAttribute("aria-label", `Dag ${index + 1}, ${new Intl.DateTimeFormat("nl-NL", {
+            weekday: "long",
+            day: "numeric",
+            month: "long"
+          }).format(date)}`);
+          const dayLinkMarker = document.createElement("span");
+          dayLinkMarker.className = "timeline-day-link-marker";
+          dayLinkMarker.textContent = String(index + 1);
+          dayLinkMarker.setAttribute("aria-hidden", "true");
+          const dayLinkDate = document.createElement("span");
+          dayLinkDate.className = "timeline-day-link-date";
+          dayLinkDate.textContent = dateText;
+          dayLink.append(dayLinkMarker, dayLinkDate);
+          timelineNavigation.append(dayLink);
+          if (day.day_date !== activeTimelineDate) return;
+
           const article = document.createElement("article");
           article.className = `timeline-day${completed ? " completed" : ""}`;
-          const marker = document.createElement("span");
-          marker.className = "timeline-marker";
-          marker.textContent = String(index + 1);
-          marker.setAttribute("aria-hidden", "true");
 
           const header = document.createElement("header");
           header.className = "timeline-day-header";
+          const heading = document.createElement("div");
+          heading.className = "timeline-day-heading";
           const titleGroup = document.createElement("div");
           const dateLabel = document.createElement("p");
           dateLabel.className = "timeline-day-date";
@@ -1224,14 +1277,24 @@
               ? "Yerevan → Eindhoven"
               : `Dag ${index + 1}`;
           titleGroup.append(dateLabel, title);
+          heading.append(titleGroup);
+          if (authenticated) {
+            const statusButton = document.createElement("button");
+            statusButton.className = "timeline-status-toggle";
+            statusButton.type = "button";
+            statusButton.dataset.toggleDayStatus = day.day_date;
+            statusButton.textContent = completed ? "Terug naar planning" : "Zet om naar dagverslag";
+            heading.append(statusButton);
+          }
           const badge = document.createElement("span");
           badge.className = "timeline-badge";
-          badge.textContent = completed ? "Reisverslag" : "Planning";
-          header.append(titleGroup, badge);
+          badge.textContent = completed ? "Dagverslag" : "Planning";
+          header.append(heading, badge);
 
           const form = document.createElement("form");
           form.className = "timeline-form";
           form.dataset.date = day.day_date;
+          form.dataset.dayStatus = day.day_status || "planning";
           const planLabel = document.createElement("label");
           planLabel.textContent = completed ? "Planning" : "Planning voor deze dag";
           const planInput = document.createElement("textarea");
@@ -1251,7 +1314,7 @@
 
           if (completed) {
             const reportLabel = document.createElement("label");
-            reportLabel.textContent = "Reisverslag van deze dag";
+            reportLabel.textContent = "Dagverslag van deze dag";
             const reportInput = document.createElement("textarea");
             reportInput.name = "report";
             reportInput.maxLength = 10000;
@@ -1302,7 +1365,7 @@
             saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
             form.append(saveButton);
           }
-          article.append(marker, header, form);
+          article.append(header, form);
           timelineContainer.append(article);
         });
       }
@@ -1345,11 +1408,16 @@
 
       async function saveTimelineDay(form) {
         const date = form.dataset.date;
-        const plan = new FormData(form).get("plan");
-        const report = new FormData(form).get("report") || "";
+        const formData = new FormData(form);
+        const plan = formData.get("plan");
+        const existingDay = timelineDays.find((day) => day.day_date === date);
+        const submittedReport = formData.get("report");
+        const report = typeof submittedReport === "string"
+          ? submittedReport
+          : existingDay?.report || "";
+        const dayStatus = form.dataset.dayStatus || existingDay?.day_status || "planning";
         const photoInput = form.elements.namedItem("photos");
         const files = Array.from(photoInput.files || []);
-        const existingDay = timelineDays.find((day) => day.day_date === date);
         if (typeof plan !== "string" || typeof report !== "string") {
           throw new Error("Vul geldige tekst in voor planning en reisverslag.");
         }
@@ -1357,20 +1425,23 @@
           throw new Error("Per dag kun je maximaal 5 foto’s toevoegen.");
         }
         const button = form.querySelector(".timeline-save");
+        const statusButton = form.querySelector(".timeline-status-toggle");
         button.disabled = true;
+        if (statusButton) statusButton.disabled = true;
         try {
           await apiRequest("timeline-save", {
             method: "POST",
-            body: JSON.stringify({ date, plan, report })
+            body: JSON.stringify({ date, plan, report, day_status: dayStatus })
           });
           for (const file of files) {
             const blob = await compressTimelinePhoto(file);
             await uploadTimelinePhoto(date, { id: newPhotoId(), blob });
           }
           await loadTimeline();
-          setTimelineStatus("Planning, reisverslag en foto’s zijn bewaard.");
+          setTimelineStatus("Planning, dagverslag en foto’s zijn bewaard.");
         } finally {
           button.disabled = false;
+          if (statusButton) statusButton.disabled = false;
         }
       }
 
@@ -1757,6 +1828,43 @@
       });
 
       document.getElementById("cancel-editor").addEventListener("click", closeEditor);
+
+      timelineContainer.addEventListener("input", (event) => {
+        const form = event.target.closest(".timeline-form");
+        if (form) form.dataset.dirty = "true";
+      });
+
+      timelineNavigation.addEventListener("click", (event) => {
+        const dayLink = event.target.closest("[data-timeline-date]");
+        if (!dayLink || !timelineNavigation.contains(dayLink)) return;
+        if (dayLink.dataset.timelineDate === activeTimelineDate) return;
+        const unsavedForm = timelineContainer.querySelector(".timeline-form[data-dirty='true']");
+        if (unsavedForm && !window.confirm("Je hebt wijzigingen die nog niet zijn bewaard. Dag wisselen en wijzigingen verliezen?")) return;
+        activeTimelineDate = dayLink.dataset.timelineDate;
+        renderTimeline();
+      });
+
+      timelineContainer.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-toggle-day-status]");
+        if (!button || !authenticated) return;
+        const form = button.closest(".timeline-day")?.querySelector(".timeline-form");
+        if (!form) return;
+        const currentStatus = form.dataset.dayStatus || "planning";
+        const nextStatus = currentStatus === "report" ? "planning" : "report";
+        form.dataset.dayStatus = nextStatus;
+        button.disabled = true;
+        try {
+          await saveTimelineDay(form);
+          setTimelineStatus(nextStatus === "report"
+            ? "Dag omgezet naar dagverslag."
+            : "Dag teruggezet naar planning.");
+        } catch (error) {
+          form.dataset.dayStatus = currentStatus;
+          setTimelineStatus(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
 
       timelineContainer.addEventListener("submit", async (event) => {
         const form = event.target.closest(".timeline-form");

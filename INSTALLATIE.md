@@ -13,6 +13,8 @@ Bij het eerste websitebezoek worden de startplekken en reisdagen automatisch aan
 
 De kaart gebruikt persoonlijke accounts voor Joeri en Benoit. Bezoekers kunnen alle inhoud bekijken; alleen ingelogde gebruikers kunnen inhoud toevoegen, bewerken of verwijderen.
 
+Elke reisdag begint met de status **Planning**. Ingelogde gebruikers kunnen een dag handmatig omzetten naar **Dagverslag** of terugzetten naar planning. De status verandert niet automatisch op basis van de datum.
+
 ## Automatisch deployen vanuit GitHub
 
 De workflow `.github/workflows/deploy-siteground.yml` uploadt `index.html`, `header.html`, `reisverslag.html`, `api.php` en `.htaccess` via SFTP na elke push naar `main`. Hij overschrijft `config.php` niet. De repository moet GitHub Actions toestaan.
