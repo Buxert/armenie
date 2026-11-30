@@ -27,9 +27,11 @@
 
       .app {
         display: grid;
-        grid-template-columns: 350px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 350px;
         min-height: 100vh;
       }
+
+      .main-content { min-width: 0; }
 
       .sidebar {
         z-index: 500;
@@ -38,7 +40,11 @@
         gap: 24px;
         padding: 32px 26px 24px;
         background: #f7f5ef;
-        border-right: 1px solid #e6e2d7;
+        border-left: 1px solid #e6e2d7;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
       }
 
       .eyebrow {
@@ -65,18 +71,6 @@
         font-size: 14px;
         line-height: 1.6;
       }
-
-      .site-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-      .site-nav a {
-        padding: 8px 11px;
-        color: #526443;
-        background: #e9eee2;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 650;
-        text-decoration: none;
-      }
-      .site-nav a[aria-current="page"] { color: white; background: #526443; }
 
       .sync-status {
         margin: -13px 0 0;
@@ -263,9 +257,10 @@
       .highlight-address { display: block; margin-top: 4px; color: #77796e; font-size: 11px; line-height: 1.45; }
       .highlight-actions { display: flex; flex: 0 0 auto; gap: 2px; }
       .highlight-actions[hidden], .popup-actions[hidden] { display: none; }
-      .roadtrip-section { display: grid; gap: 9px; }
+      .below-map { display: grid; gap: 24px; padding: 30px clamp(20px, 4vw, 56px) 40px; }
+      .roadtrip-section { display: grid; gap: 12px; }
       .roadtrip-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .roadtrip-heading h2 { font-size: 13px; }
+      .roadtrip-heading h2 { font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
       .roadtrip-toggle {
         padding: 5px 7px;
         color: #526443;
@@ -279,9 +274,9 @@
       .roadtrip-status { margin: 0; color: #77796e; font-size: 11px; line-height: 1.45; }
       .roadtrip-source { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
       .roadtrip-source a { color: inherit; }
-      .roadtrip-days { display: grid; gap: 9px; }
-      .roadtrip-day { display: grid; gap: 4px; }
-      .roadtrip-day h3 { margin: 0 0 2px; color: #626657; font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+      .roadtrip-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+      .roadtrip-day { display: grid; align-content: start; gap: 4px; padding: 14px; background: #fffefa; border: 1px solid #e6e2d7; border-radius: 9px; }
+      .roadtrip-day h3 { margin: 0 0 5px; color: #626657; font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
       .roadtrip-stop {
         display: flex;
         align-items: baseline;
@@ -303,6 +298,29 @@
         outline-offset: 2px;
       }
       .roadtrip-stop-number { flex: 0 0 auto; color: #526443; font-size: 10px; font-weight: 750; }
+      .journal-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 20px 22px;
+        background: #e9eee2;
+        border-radius: 10px;
+      }
+      .journal-link h2 { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 500; }
+      .journal-link p { margin: 6px 0 0; color: #626657; font-size: 13px; line-height: 1.5; }
+      .journal-link a {
+        flex: 0 0 auto;
+        padding: 10px 14px;
+        color: white;
+        background: #526443;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .journal-link a:hover { background: #405235; }
+      .journal-link a:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 3px; }
       .action-button {
         padding: 6px;
         color: #626657;
@@ -377,7 +395,7 @@
         line-height: 1.55;
       }
 
-      .map-wrap { position: relative; min-height: 100vh; }
+      .map-wrap { position: relative; min-height: max(75vh, 560px); }
       #map { position: absolute; inset: 0; background: #e8e7df; }
 
       .map-label {
@@ -413,26 +431,49 @@
       .popup-delete { color: #9c4e3b; }
 
       @media (max-width: 700px) {
-        .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(55vh, 1fr); }
-        .sidebar { gap: 18px; padding: 24px 20px 18px; border-right: 0; border-bottom: 1px solid #e6e2d7; }
+        .app { grid-template-columns: 1fr; }
+        .sidebar { position: static; height: auto; overflow: visible; gap: 18px; padding: 24px 20px 18px; border-left: 0; border-top: 1px solid #e6e2d7; }
         h1 { font-size: 34px; }
         .map-wrap { min-height: 55vh; }
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
+        .below-map { gap: 18px; padding: 22px 20px 28px; }
+        .journal-link { align-items: flex-start; flex-direction: column; }
       }
     </style>
   </head>
   <body>
     <main class="app">
+      <section class="main-content">
+        <section class="map-wrap" aria-label="OpenStreetMap van Armenië">
+          <div id="map"></div>
+          <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP</div>
+        </section>
+        <div class="below-map">
+          <section class="roadtrip-section" aria-labelledby="roadtrip-heading">
+            <div class="roadtrip-heading">
+              <h2 id="roadtrip-heading">Zuid-Armenië roadtrip</h2>
+              <button class="roadtrip-toggle" id="roadtrip-toggle" type="button" aria-pressed="true">Route verbergen</button>
+            </div>
+            <p class="roadtrip-status" id="roadtrip-status" role="status">Laad de driedaagse route…</p>
+            <p class="roadtrip-source">Routeplan geïnspireerd op <a href="https://armeniaguidebook.com/routes/southern-armenia-road-trip/" target="_blank" rel="noopener noreferrer">Southern Armenia Road Trip</a>. Kaartlijn via OSRM/OpenStreetMap; controleer rijomstandigheden ter plaatse.</p>
+            <div class="roadtrip-days" id="roadtrip-days"></div>
+          </section>
+          <section class="journal-link" aria-labelledby="journal-link-heading">
+            <div>
+              <h2 id="journal-link-heading">Reisverslag</h2>
+              <p>Lees jullie dagverslagen en voeg onderweg nieuwe herinneringen en foto’s toe.</p>
+            </div>
+            <a href="reisverslag.html">Naar het reisverslag</a>
+          </section>
+        </div>
+      </section>
+
       <aside class="sidebar" aria-label="Reishighlights">
         <header>
           <p class="eyebrow">Jouw reis, jouw kaart</p>
           <h1>Armenië</h1>
           <p class="intro">Verzamel plekken voor je reis. Zoom in op de kaart en prik je eigen highlights.</p>
-          <nav class="site-nav" aria-label="Hoofdnavigatie">
-            <a href="index.html" aria-current="page">Reiskaart</a>
-            <a href="reisverslag.html">Reisverslag</a>
-          </nav>
         </header>
         <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
         <form class="login-form" id="login-form" hidden>
@@ -477,16 +518,6 @@
           </div>
         </form>
 
-        <section class="roadtrip-section" aria-labelledby="roadtrip-heading">
-          <div class="roadtrip-heading">
-            <h2 id="roadtrip-heading">Zuid-Armenië roadtrip</h2>
-            <button class="roadtrip-toggle" id="roadtrip-toggle" type="button" aria-pressed="true">Route verbergen</button>
-          </div>
-          <p class="roadtrip-status" id="roadtrip-status" role="status">Laad de driedaagse route…</p>
-          <p class="roadtrip-source">Routeplan geïnspireerd op <a href="https://armeniaguidebook.com/routes/southern-armenia-road-trip/" target="_blank" rel="noopener noreferrer">Southern Armenia Road Trip</a>. Kaartlijn via OSRM/OpenStreetMap; controleer rijomstandigheden ter plaatse.</p>
-          <div class="roadtrip-days" id="roadtrip-days"></div>
-        </section>
-
         <section aria-labelledby="highlights-heading">
           <div class="list-heading">
             <h2 id="highlights-heading">Jouw highlights</h2>
@@ -501,10 +532,6 @@
         </footer>
       </aside>
 
-      <section class="map-wrap" aria-label="OpenStreetMap van Armenië">
-        <div id="map"></div>
-        <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP</div>
-      </section>
     </main>
 
     <script
