@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f5ef">
+    <meta name="theme-color" content="#f2efe7">
     <title>Armenië — reiskaart</title>
     <link
       rel="stylesheet"
@@ -17,15 +17,23 @@
     <style>
       :root {
         color-scheme: light;
+        --paper: #f2efe7;
+        --surface: #fffdf8;
+        --ink: #29352d;
+        --muted: #70766b;
+        --line: #dfdacf;
+        --forest: #496044;
+        --forest-deep: #354a38;
+        --clay: #c97858;
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #25291f;
-        background: #f7f5ef;
+        color: var(--ink);
+        background: var(--paper);
         font-synthesis: none;
         text-rendering: optimizeLegibility;
       }
 
       * { box-sizing: border-box; }
-      body { margin: 0; min-width: 320px; min-height: 100vh; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--paper); }
       button { font: inherit; }
 
       .travel-hero {
@@ -39,6 +47,7 @@
         isolation: isolate;
         color: #fff6ee;
         background: #1b1a3a;
+        box-shadow: 0 10px 28px rgba(34, 41, 34, .16);
       }
       .travel-hero svg {
         position: absolute;
@@ -80,8 +89,9 @@
 
       .app {
         display: grid;
-        grid-template-columns: 350px minmax(0, 1fr);
+        grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
         min-height: 100vh;
+        background: var(--paper);
       }
 
       .main-content { grid-column: 2; min-width: 0; }
@@ -94,37 +104,43 @@
         flex-direction: column;
         gap: 24px;
         padding: 32px 26px 24px;
-        background: #f7f5ef;
-        border-right: 1px solid #e6e2d7;
+        background: var(--paper);
+        border-right: 1px solid var(--line);
         position: sticky;
-        top: 0;
-        height: 100vh;
+        top: 64px;
+        height: calc(100vh - 64px);
         overflow-y: auto;
+      }
+
+      .sidebar > header {
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--line);
       }
 
       .eyebrow {
         margin: 0 0 10px;
-        color: #737766;
+        color: var(--clay);
         font-size: 11px;
         font-weight: 750;
-        letter-spacing: .14em;
+        letter-spacing: .16em;
         text-transform: uppercase;
       }
 
       h1 {
         margin: 0;
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 38px;
-        font-weight: 500;
-        letter-spacing: -.04em;
-        line-height: 1;
+        color: var(--forest-deep);
+        font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -.035em;
+        line-height: 1.05;
       }
 
       .intro {
-        margin: 13px 0 0;
-        color: #66695e;
-        font-size: 14px;
-        line-height: 1.6;
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
       }
 
       .sync-status {
@@ -134,7 +150,7 @@
         line-height: 1.5;
       }
 
-      .sync-status.shared { color: #526443; }
+      .sync-status.shared { color: var(--forest); }
       .sync-status.error { color: #9c4e3b; }
 
       .login-form { display: grid; gap: 8px; }
@@ -164,14 +180,14 @@
       .login-row button, .logout-button {
         padding: 0 12px;
         color: white;
-        background: #526443;
+        background: var(--forest);
         border: 0;
         border-radius: 6px;
         cursor: pointer;
         font-size: 12px;
         font-weight: 650;
       }
-      .login-row button:hover, .logout-button:hover { background: #405235; }
+      .login-row button:hover, .logout-button:hover { background: var(--forest-deep); }
       .logout-button { min-height: 34px; }
       .login-error { margin: 0; color: #9c4e3b; font-size: 12px; }
 
@@ -184,7 +200,7 @@
         min-height: 48px;
         padding: 0 16px;
         color: white;
-        background: #526443;
+        background: var(--forest);
         border: 0;
         border-radius: 9px;
         cursor: pointer;
@@ -192,7 +208,7 @@
         transition: background .15s, transform .15s;
       }
 
-      .add-button:hover { background: #405235; }
+      .add-button:hover { background: var(--forest-deep); }
       .add-button:disabled { cursor: not-allowed; opacity: .55; }
       .add-button:active { transform: translateY(1px); }
       .add-button:focus-visible, .action-button:focus-visible, .highlight:focus-visible,
@@ -322,7 +338,7 @@
       .highlight-address { display: block; margin-top: 4px; color: #77796e; font-size: 11px; line-height: 1.45; }
       .highlight-actions { display: flex; flex: 0 0 auto; gap: 2px; }
       .highlight-actions[hidden], .popup-actions[hidden] { display: none; }
-      .below-map { display: grid; gap: 24px; padding: 30px clamp(20px, 4vw, 56px) 40px; }
+      .below-map { display: grid; gap: 24px; padding: 28px clamp(20px, 4vw, 56px) 44px; }
       .map-filters { display: grid; gap: 9px; }
       .filter-heading { margin: 0; color: #626657; font-size: 12px; font-weight: 750; }
       .filter-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -340,7 +356,7 @@
       .filter-swatch { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
       .roadtrip-status { margin: -3px 0 0 23px; color: #77796e; font-size: 10px; line-height: 1.45; }
       .timeline-section { display: grid; gap: 10px; }
-      .timeline-heading h2 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 500; letter-spacing: -.02em; }
+      .timeline-heading h2 { color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.03em; }
       .timeline-intro, .timeline-status { margin: 0; color: #66695e; font-size: 13px; line-height: 1.55; }
       .timeline-status.error { color: #9c4e3b; }
       .timeline-days { position: relative; display: grid; gap: 16px; margin-top: 8px; }
@@ -359,9 +375,10 @@
         gap: 12px;
         margin-left: 52px;
         padding: 18px;
-        background: #fffefa;
-        border: 1px solid #e6e2d7;
-        border-radius: 10px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 5px 16px rgba(37, 41, 31, .045);
       }
       .timeline-marker {
         position: absolute;
@@ -472,7 +489,16 @@
         line-height: 1.55;
       }
 
-      .map-wrap { position: relative; min-height: max(75vh, 560px); }
+      .map-wrap {
+        position: relative;
+        min-height: max(75vh, 560px);
+        margin: 18px 18px 0;
+        overflow: hidden;
+        background: #e8e7df;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: 0 8px 24px rgba(37, 41, 31, .08);
+      }
       #map { position: absolute; inset: 0; background: #e8e7df; }
 
       .map-label {
@@ -481,10 +507,10 @@
         top: 18px;
         right: 18px;
         padding: 9px 13px;
-        color: #45483d;
-        background: rgba(247, 245, 239, .94);
-        border: 1px solid rgba(220, 216, 205, .9);
-        border-radius: 8px;
+        color: white;
+        background: rgba(53, 74, 56, .94);
+        border: 1px solid rgba(255, 253, 248, .45);
+        border-radius: 999px;
         box-shadow: 0 2px 10px rgba(37, 41, 31, .08);
         font-size: 12px;
         font-weight: 650;
@@ -519,12 +545,12 @@
       @media (max-width: 700px) {
         .app { grid-template-columns: 1fr; }
         .main-content, .sidebar { grid-column: 1; grid-row: auto; }
-        .sidebar { position: static; height: auto; overflow: visible; gap: 18px; padding: 24px 20px 18px; border-right: 0; border-top: 1px solid #e6e2d7; }
+        .sidebar { position: static; height: auto; overflow: visible; gap: 18px; padding: 24px 20px 18px; border-right: 0; border-top: 1px solid var(--line); }
         h1 { font-size: 34px; }
-        .map-wrap { min-height: 55vh; }
+        .map-wrap { min-height: 55vh; margin: 12px 12px 0; border-radius: 12px; }
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
-        .below-map { gap: 18px; padding: 22px 20px 28px; }
+        .below-map { gap: 18px; padding: 24px 20px 32px; }
         .timeline-day { margin-left: 44px; padding: 14px; }
         .timeline-marker { left: -39px; }
         .timeline-days::before { left: 14px; }
@@ -665,9 +691,9 @@
 
       <aside class="sidebar" aria-label="Reishighlights">
         <header>
-          <p class="eyebrow">Jouw reis, jouw kaart</p>
-          <h1>Armenië</h1>
-          <p class="intro">Verzamel plekken voor je reis. Zoom in op de kaart en prik je eigen highlights.</p>
+          <p class="eyebrow">Armenië · December 2026</p>
+          <h1>Jouw plekken</h1>
+          <p class="intro">Bewaar plekken die jullie onderweg willen ontdekken.</p>
         </header>
         <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
         <form class="login-form" id="login-form" hidden>
