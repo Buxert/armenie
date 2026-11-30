@@ -91,6 +91,13 @@ try {
             setting_value VARCHAR(40) NOT NULL
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $addressColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'highlights' AND COLUMN_NAME = 'address'"
+    )->fetchColumn();
+    if ((int)$addressColumn === 0) {
+        $pdo->exec('ALTER TABLE highlights ADD COLUMN address VARCHAR(200) NOT NULL DEFAULT \'\' AFTER name');
+    }
 
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -151,7 +158,7 @@ try {
             $pdo->exec("INSERT IGNORE INTO map_settings (setting_key, setting_value) VALUES ('seeded', 'yes')");
         }
 
-        $rows = $pdo->query('SELECT id, name, description, color, lat, lng FROM highlights ORDER BY name')
+        $rows = $pdo->query('SELECT id, name, address, description, color, lat, lng FROM highlights ORDER BY name')
             ->fetchAll();
         foreach ($rows as &$row) {
             $row['lat'] = (float)$row['lat'];
@@ -166,11 +173,13 @@ try {
         $input = requestData();
         $id = $input['id'] ?? '';
         $nameValue = $input['name'] ?? null;
+        $addressValue = $input['address'] ?? '';
         $descriptionValue = $input['description'] ?? '';
-        if (!is_string($nameValue) || !is_string($descriptionValue)) {
-            respond(400, ['error' => 'Naam en omschrijving moeten tekst zijn.']);
+        if (!is_string($nameValue) || !is_string($addressValue) || !is_string($descriptionValue)) {
+            respond(400, ['error' => 'Naam, adres en omschrijving moeten tekst zijn.']);
         }
         $name = trim($nameValue);
+        $address = trim($addressValue);
         $description = trim($descriptionValue);
         $color = $input['color'] ?? '';
         $lat = filter_var($input['lat'] ?? null, FILTER_VALIDATE_FLOAT);
@@ -179,8 +188,8 @@ try {
         if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $id)) {
             respond(400, ['error' => 'Ongeldige highlight-ID.']);
         }
-        if ($name === '' || mb_strlen($name) > 80 || mb_strlen($description) > 500) {
-            respond(400, ['error' => 'Naam is verplicht (maximaal 80 tekens); omschrijving maximaal 500 tekens.']);
+        if ($name === '' || mb_strlen($name) > 80 || mb_strlen($address) > 200 || mb_strlen($description) > 500) {
+            respond(400, ['error' => 'Naam is verplicht (maximaal 80 tekens); adres maximaal 200 tekens; omschrijving maximaal 500 tekens.']);
         }
         if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
             respond(400, ['error' => 'Ongeldige prikkleur.']);
@@ -190,14 +199,15 @@ try {
         }
 
         $statement = $pdo->prepare(
-            'INSERT INTO highlights (id, name, description, color, lat, lng)
-             VALUES (:id, :name, :description, :color, :lat, :lng)
-             ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description),
+            'INSERT INTO highlights (id, name, address, description, color, lat, lng)
+             VALUES (:id, :name, :address, :description, :color, :lat, :lng)
+             ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), description = VALUES(description),
                  color = VALUES(color), lat = VALUES(lat), lng = VALUES(lng)'
         );
         $statement->execute([
             'id' => $id,
             'name' => $name,
+            'address' => $address,
             'description' => $description,
             'color' => $color,
             'lat' => $lat,

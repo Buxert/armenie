@@ -161,6 +161,21 @@
       }
 
       .count { color: #858779; font-size: 12px; }
+      .search-box {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 9px 10px;
+        color: #25291f;
+        background: #fffefa;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
+      .search-box:focus-visible {
+        outline: 3px solid #a9bd8f;
+        outline-offset: 2px;
+      }
       .highlights { display: grid; gap: 7px; }
 
       .highlight-row {
@@ -192,6 +207,7 @@
       .highlight-name { display: block; font-size: 13px; font-weight: 650; line-height: 1.4; }
       .highlight-note { display: block; margin-top: 3px; color: #77796e; font-size: 11px; }
       .highlight-description { display: block; margin-top: 5px; color: #66695e; font-size: 12px; line-height: 1.45; }
+      .highlight-address { display: block; margin-top: 4px; color: #77796e; font-size: 11px; line-height: 1.45; }
       .highlight-actions { display: flex; flex: 0 0 auto; gap: 2px; }
       .highlight-actions[hidden], .popup-actions[hidden] { display: none; }
       .action-button {
@@ -341,6 +357,8 @@
           <h2 id="editor-heading">Nieuwe highlight</h2>
           <label for="highlight-name">Naam</label>
           <input id="highlight-name" name="name" type="text" maxlength="80" required>
+          <label for="highlight-address">Adres</label>
+          <input id="highlight-address" name="address" type="text" maxlength="200" placeholder="Straat, plaats of andere locatie">
           <label for="highlight-description">Omschrijving</label>
           <textarea id="highlight-description" name="description" maxlength="500" placeholder="Wat wil je over deze plek onthouden?"></textarea>
           <label for="highlight-color">Prikkleur</label>
@@ -357,6 +375,7 @@
             <h2 id="highlights-heading">Jouw highlights</h2>
             <span class="count" id="highlight-count"></span>
           </div>
+          <input class="search-box" id="highlight-search" type="search" placeholder="Zoek op naam of adres" aria-label="Zoek highlights op naam of adres">
           <div class="highlights" id="highlights"></div>
           <p class="empty" id="empty-message" hidden>Er staan nog geen plekken op je lijst.</p>
         </section>
@@ -412,7 +431,9 @@
       const editorHeading = document.getElementById("editor-heading");
       const nameInput = document.getElementById("highlight-name");
       const descriptionInput = document.getElementById("highlight-description");
+      const addressInput = document.getElementById("highlight-address");
       const colorInput = document.getElementById("highlight-color");
+      const searchInput = document.getElementById("highlight-search");
       const movePinButton = document.getElementById("move-pin-button");
       const syncStatus = document.getElementById("sync-status");
       const loginForm = document.getElementById("login-form");
@@ -453,6 +474,7 @@
           .filter((item) => item && typeof item.id === "string" && typeof item.name === "string")
           .map((item) => ({
             ...item,
+            address: typeof item.address === "string" ? item.address : "",
             description: typeof item.description === "string" ? item.description : "",
             color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : DEFAULT_PIN_COLOR
           }));
@@ -654,22 +676,48 @@
         })[character]);
       }
 
+      function normalizeSearchText(value) {
+        return String(value || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLocaleLowerCase("nl");
+      }
+
+      function matchingHighlights() {
+        const query = normalizeSearchText(searchInput.value.trim());
+        if (!query) return highlights;
+        return highlights.filter((highlight) =>
+          [highlight.name, highlight.address, highlight.description]
+            .some((value) => normalizeSearchText(value).includes(query))
+        );
+      }
+
       function popupContent(highlight) {
         const title = escapeHtml(highlight.name);
+        const address = highlight.address
+          ? `<span class="popup-note"><strong>Adres:</strong> ${escapeHtml(highlight.address)}</span>`
+          : "";
         const description = highlight.description
           ? `<span class="popup-note">${escapeHtml(highlight.description)}</span>`
           : "";
         const actions = `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`;
-        return `<p class="popup-title">${title}</p>${description}${actions}`;
+        return `<p class="popup-title">${title}</p>${address}${description}${actions}`;
       }
 
       function render() {
         markerLayer.clearLayers();
         list.replaceChildren();
-        count.textContent = String(highlights.length);
-        emptyMessage.hidden = highlights.length > 0;
+        const visibleHighlights = matchingHighlights();
+        const isSearching = searchInput.value.trim().length > 0;
+        count.textContent = isSearching
+          ? `${visibleHighlights.length} van ${highlights.length}`
+          : String(highlights.length);
+        emptyMessage.hidden = visibleHighlights.length > 0;
+        emptyMessage.textContent = isSearching
+          ? "Geen highlights gevonden voor deze zoekterm."
+          : "Er staan nog geen plekken op je lijst.";
 
-        highlights.forEach((highlight) => {
+        visibleHighlights.forEach((highlight) => {
           const icon = L.divIcon({
             className: "",
             html: `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${highlight.color || DEFAULT_PIN_COLOR}" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg>`,
@@ -691,7 +739,10 @@
           const extraDescription = highlight.description
             ? `<span class="highlight-description">${escapeHtml(highlight.description)}</span>`
             : "";
-          item.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span>${extraDescription}</span>`;
+          const address = highlight.address
+            ? `<span class="highlight-address">${escapeHtml(highlight.address)}</span>`
+            : "";
+          item.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span>${address}${extraDescription}</span>`;
           item.addEventListener("click", () => {
             document.querySelectorAll(".highlight-row.active").forEach((active) => active.classList.remove("active"));
             row.classList.add("active");
@@ -713,6 +764,7 @@
         editingId = highlight ? highlight.id : null;
         editorHeading.textContent = highlight ? "Highlight bewerken" : "Nieuwe highlight";
         nameInput.value = highlight ? highlight.name : "";
+        addressInput.value = highlight ? highlight.address || "" : "";
         descriptionInput.value = highlight ? highlight.description || "" : "";
         colorInput.value = highlight ? highlight.color || DEFAULT_PIN_COLOR : DEFAULT_PIN_COLOR;
         movePinButton.hidden = !highlight;
@@ -777,6 +829,7 @@
         const existing = highlights.find((item) => item.id === editingId);
         if (existing) {
           existing.name = name;
+          existing.address = addressInput.value.trim();
           existing.description = descriptionInput.value.trim();
           existing.color = colorInput.value;
           if (pendingLocation) {
@@ -787,6 +840,7 @@
           highlights.push({
             id: `place-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             name,
+            address: addressInput.value.trim(),
             description: descriptionInput.value.trim(),
             color: colorInput.value,
             ...pendingLocation
@@ -800,6 +854,7 @@
 
       document.getElementById("cancel-editor").addEventListener("click", closeEditor);
       movePinButton.addEventListener("click", () => startPlacement("move"));
+      searchInput.addEventListener("input", render);
 
       list.addEventListener("click", (event) => {
         const button = event.target.closest("[data-edit], [data-remove]");
