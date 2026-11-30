@@ -265,51 +265,27 @@
       .pin { flex: 0 0 auto; margin-top: 2px; font-size: 13px; }
       .highlight-name { display: block; font-size: 13px; font-weight: 650; line-height: 1.4; }
       .highlight-note { display: block; margin-top: 3px; color: #77796e; font-size: 11px; }
-      .highlight-description { display: block; margin-top: 5px; color: #66695e; font-size: 12px; line-height: 1.45; }
+      .highlight-description { display: block; margin-top: 5px; color: #66695e; font-size: 12px; line-height: 1.45; white-space: pre-line; }
       .highlight-address { display: block; margin-top: 4px; color: #77796e; font-size: 11px; line-height: 1.45; }
       .highlight-actions { display: flex; flex: 0 0 auto; gap: 2px; }
       .highlight-actions[hidden], .popup-actions[hidden] { display: none; }
       .below-map { display: grid; gap: 24px; padding: 30px clamp(20px, 4vw, 56px) 40px; }
-      .roadtrip-section { display: grid; gap: 12px; }
-      .roadtrip-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .roadtrip-heading h2 { font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
-      .roadtrip-toggle {
-        padding: 5px 7px;
-        color: #526443;
-        background: #e9eee2;
-        border: 0;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 10px;
-        font-weight: 650;
-      }
-      .roadtrip-status { margin: 0; color: #77796e; font-size: 11px; line-height: 1.45; }
-      .roadtrip-source { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
-      .roadtrip-source a { color: inherit; }
-      .roadtrip-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-      .roadtrip-day { display: grid; align-content: start; gap: 4px; padding: 14px; background: #fffefa; border: 1px solid #e6e2d7; border-radius: 9px; }
-      .roadtrip-day h3 { margin: 0 0 5px; color: #626657; font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
-      .roadtrip-stop {
+      .map-filters { display: grid; gap: 9px; }
+      .filter-heading { margin: 0; color: #626657; font-size: 12px; font-weight: 750; }
+      .filter-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .map-filter {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 7px;
-        width: 100%;
-        padding: 4px 5px;
-        color: #25291f;
-        text-align: left;
-        background: transparent;
-        border: 0;
-        border-radius: 5px;
-        cursor: pointer;
+        min-width: 0;
+        color: #45483d;
         font-size: 11px;
-        line-height: 1.4;
+        line-height: 1.35;
+        cursor: pointer;
       }
-      .roadtrip-stop:hover { background: #efede5; }
-      .roadtrip-stop:focus-visible, .roadtrip-toggle:focus-visible {
-        outline: 3px solid #a9bd8f;
-        outline-offset: 2px;
-      }
-      .roadtrip-stop-number { flex: 0 0 auto; color: #526443; font-size: 10px; font-weight: 750; }
+      .map-filter input { flex: 0 0 auto; accent-color: #526443; }
+      .filter-swatch { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
+      .roadtrip-status { margin: -3px 0 0 23px; color: #77796e; font-size: 10px; line-height: 1.45; }
       .timeline-section { display: grid; gap: 10px; }
       .timeline-heading h2 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 500; letter-spacing: -.02em; }
       .timeline-intro, .timeline-status { margin: 0; color: #66695e; font-size: 13px; line-height: 1.55; }
@@ -401,14 +377,15 @@
         font-size: 13px;
       }
       .editor textarea { min-height: 76px; resize: vertical; }
-      .editor input[type="color"] {
+      .editor select[name="color"] {
         width: 100%;
-        height: 38px;
-        padding: 3px;
+        min-height: 40px;
+        padding: 5px 8px;
         background: #fffefa;
         border: 1px solid #dcd8cd;
         border-radius: 6px;
-        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
       }
       .editor-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
       .editor-buttons button {
@@ -462,7 +439,7 @@
 
       .leaflet-popup-content-wrapper { border-radius: 9px; }
       .popup-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
-      .popup-note { display: block; margin-top: 6px; color: #66695e; font-size: 12px; line-height: 1.45; }
+      .popup-note { display: block; margin-top: 6px; color: #66695e; font-size: 12px; line-height: 1.45; white-space: pre-line; }
       .popup-actions { display: flex; gap: 12px; margin-top: 8px; }
       .popup-comments { display: grid; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6e2d7; }
       .popup-comments h3 { margin: 0; color: #45483d; font-size: 12px; }
@@ -508,15 +485,6 @@
           <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP</div>
         </section>
         <div class="below-map">
-          <section class="roadtrip-section" aria-labelledby="roadtrip-heading">
-            <div class="roadtrip-heading">
-              <h2 id="roadtrip-heading">Zuid-Armenië roadtrip</h2>
-              <button class="roadtrip-toggle" id="roadtrip-toggle" type="button" aria-pressed="true">Route verbergen</button>
-            </div>
-            <p class="roadtrip-status" id="roadtrip-status" role="status">Laad de driedaagse route…</p>
-            <p class="roadtrip-source">Routeplan geïnspireerd op <a href="https://armeniaguidebook.com/routes/southern-armenia-road-trip/" target="_blank" rel="noopener noreferrer">Southern Armenia Road Trip</a>. Kaartlijn via OSRM/OpenStreetMap; controleer rijomstandigheden ter plaatse.</p>
-            <div class="roadtrip-days" id="roadtrip-days"></div>
-          </section>
           <section class="timeline-section" id="trip-timeline" aria-labelledby="timeline-heading">
             <div class="timeline-heading">
               <h2 id="timeline-heading">Onze reis · 4–14 december 2026</h2>
@@ -575,13 +543,34 @@
           <input id="highlight-address" name="address" type="text" maxlength="200" placeholder="Straat, plaats of andere locatie">
           <label for="highlight-description">Algemene informatie</label>
           <textarea id="highlight-description" name="description" maxlength="500" placeholder="Algemene informatie over deze plek"></textarea>
-          <label for="highlight-color">Prikkleur</label>
-          <input id="highlight-color" name="color" type="color" value="#bd694e">
+          <label for="highlight-color">Categorie</label>
+          <select id="highlight-color" name="color">
+            <option value="#526443">Route</option>
+            <option value="#7256a5">Overnachting</option>
+            <option value="#bd694e" selected>Bezienswaardigheid</option>
+            <option value="#d58b32">Eten &amp; drinken</option>
+            <option value="#3d8290">Natuur</option>
+            <option value="#6b7280">Praktisch</option>
+          </select>
           <div class="editor-buttons">
             <button class="save-button" type="submit">Bewaren</button>
             <button class="cancel-button" id="cancel-editor" type="button">Annuleren</button>
           </div>
         </form>
+
+        <section class="map-filters" aria-labelledby="map-filters-heading">
+          <h2 class="filter-heading" id="map-filters-heading">Kaartfilters</h2>
+          <div class="filter-options">
+            <label class="map-filter"><input type="checkbox" data-category-filter="#526443" checked><span class="filter-swatch" style="background:#526443"></span>Route</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#7256a5" checked><span class="filter-swatch" style="background:#7256a5"></span>Overnachting</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#bd694e" checked><span class="filter-swatch" style="background:#bd694e"></span>Bezienswaardigheid</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#d58b32" checked><span class="filter-swatch" style="background:#d58b32"></span>Eten &amp; drinken</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#3d8290" checked><span class="filter-swatch" style="background:#3d8290"></span>Natuur</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#6b7280" checked><span class="filter-swatch" style="background:#6b7280"></span>Praktisch</label>
+            <label class="map-filter"><input id="roadtrip-filter" type="checkbox" checked><span class="filter-swatch" style="background:linear-gradient(90deg,#526443 0 35%,transparent 35% 65%,#526443 65%)"></span>Roadtriproute</label>
+          </div>
+          <p class="roadtrip-status" id="roadtrip-status" role="status">Route wordt geladen…</p>
+        </section>
 
         <section aria-labelledby="highlights-heading">
           <div class="list-heading">
@@ -607,6 +596,14 @@
     <script>
       const STORAGE_KEY = "armenie-reiskaart-highlights";
       const DEFAULT_PIN_COLOR = "#bd694e";
+      const HIGHLIGHT_CATEGORIES = [
+        { color: "#526443", label: "Route" },
+        { color: "#7256a5", label: "Overnachting" },
+        { color: "#bd694e", label: "Bezienswaardigheid" },
+        { color: "#d58b32", label: "Eten & drinken" },
+        { color: "#3d8290", label: "Natuur" },
+        { color: "#6b7280", label: "Praktisch" }
+      ];
       const starterHighlight = {
         id: "dilijan-national-park",
         name: "Dilijan National Park",
@@ -621,37 +618,6 @@
         lng: 45.35,
         starter: true
       };
-      const ROADTRIP_DAYS = [
-        {
-          title: "Dag 1 · Yerevan naar Sisian",
-          stops: [
-            "route-yerevan",
-            "route-noravank",
-            "route-vorotan-pass",
-            "route-karahunj",
-            "route-shaki-waterfall",
-            "route-sisian"
-          ]
-        },
-        {
-          title: "Dag 2 · Sisian en Goris",
-          stops: [
-            "route-sisian",
-            "route-goris",
-            "route-khndzoresk",
-            { id: "route-goris", label: "Terug naar Goris · overnachting" }
-          ]
-        },
-        {
-          title: "Dag 3 · Wings of Tatev en terug",
-          stops: [
-            "route-goris",
-            "route-halidzor",
-            { id: "route-tatev", label: "Tatev Monastery · kabelbaan" },
-            "route-yerevan"
-          ]
-        }
-      ];
       const ROADTRIP_DRIVING_WAYPOINTS = [
         "route-yerevan",
         "route-noravank",
@@ -675,6 +641,7 @@
 
       const markerLayer = L.featureGroup().addTo(map);
       const roadtripLayer = L.featureGroup().addTo(map);
+      const roadtripStopLayer = L.featureGroup().addTo(map);
       const selectedLocationLayer = L.layerGroup().addTo(map);
       const highlightMarkers = new Map();
       const addButton = document.getElementById("add-button");
@@ -701,8 +668,8 @@
       const logoutButton = document.getElementById("logout-button");
       const currentUserLabel = document.getElementById("current-user");
       const roadtripStatus = document.getElementById("roadtrip-status");
-      const roadtripDays = document.getElementById("roadtrip-days");
-      const roadtripToggle = document.getElementById("roadtrip-toggle");
+      const roadtripFilter = document.getElementById("roadtrip-filter");
+      const categoryFilters = [...document.querySelectorAll("[data-category-filter]")];
       const timelineContainer = document.getElementById("timeline-days");
       const timelineStatus = document.getElementById("timeline-status");
       let placementMode = null;
@@ -721,6 +688,7 @@
       const geocodeCache = new Map();
       let roadtripStops = new Map();
       let roadtripVisible = true;
+      const visibleCategories = new Set(HIGHLIGHT_CATEGORIES.map((category) => category.color));
 
       function loadHighlights() {
         try {
@@ -743,13 +711,20 @@
 
       function normalizeHighlights(items) {
         return items
-          .filter((item) => item && typeof item.id === "string" && typeof item.name === "string")
+          .filter((item) =>
+            item &&
+            typeof item.id === "string" &&
+            typeof item.name === "string" &&
+            !item.id.startsWith("route-")
+          )
           .map((item) => ({
             ...item,
             address: typeof item.address === "string" ? item.address : "",
             description: typeof item.description === "string" ? item.description : "",
             comments: Array.isArray(item.comments) ? item.comments : [],
-            color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : DEFAULT_PIN_COLOR
+            color: HIGHLIGHT_CATEGORIES.some((category) => category.color === item.color)
+              ? item.color
+              : DEFAULT_PIN_COLOR
           }));
       }
 
@@ -970,8 +945,13 @@
         })[character]);
       }
 
+      function categoryLabel(color) {
+        return HIGHLIGHT_CATEGORIES.find((category) => category.color === color)?.label || "Bezienswaardigheid";
+      }
+
       function popupContent(highlight) {
         const title = escapeHtml(highlight.name);
+        const category = `<span class="popup-note"><strong>Categorie:</strong> ${escapeHtml(categoryLabel(highlight.color))}</span>`;
         const address = highlight.address
           ? `<span class="popup-note"><strong>Adres:</strong> ${escapeHtml(highlight.address)}</span>`
           : "";
@@ -989,7 +969,7 @@
           : "";
         const commentSection = `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`;
         const actions = `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`;
-        return `<p class="popup-title">${title}</p>${address}${description}${commentSection}${actions}`;
+        return `<p class="popup-title">${title}</p>${category}${address}${description}${commentSection}${actions}`;
       }
 
       function todayLocal() {
@@ -1194,39 +1174,11 @@
         }
       }
 
-      function renderRoadtripDays() {
-        roadtripDays.replaceChildren();
-        ROADTRIP_DAYS.forEach((day) => {
-          const section = document.createElement("section");
-          section.className = "roadtrip-day";
-          const heading = document.createElement("h3");
-          heading.textContent = day.title;
-          section.append(heading);
-          day.stops.forEach((stopId, index) => {
-            const stop = typeof stopId === "string" ? { id: stopId } : stopId;
-            const routeStop = roadtripStops.get(stop.id);
-            if (!routeStop) return;
-            const button = document.createElement("button");
-            button.className = "roadtrip-stop";
-            button.type = "button";
-            const number = document.createElement("span");
-            number.className = "roadtrip-stop-number";
-            number.textContent = String(index + 1);
-            const name = document.createElement("span");
-            name.textContent = stop.label || routeStop.name;
-            button.append(number, name);
-            button.addEventListener("click", () => {
-              const marker = highlightMarkers.get(routeStop.id);
-              if (!marker) return;
-              map.flyTo([routeStop.lat, routeStop.lng], Math.max(map.getZoom(), 12));
-              marker.openPopup();
-              if (window.matchMedia("(max-width: 700px)").matches) {
-                map.getContainer().scrollIntoView({ behavior: "smooth", block: "center" });
-              }
-            });
-            section.append(button);
-          });
-          roadtripDays.append(section);
+      function setRoadtripVisibility(visible) {
+        roadtripVisible = visible;
+        [roadtripLayer, roadtripStopLayer].forEach((layer) => {
+          if (visible) layer.addTo(map);
+          else map.removeLayer(layer);
         });
       }
 
@@ -1241,7 +1193,6 @@
           highlights = normalizeHighlights(result.highlights);
           saveHighlights();
           render();
-          renderRoadtripDays();
 
           const orderedStops = ROADTRIP_DRIVING_WAYPOINTS.map((id) => roadtripStops.get(id));
           if (orderedStops.some((stop) => !stop)) {
@@ -1273,6 +1224,19 @@
           }
 
           roadtripLayer.clearLayers();
+          roadtripStopLayer.clearLayers();
+          result.stops.forEach((stop) => {
+            const marker = L.circleMarker([stop.lat, stop.lng], {
+              radius: 6,
+              color: "#fff",
+              weight: 2,
+              fillColor: "#526443",
+              fillOpacity: 1
+            }).addTo(roadtripStopLayer);
+            marker.bindPopup(
+              `<strong>${escapeHtml(stop.name)}</strong><br>${escapeHtml(stop.description)}`
+            );
+          });
           const routeLine = L.polyline(
             route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
             { color: "#526443", weight: 5, opacity: 0.82 }
@@ -1284,34 +1248,40 @@
           routeLine.bindPopup(
             `<strong>Zuid-Armenië roadtrip</strong><br>${distance} km · circa ${duration} rijden, exclusief stops.`
           );
-          roadtripStatus.textContent = `${distance} km rijden · circa ${duration} (exclusief stops). Klik op een routepunt of op de lijn.`;
+          roadtripStatus.textContent = `${distance} km · circa ${duration} rijden, exclusief stops.`;
+          setRoadtripVisibility(roadtripFilter.checked);
           if (roadtripVisible) {
             map.fitBounds(roadtripLayer.getBounds(), { padding: [32, 32], maxZoom: 8 });
           }
         } catch (error) {
           console.error("De roadtriproute kon niet worden geladen.", error);
           roadtripLayer.clearLayers();
-          roadtripStatus.textContent = `Route niet beschikbaar: ${error.message} Je kunt de stops hieronder wel aanklikken.`;
+          roadtripStopLayer.clearLayers();
+          roadtripStatus.textContent = `Route niet beschikbaar: ${error.message}`;
         }
       }
 
-      roadtripToggle.addEventListener("click", () => {
-        roadtripVisible = !roadtripVisible;
-        if (roadtripVisible) roadtripLayer.addTo(map);
-        else map.removeLayer(roadtripLayer);
-        roadtripToggle.setAttribute("aria-pressed", String(roadtripVisible));
-        roadtripToggle.textContent = roadtripVisible ? "Route verbergen" : "Route tonen";
+      roadtripFilter.addEventListener("change", () => setRoadtripVisibility(roadtripFilter.checked));
+      categoryFilters.forEach((input) => {
+        input.addEventListener("change", () => {
+          if (input.checked) visibleCategories.add(input.dataset.categoryFilter);
+          else visibleCategories.delete(input.dataset.categoryFilter);
+          render();
+        });
       });
 
       function render() {
         markerLayer.clearLayers();
         highlightMarkers.clear();
         list.replaceChildren();
-        count.textContent = String(highlights.length);
-        emptyMessage.hidden = highlights.length > 0;
-        emptyMessage.textContent = "Er staan nog geen plekken op je lijst.";
+        const visibleHighlights = highlights.filter((highlight) => visibleCategories.has(highlight.color));
+        count.textContent = `${visibleHighlights.length}/${highlights.length}`;
+        emptyMessage.hidden = visibleHighlights.length > 0;
+        emptyMessage.textContent = highlights.length > 0
+          ? "Geen highlights binnen deze filters."
+          : "Er staan nog geen plekken op je lijst.";
 
-        highlights.forEach((highlight) => {
+        visibleHighlights.forEach((highlight) => {
           const icon = L.divIcon({
             className: "",
             html: `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${highlight.color || DEFAULT_PIN_COLOR}" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg>`,
@@ -1328,9 +1298,7 @@
           const item = document.createElement("button");
           item.className = "highlight";
           item.type = "button";
-          const description = highlight.id === sevanHighlight.id
-            ? "Meer in Armenië"
-            : highlight.starter ? "Nationaal park" : "Eigen highlight";
+          const description = categoryLabel(highlight.color);
           const extraDescription = highlight.description
             ? `<span class="highlight-description">${escapeHtml(highlight.description)}</span>`
             : "";

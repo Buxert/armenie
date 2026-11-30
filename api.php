@@ -331,6 +331,21 @@ try {
                 'lng' => 46.2501314,
             ],
         ];
+        $pdo->prepare(
+            'INSERT IGNORE INTO highlights (id, name, address, description, color, lat, lng)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            'roadtrip-southern-armenia',
+            'Zuid-Armenië roadtrip',
+            'Zuid-Armenië, Armenië',
+            "Route-inspiratie: Southern Armenia Road Trip (Armenia Guidebook).\n"
+                . "Dag 1: Yerevan → Noravank → Vorotan Pass → Karahunj → Shaki Waterfall → Sisian.\n"
+                . "Dag 2: Sisian → Goris → Khndzoresk → Goris (overnachting).\n"
+                . "Dag 3: Goris → Halidzor → Tatev Monastery (Wings of Tatev) → Yerevan.",
+            '#526443',
+            40.1777112,
+            44.5126233,
+        ]);
         $nearbyQuery = $pdo->prepare(
             'SELECT id, lat, lng FROM highlights
              WHERE lat BETWEEN :min_lat AND :max_lat AND lng BETWEEN :min_lng AND :max_lng'
@@ -398,7 +413,8 @@ try {
         }
 
         $highlights = $pdo->query(
-            'SELECT id, name, address, description, color, lat, lng FROM highlights ORDER BY name'
+            "SELECT id, name, address, description, color, lat, lng
+             FROM highlights WHERE id NOT LIKE 'route-%' ORDER BY name"
         )->fetchAll();
         foreach ($highlights as &$highlight) {
             $highlight['lat'] = (float)$highlight['lat'];
@@ -791,7 +807,10 @@ try {
             $pdo->exec("INSERT IGNORE INTO map_settings (setting_key, setting_value) VALUES ('seeded', 'yes')");
         }
 
-        $rows = $pdo->query('SELECT id, name, address, description, color, lat, lng FROM highlights ORDER BY name')
+        $rows = $pdo->query(
+            "SELECT id, name, address, description, color, lat, lng
+             FROM highlights WHERE id NOT LIKE 'route-%' ORDER BY name"
+        )
             ->fetchAll();
         $rows = attachHighlightComments($pdo, $rows);
         foreach ($rows as &$row) {
@@ -869,9 +888,11 @@ try {
         if ($name === '' || mb_strlen($name) > 80 || mb_strlen($address) > 200 || mb_strlen($description) > 500) {
             respond(400, ['error' => 'Naam is verplicht (maximaal 80 tekens); adres maximaal 200 tekens; omschrijving maximaal 500 tekens.']);
         }
-        if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
-            respond(400, ['error' => 'Ongeldige prikkleur.']);
+        $allowedColors = ['#526443', '#7256a5', '#bd694e', '#d58b32', '#3d8290', '#6b7280'];
+        if (!is_string($color) || !in_array(strtolower($color), $allowedColors, true)) {
+            respond(400, ['error' => 'Kies een van de zes beschikbare highlight-categorieën.']);
         }
+        $color = strtolower($color);
         if ($lat === false || $lng === false || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
             respond(400, ['error' => 'Ongeldige kaartlocatie.']);
         }
