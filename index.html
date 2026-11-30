@@ -310,29 +310,63 @@
         outline-offset: 2px;
       }
       .roadtrip-stop-number { flex: 0 0 auto; color: #526443; font-size: 10px; font-weight: 750; }
-      .journal-link {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 20px 22px;
-        background: #e9eee2;
+      .timeline-section { display: grid; gap: 10px; }
+      .timeline-heading h2 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 500; letter-spacing: -.02em; }
+      .timeline-intro, .timeline-status { margin: 0; color: #66695e; font-size: 13px; line-height: 1.55; }
+      .timeline-status.error { color: #9c4e3b; }
+      .timeline-days { position: relative; display: grid; gap: 16px; margin-top: 8px; }
+      .timeline-days::before {
+        position: absolute;
+        top: 22px;
+        bottom: 22px;
+        left: 18px;
+        width: 2px;
+        background: #dcd8cd;
+        content: "";
+      }
+      .timeline-day {
+        position: relative;
+        display: grid;
+        gap: 12px;
+        margin-left: 52px;
+        padding: 18px;
+        background: #fffefa;
+        border: 1px solid #e6e2d7;
         border-radius: 10px;
       }
-      .journal-link h2 { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 500; }
-      .journal-link p { margin: 6px 0 0; color: #626657; font-size: 13px; line-height: 1.5; }
-      .journal-link a {
-        flex: 0 0 auto;
-        padding: 10px 14px;
-        color: white;
-        background: #526443;
-        border-radius: 6px;
+      .timeline-marker {
+        position: absolute;
+        top: 18px;
+        left: -45px;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        color: #526443;
+        background: #e9eee2;
+        border: 2px solid #f7f5ef;
+        border-radius: 50%;
         font-size: 12px;
-        font-weight: 650;
-        text-decoration: none;
+        font-weight: 750;
       }
-      .journal-link a:hover { background: #405235; }
-      .journal-link a:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 3px; }
+      .timeline-day.completed .timeline-marker { color: white; background: #526443; }
+      .timeline-day-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .timeline-day-header h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 500; }
+      .timeline-day-date { margin: 0 0 4px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+      .timeline-badge { flex: 0 0 auto; padding: 5px 8px; color: #526443; background: #e9eee2; border-radius: 20px; font-size: 10px; font-weight: 700; }
+      .timeline-day.completed .timeline-badge { color: #fff; background: #526443; }
+      .timeline-form { display: grid; gap: 11px; }
+      .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .timeline-form textarea { width: 100%; min-height: 74px; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
+      .timeline-form textarea[name="report"] { min-height: 115px; }
+      .timeline-form input[type="file"] { width: 100%; font: inherit; font-size: 12px; }
+      .timeline-hint { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
+      .timeline-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+      .timeline-photos:empty { display: none; }
+      .timeline-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #efede5; border-radius: 6px; }
+      .timeline-save { justify-self: start; min-height: 38px; padding: 0 13px; color: white; background: #526443; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
+      .timeline-save:hover { background: #405235; }
+      .timeline-save:disabled { cursor: wait; opacity: .6; }
       .action-button {
         padding: 6px;
         color: #626657;
@@ -460,7 +494,9 @@
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
         .below-map { gap: 18px; padding: 22px 20px 28px; }
-        .journal-link { align-items: flex-start; flex-direction: column; }
+        .timeline-day { margin-left: 44px; padding: 14px; }
+        .timeline-marker { left: -39px; }
+        .timeline-days::before { left: 14px; }
       }
     </style>
   </head>
@@ -481,12 +517,13 @@
             <p class="roadtrip-source">Routeplan geïnspireerd op <a href="https://armeniaguidebook.com/routes/southern-armenia-road-trip/" target="_blank" rel="noopener noreferrer">Southern Armenia Road Trip</a>. Kaartlijn via OSRM/OpenStreetMap; controleer rijomstandigheden ter plaatse.</p>
             <div class="roadtrip-days" id="roadtrip-days"></div>
           </section>
-          <section class="journal-link" aria-labelledby="journal-link-heading">
-            <div>
-              <h2 id="journal-link-heading">Reisverslag</h2>
-              <p>Lees jullie dagverslagen en voeg onderweg nieuwe herinneringen en foto’s toe.</p>
+          <section class="timeline-section" id="trip-timeline" aria-labelledby="timeline-heading">
+            <div class="timeline-heading">
+              <h2 id="timeline-heading">Onze reis · 4–14 december 2026</h2>
             </div>
-            <a href="reisverslag.html">Naar het reisverslag</a>
+            <p class="timeline-intro">Vul per dag de planning in. Na afloop van een dag kun je hier het reisverslag en foto’s toevoegen.</p>
+            <p class="timeline-status" id="timeline-status" role="status">Laad de reisplanning…</p>
+            <div class="timeline-days" id="timeline-days"></div>
           </section>
         </div>
       </section>
@@ -666,6 +703,8 @@
       const roadtripStatus = document.getElementById("roadtrip-status");
       const roadtripDays = document.getElementById("roadtrip-days");
       const roadtripToggle = document.getElementById("roadtrip-toggle");
+      const timelineContainer = document.getElementById("timeline-days");
+      const timelineStatus = document.getElementById("timeline-status");
       let placementMode = null;
       let editingId = null;
       let pendingLocation = null;
@@ -674,6 +713,7 @@
       let serverAvailable = true;
       let authenticated = false;
       let currentUser = "";
+      let timelineDays = [];
       let csrfToken = "";
       let refreshInProgress = false;
       let geocodeRequestController = null;
@@ -728,7 +768,8 @@
       }
 
       async function apiRequest(action, options = {}) {
-        const headers = { "Content-Type": "application/json", ...options.headers };
+        const headers = { ...options.headers };
+        if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
         if (options.body && csrfToken) headers["X-CSRF-Token"] = csrfToken;
         const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
           credentials: "same-origin",
@@ -752,6 +793,8 @@
         addButton.disabled = serverAvailable && !authenticated;
         if (serverAvailable && !authenticated) {
           roadtripStatus.textContent = "Log in om de gedeelde route en highlights te laden.";
+          setTimelineStatus("Log in om de planning en reisverslagen te bekijken.");
+          timelineContainer.replaceChildren();
         }
         document.querySelectorAll(".highlight-actions, .popup-actions, .highlight-comment-form").forEach((actions) => {
           actions.hidden = serverAvailable && !authenticated;
@@ -784,6 +827,9 @@
         refreshInProgress = true;
         try {
           await refreshSharedHighlights();
+          if (!timelineContainer.contains(document.activeElement)) {
+            await loadTimeline();
+          }
         } catch (error) {
           console.error("De gedeelde highlights konden niet worden ververst.", error);
           if (error.status === 401) {
@@ -859,6 +905,7 @@
             const result = await refreshSharedHighlights();
             await migrateLocalHighlightsIfNeeded(result);
             await loadRoadtripRoute();
+            await loadTimeline();
             setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
           } else {
             setSyncStatus("Log in om de gedeelde highlights te bekijken.");
@@ -887,6 +934,7 @@
           const sharedResult = await refreshSharedHighlights();
           await migrateLocalHighlightsIfNeeded(sharedResult);
           await loadRoadtripRoute();
+          await loadTimeline();
           setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
         } catch (error) {
           loginError.textContent = error.message;
@@ -903,6 +951,8 @@
         authenticated = false;
         currentUser = "";
         csrfToken = "";
+        timelineContainer.replaceChildren();
+        setTimelineStatus("Log in om de planning en reisverslagen te bekijken.");
         map.closePopup();
         closeEditor();
         stopPlacement();
@@ -940,6 +990,208 @@
         const commentSection = `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`;
         const actions = `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`;
         return `<p class="popup-title">${title}</p>${address}${description}${commentSection}${actions}`;
+      }
+
+      function todayLocal() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      }
+
+      function newPhotoId() {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      function setTimelineStatus(message, isError = false) {
+        timelineStatus.textContent = message;
+        timelineStatus.classList.toggle("error", isError);
+      }
+
+      async function loadTimeline() {
+        const result = await apiRequest("timeline");
+        if (!Array.isArray(result.days) || result.days.length !== 11) {
+          throw new Error("De reisplanning heeft een ongeldig formaat.");
+        }
+        timelineDays = result.days;
+        renderTimeline();
+        setTimelineStatus("De planning wordt gedeeld tussen Joeri en Benoit.");
+      }
+
+      function renderTimeline() {
+        const today = todayLocal();
+        timelineContainer.replaceChildren();
+        timelineDays.forEach((day, index) => {
+          const completed = day.day_date < today;
+          const date = new Date(`${day.day_date}T12:00:00`);
+          const article = document.createElement("article");
+          article.className = `timeline-day${completed ? " completed" : ""}`;
+          const marker = document.createElement("span");
+          marker.className = "timeline-marker";
+          marker.textContent = String(index + 1);
+          marker.setAttribute("aria-hidden", "true");
+
+          const header = document.createElement("header");
+          header.className = "timeline-day-header";
+          const titleGroup = document.createElement("div");
+          const dateLabel = document.createElement("p");
+          dateLabel.className = "timeline-day-date";
+          dateLabel.textContent = new Intl.DateTimeFormat("nl-NL", {
+            weekday: "long",
+            day: "numeric",
+            month: "long"
+          }).format(date);
+          const title = document.createElement("h3");
+          title.textContent = day.day_date === "2026-12-04"
+            ? "Eindhoven → Yerevan"
+            : day.day_date === "2026-12-14"
+              ? "Yerevan → Eindhoven"
+              : `Dag ${index + 1}`;
+          titleGroup.append(dateLabel, title);
+          const badge = document.createElement("span");
+          badge.className = "timeline-badge";
+          badge.textContent = completed ? "Reisverslag" : "Planning";
+          header.append(titleGroup, badge);
+
+          const form = document.createElement("form");
+          form.className = "timeline-form";
+          form.dataset.date = day.day_date;
+          const planLabel = document.createElement("label");
+          planLabel.textContent = completed ? "Planning" : "Planning voor deze dag";
+          const planInput = document.createElement("textarea");
+          planInput.name = "plan";
+          planInput.maxLength = 5000;
+          planInput.value = day.plan || "";
+          planInput.placeholder = "Wat willen we deze dag doen?";
+          planLabel.append(planInput);
+          form.append(planLabel);
+          if (day.plan_author) {
+            const planAuthor = document.createElement("p");
+            planAuthor.className = "timeline-hint";
+            planAuthor.textContent = `Planning bijgewerkt door ${day.plan_author}.`;
+            form.append(planAuthor);
+          }
+
+          if (completed) {
+            const reportLabel = document.createElement("label");
+            reportLabel.textContent = "Reisverslag van deze dag";
+            const reportInput = document.createElement("textarea");
+            reportInput.name = "report";
+            reportInput.maxLength = 10000;
+            reportInput.value = day.report || "";
+            reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
+            reportLabel.append(reportInput);
+            form.append(reportLabel);
+            if (day.report_author) {
+              const reportAuthor = document.createElement("p");
+              reportAuthor.className = "timeline-hint";
+              reportAuthor.textContent = `Verslag bijgewerkt door ${day.report_author}.`;
+              form.append(reportAuthor);
+            }
+          }
+
+          const photos = document.createElement("div");
+          photos.className = "timeline-photos";
+          (day.photos || []).forEach((photo, photoIndex) => {
+            const image = document.createElement("img");
+            image.src = photo.legacy
+              ? `api.php?action=journal-photo&id=${encodeURIComponent(photo.id)}`
+              : `api.php?action=timeline-photo&id=${encodeURIComponent(photo.id)}`;
+            image.alt = `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`;
+            image.loading = "lazy";
+            photos.append(image);
+          });
+          form.append(photos);
+
+          const photoLabel = document.createElement("label");
+          photoLabel.textContent = "Foto’s";
+          const photoInput = document.createElement("input");
+          photoInput.name = "photos";
+          photoInput.type = "file";
+          photoInput.accept = "image/jpeg,image/png,image/webp";
+          photoInput.multiple = true;
+          photoLabel.append(photoInput);
+          form.append(photoLabel);
+          const photoHelp = document.createElement("p");
+          photoHelp.className = "timeline-hint";
+          photoHelp.textContent = "Maximaal 5 foto’s per dag. Grote foto’s worden verkleind voordat ze worden geüpload.";
+          form.append(photoHelp);
+
+          const saveButton = document.createElement("button");
+          saveButton.className = "timeline-save";
+          saveButton.type = "submit";
+          saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
+          form.append(saveButton);
+          article.append(marker, header, form);
+          timelineContainer.append(article);
+        });
+      }
+
+      async function compressTimelinePhoto(file) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          throw new Error(`${file.name}: kies een JPG-, PNG- of WebP-foto.`);
+        }
+        if (file.size > 20000000) {
+          throw new Error(`${file.name}: het originele bestand is groter dan 20 MB.`);
+        }
+        const bitmap = await createImageBitmap(file);
+        try {
+          const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Foto’s verkleinen wordt niet ondersteund in deze browser.");
+          context.fillStyle = "#fff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          for (const quality of [0.82, 0.7, 0.58, 0.46]) {
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+            if (blob && blob.size <= 1900000) return blob;
+          }
+          throw new Error(`${file.name}: kies een kleinere foto.`);
+        } finally {
+          bitmap.close();
+        }
+      }
+
+      async function uploadTimelinePhoto(date, photo) {
+        const body = new FormData();
+        body.append("date", date);
+        body.append("photoId", photo.id);
+        body.append("photo", photo.blob, "reisfoto.jpg");
+        await apiRequest("timeline-photo-upload", { method: "POST", body });
+      }
+
+      async function saveTimelineDay(form) {
+        const date = form.dataset.date;
+        const plan = new FormData(form).get("plan");
+        const report = new FormData(form).get("report") || "";
+        const photoInput = form.elements.namedItem("photos");
+        const files = Array.from(photoInput.files || []);
+        const existingDay = timelineDays.find((day) => day.day_date === date);
+        if (typeof plan !== "string" || typeof report !== "string") {
+          throw new Error("Vul geldige tekst in voor planning en reisverslag.");
+        }
+        if (files.length + (existingDay?.photos.length || 0) > 5) {
+          throw new Error("Per dag kun je maximaal 5 foto’s toevoegen.");
+        }
+        const button = form.querySelector(".timeline-save");
+        button.disabled = true;
+        try {
+          await apiRequest("timeline-save", {
+            method: "POST",
+            body: JSON.stringify({ date, plan, report })
+          });
+          for (const file of files) {
+            const blob = await compressTimelinePhoto(file);
+            await uploadTimelinePhoto(date, { id: newPhotoId(), blob });
+          }
+          await loadTimeline();
+          setTimelineStatus("Planning, reisverslag en foto’s zijn bewaard.");
+        } finally {
+          button.disabled = false;
+        }
       }
 
       function renderRoadtripDays() {
@@ -1353,6 +1605,22 @@
       });
 
       document.getElementById("cancel-editor").addEventListener("click", closeEditor);
+
+      timelineContainer.addEventListener("submit", async (event) => {
+        const form = event.target.closest(".timeline-form");
+        if (!form) return;
+        event.preventDefault();
+        if (!authenticated) return;
+        try {
+          setTimelineStatus("Dag wordt bewaard…");
+          await saveTimelineDay(form);
+        } catch (error) {
+          console.error("De reisdag kon niet worden bewaard.", error);
+          setTimelineStatus(error.message, true);
+          const button = form.querySelector(".timeline-save");
+          if (button) button.disabled = false;
+        }
+      });
 
       list.addEventListener("click", (event) => {
         const button = event.target.closest("[data-edit], [data-remove]");

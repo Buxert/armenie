@@ -169,6 +169,28 @@ try {
                 REFERENCES travel_posts (id) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_days (
+            day_date DATE NOT NULL PRIMARY KEY,
+            plan TEXT NOT NULL,
+            report TEXT NOT NULL,
+            plan_author VARCHAR(20) NULL,
+            report_author VARCHAR(20) NULL,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_day_photos (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            day_date DATE NOT NULL,
+            mime_type VARCHAR(30) NOT NULL,
+            image_data MEDIUMBLOB NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX travel_day_photos_date (day_date),
+            CONSTRAINT travel_day_photos_day_fk FOREIGN KEY (day_date)
+                REFERENCES travel_days (day_date) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
 
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -385,6 +407,211 @@ try {
         unset($highlight);
         $highlights = attachHighlightComments($pdo, $highlights);
         respond(200, ['highlights' => $highlights, 'stops' => array_values($resolvedStops)]);
+    }
+
+    if ($action === 'timeline' && $method === 'GET') {
+        $startDate = new DateTimeImmutable('2026-12-04', new DateTimeZone('UTC'));
+        $seedDay = $pdo->prepare(
+            'INSERT IGNORE INTO travel_days (day_date, plan, report)
+             VALUES (?, ?, \'\')'
+        );
+        for ($offset = 0; $offset < 11; $offset++) {
+            $date = $startDate->modify("+{$offset} days")->format('Y-m-d');
+            $plan = match ($date) {
+                '2026-12-04' => 'Heenvlucht: Eindhoven → Yerevan. Vluchttijden nog invullen.',
+                '2026-12-14' => 'Terugvlucht: Yerevan → Eindhoven. Vluchttijden nog invullen.',
+                default => '',
+            };
+            $seedDay->execute([$date, $plan]);
+        }
+
+        $days = $pdo->query(
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, plan, report,
+                    plan_author, report_author
+             FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
+             ORDER BY day_date"
+        )->fetchAll();
+        $legacyPosts = $pdo->query(
+            "SELECT post_date, title, content, author
+             FROM travel_posts WHERE post_date BETWEEN '2026-12-04' AND '2026-12-14'
+             ORDER BY post_date, created_at"
+        )->fetchAll();
+        $legacyByDate = [];
+        foreach ($legacyPosts as $post) {
+            $legacyByDate[$post['post_date']][] =
+                ($post['author'] ? $post['author'] . ': ' : '')
+                . $post['title'] . "\n" . $post['content'];
+        }
+        foreach ($days as &$day) {
+            $day['photos'] = [];
+            if ($day['report'] === '' && isset($legacyByDate[$day['day_date']])) {
+                $day['report'] = implode("\n\n", $legacyByDate[$day['day_date']]);
+            }
+        }
+        unset($day);
+
+        $dayPhotos = $pdo->query(
+            "SELECT id, DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date
+             FROM travel_day_photos WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
+             ORDER BY created_at"
+        )->fetchAll();
+        $legacyPhotos = $pdo->query(
+            "SELECT photo.id, DATE_FORMAT(post.post_date, '%Y-%m-%d') AS day_date
+             FROM travel_photos photo
+             JOIN travel_posts post ON post.id = photo.post_id
+             WHERE post.post_date BETWEEN '2026-12-04' AND '2026-12-14'
+             ORDER BY photo.created_at"
+        )->fetchAll();
+        $dayIndexes = [];
+        foreach ($days as $index => $day) {
+            $dayIndexes[$day['day_date']] = $index;
+        }
+        foreach ($dayPhotos as $photo) {
+            $days[$dayIndexes[$photo['day_date']]]['photos'][] = [
+                'id' => $photo['id'],
+                'legacy' => false,
+            ];
+        }
+        foreach ($legacyPhotos as $photo) {
+            $days[$dayIndexes[$photo['day_date']]]['photos'][] = [
+                'id' => $photo['id'],
+                'legacy' => true,
+            ];
+        }
+        respond(200, ['days' => $days]);
+    }
+
+    if ($action === 'timeline-save' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $date = $input['date'] ?? null;
+        $plan = $input['plan'] ?? null;
+        $report = $input['report'] ?? null;
+        if (!is_string($date) || !is_string($plan) || !is_string($report)) {
+            respond(400, ['error' => 'Datum, planning en reisverslag moeten tekst zijn.']);
+        }
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (
+            $parsedDate === false ||
+            $parsedDate->format('Y-m-d') !== $date ||
+            $date < '2026-12-04' ||
+            $date > '2026-12-14'
+        ) {
+            respond(400, ['error' => 'Kies een dag tussen 4 en 14 december 2026.']);
+        }
+        if (mb_strlen($plan) > 5000 || mb_strlen($report) > 10000) {
+            respond(400, ['error' => 'Planning mag maximaal 5.000 tekens zijn en een reisverslag maximaal 10.000 tekens.']);
+        }
+        $statement = $pdo->prepare(
+            'INSERT INTO travel_days (day_date, plan, report, plan_author, report_author)
+             VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+                 plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
+                 report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
+                 plan = VALUES(plan), report = VALUES(report)'
+        );
+        $statement->execute([
+            $date,
+            $plan,
+            $report,
+            $plan === '' ? null : $_SESSION['user'],
+            $report === '' ? null : $_SESSION['user'],
+        ]);
+        respond(200, ['saved' => true]);
+    }
+
+    if ($action === 'timeline-photo-upload' && $method === 'POST') {
+        requireCsrfToken();
+        $date = $_POST['date'] ?? '';
+        $photoId = $_POST['photoId'] ?? '';
+        if (
+            !is_string($date) ||
+            !preg_match('/^2026-12-(0[4-9]|1[0-4])$/', $date) ||
+            !is_string($photoId) ||
+            !preg_match('/^[a-f0-9]{32}$/', $photoId)
+        ) {
+            respond(400, ['error' => 'Ongeldige dag of foto-ID.']);
+        }
+        $existingPhoto = $pdo->prepare('SELECT day_date FROM travel_day_photos WHERE id = ?');
+        $existingPhoto->execute([$photoId]);
+        $existingDate = $existingPhoto->fetchColumn();
+        if ($existingDate !== false) {
+            if ($existingDate !== $date) {
+                respond(409, ['error' => 'Deze foto-ID is al in gebruik.']);
+            }
+            respond(200, ['uploaded' => true]);
+        }
+        $photoCount = $pdo->prepare(
+            'SELECT
+                (SELECT COUNT(*) FROM travel_day_photos WHERE day_date = ?)
+                + (SELECT COUNT(*) FROM travel_photos photo
+                   JOIN travel_posts post ON post.id = photo.post_id
+                   WHERE post.post_date = ?)'
+        );
+        $photoCount->execute([$date, $date]);
+        if ((int)$photoCount->fetchColumn() >= 5) {
+            respond(400, ['error' => 'Per dag kun je maximaal 5 foto’s toevoegen.']);
+        }
+        $upload = $_FILES['photo'] ?? null;
+        if (
+            !is_array($upload) ||
+            !isset($upload['error'], $upload['tmp_name']) ||
+            !is_int($upload['error']) ||
+            !is_string($upload['tmp_name'])
+        ) {
+            respond(400, ['error' => 'Selecteer een foto om te uploaden.']);
+        }
+        if ($upload['error'] !== UPLOAD_ERR_OK) {
+            $status = in_array($upload['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 413 : 400;
+            respond($status, ['error' => 'De foto kon niet worden ontvangen. Kies een kleinere foto en probeer opnieuw.']);
+        }
+        if (!is_uploaded_file($upload['tmp_name'])) {
+            respond(400, ['error' => 'Ongeldig foto-uploadbestand.']);
+        }
+        $imageData = file_get_contents($upload['tmp_name']);
+        if ($imageData === false || strlen($imageData) === 0 || strlen($imageData) > 2097152) {
+            respond(413, ['error' => 'De foto is te groot. Gebruik een foto van maximaal 2 MB.']);
+        }
+        $imageInfo = getimagesizefromstring($imageData);
+        $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (
+            $imageInfo === false ||
+            !in_array($imageInfo['mime'], $allowedMimeTypes, true) ||
+            $imageInfo[0] > 12000 ||
+            $imageInfo[1] > 12000 ||
+            $imageInfo[0] * $imageInfo[1] > 50000000
+        ) {
+            respond(400, ['error' => 'Gebruik een geldige JPG-, PNG- of WebP-foto.']);
+        }
+        $statement = $pdo->prepare(
+            'INSERT INTO travel_day_photos (id, day_date, mime_type, image_data) VALUES (?, ?, ?, ?)'
+        );
+        $statement->bindValue(1, $photoId);
+        $statement->bindValue(2, $date);
+        $statement->bindValue(3, $imageInfo['mime']);
+        $statement->bindValue(4, $imageData, PDO::PARAM_LOB);
+        $statement->execute();
+        respond(201, ['id' => $photoId]);
+    }
+
+    if ($action === 'timeline-photo' && $method === 'GET') {
+        $id = $_GET['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
+            respond(400, ['error' => 'Ongeldige foto-ID.']);
+        }
+        $statement = $pdo->prepare('SELECT mime_type, image_data FROM travel_day_photos WHERE id = ?');
+        $statement->execute([$id]);
+        $photo = $statement->fetch();
+        if (!$photo) {
+            respond(404, ['error' => 'Foto niet gevonden.']);
+        }
+        header_remove('Content-Type');
+        header('Content-Type: ' . $photo['mime_type']);
+        header('Content-Length: ' . strlen($photo['image_data']));
+        header('Content-Disposition: inline; filename="reisfoto-' . $id . '"');
+        header('Cache-Control: private, no-store');
+        echo $photo['image_data'];
+        exit;
     }
 
     if ($action === 'journal-photo' && $method === 'GET') {
