@@ -1,0 +1,222 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Joeri &amp; Bux goes Armenië</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@500&display=swap">
+<style>
+  /* Layout: full-width landschap met titel in de lucht linksboven, pad en berg rechts eronder */
+  :root {
+    --night: #0c1713;
+    --sky-top: #1b1a3a;
+    --ink: #fff6ee;
+    --glow: #ffb67a;
+    --snow: #fbeee6;
+    --font-display: "Bricolage Grotesque", "Arial Black", Impact, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--night);
+    color: var(--ink);
+    font-family: var(--font-body);
+  }
+  .hero {
+    --hero-height: clamp(300px, 32vw, 460px);
+    position: sticky;
+    top: calc(56px - var(--hero-height));
+    z-index: 1001;
+    height: var(--hero-height);
+    overflow: hidden;
+    background: var(--sky-top);
+  }
+  .hero svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: clamp(1.25rem, 3vw, 2.25rem);
+  }
+  .hero__text {
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: clamp(0px, 3vw, 32px);
+  }
+  .eyebrow {
+    margin: 0 0 1rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--glow);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.75rem, 9vw, 6.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    text-shadow: 0 2px 28px rgba(20, 10, 40, 0.45);
+  }
+  .amp { color: var(--glow); }
+  .goes { display: block; color: var(--glow); }
+</style>
+
+<header class="hero">
+  <svg viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Zonsopgang boven de Armeense hooglanden met de berg Ararat en een wandelpad door de heuvels">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1b1a3a"/>
+        <stop offset="0.35" stop-color="#4b3668"/>
+        <stop offset="0.62" stop-color="#d9718a"/>
+        <stop offset="0.72" stop-color="#f6b878"/>
+      </linearGradient>
+      <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#fff0c8" stop-opacity="0.95"/>
+        <stop offset="0.35" stop-color="#ffc88a" stop-opacity="0.55"/>
+        <stop offset="1" stop-color="#ffb67a" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="ararat" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#7a66a4"/>
+        <stop offset="1" stop-color="#e0a0a2"/>
+      </linearGradient>
+      <linearGradient id="ridge" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#5a4878"/>
+        <stop offset="1" stop-color="#9a6a88"/>
+      </linearGradient>
+      <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8f6f98"/>
+        <stop offset="1" stop-color="#d79a9c"/>
+      </linearGradient>
+      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffb67a" stop-opacity="0"/>
+        <stop offset="1" stop-color="#ffc08a" stop-opacity="0.6"/>
+      </linearGradient>
+      <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9a9446"/>
+        <stop offset="0.4" stop-color="#55703d"/>
+        <stop offset="1" stop-color="#16281f"/>
+      </linearGradient>
+      <linearGradient id="trail" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f0d2a4"/>
+        <stop offset="1" stop-color="#b98d62"/>
+      </linearGradient>
+      <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1d3326"/>
+        <stop offset="1" stop-color="#0c1713"/>
+      </linearGradient>
+    </defs>
+
+    <!-- lucht en zon -->
+    <rect width="1600" height="700" fill="url(#sky)"/>
+    <circle cx="560" cy="440" r="430" fill="url(#glow)"/>
+
+    <!-- verre bergketen -->
+    <path d="M0,470 L0,420 C120,395 220,430 340,405 C470,380 560,425 700,410 C860,392 960,440 1100,415 C1260,390 1400,430 1600,400 L1600,470 Z" fill="url(#far)" opacity="0.85"/>
+
+    <!-- Ararat -->
+    <g transform="translate(-100,0)">
+      <path d="M850,470 L1000,330 L1060,270 L1110,215 L1150,262 L1200,300 L1330,470 Z" fill="url(#ararat)"/>
+      <path d="M1110,215 L1071,258 L1090,251 L1101,271 L1118,252 L1134,266 L1152,264 Z" fill="#fbeee6"/>
+      <path d="M1250,470 L1330,395 L1385,332 L1415,322 L1460,372 L1580,470 Z" fill="url(#ararat)" opacity="0.92"/>
+      <path d="M1385,332 L1415,322 L1440,347 L1421,341 L1406,355 L1395,340 Z" fill="#fbeee6" opacity="0.95"/>
+      <text x="1110" y="198" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="500" letter-spacing="1.5" fill="#fbeee6" opacity="0.9">ARARAT · 5.137 m</text>
+    </g>
+
+    <!-- heuvelrug links -->
+    <path d="M0,480 L0,385 C150,352 260,402 380,372 C520,338 640,402 780,432 L930,480 Z" fill="url(#ridge)"/>
+
+    <!-- ochtendmist -->
+    <rect x="0" y="400" width="1600" height="82" fill="url(#mist)"/>
+
+    <!-- weide -->
+    <path d="M0,700 L0,500 C300,470 600,468 925,468 C1200,470 1400,480 1600,500 L1600,700 Z" fill="url(#meadow)"/>
+
+    <!-- klein voetbalstadion met NEC-kleuren -->
+    <g>
+      <path d="M1157,503 Q1220,447 1283,503 L1283,522 L1157,522 Z" fill="#26352f"/>
+      <path d="M1151,502 Q1220,432 1289,502" fill="none" stroke="#f4d8b8" stroke-width="4"/>
+      <path d="M1167,500 Q1220,460 1273,500 L1273,516 L1167,516 Z" fill="#40584a"/>
+      <path d="M1165,508 Q1220,482 1275,508" fill="none" stroke="#bca48c" stroke-width="2"/>
+      <g fill="#f4d8b8">
+        <rect x="1174" y="510" width="4" height="4" rx="1"/>
+        <rect x="1187" y="506" width="4" height="4" rx="1"/>
+        <rect x="1200" y="503" width="4" height="4" rx="1"/>
+        <rect x="1213" y="502" width="4" height="4" rx="1"/>
+        <rect x="1226" y="502" width="4" height="4" rx="1"/>
+        <rect x="1239" y="503" width="4" height="4" rx="1"/>
+        <rect x="1252" y="506" width="4" height="4" rx="1"/>
+        <rect x="1265" y="510" width="4" height="4" rx="1"/>
+      </g>
+      <path d="M1295,489 V450" stroke="#f4d8b8" stroke-width="2"/>
+      <path d="M1297,451 H1325 V468 H1297 Z" fill="#e53945"/>
+      <path d="M1297,456.7 H1325 V462.4 H1297 Z" fill="#247a46"/>
+      <path d="M1297,462.4 H1325 V468 H1297 Z" fill="#171717"/>
+    </g>
+
+    <!-- wandelpad -->
+    <path d="M560,700 Q650,670 685,640 Q690,610 670,590 Q720,570 790,545 Q770,525 782,510 Q830,500 891,485 Q910,478 921,468 L929,468 Q925,478 909,485 Q860,505 818,510 Q835,530 850,545 Q800,575 770,590 Q800,615 835,640 Q800,670 780,700 Z" fill="url(#trail)"/>
+    <g fill="#8e6a48" opacity="0.7">
+      <ellipse cx="690" cy="668" rx="6" ry="2.5"/>
+      <ellipse cx="745" cy="664" rx="4" ry="2"/>
+      <ellipse cx="760" cy="620" rx="3.5" ry="1.6"/>
+      <ellipse cx="722" cy="612" rx="3" ry="1.4"/>
+      <ellipse cx="810" cy="560" rx="2.5" ry="1.2"/>
+    </g>
+
+    <!-- twee wandelaars -->
+    <g fill="#10151a" transform="translate(0,2)">
+      <circle cx="722" cy="578" r="3.4"/>
+      <rect x="717.5" y="581.5" width="9" height="13" rx="3"/>
+      <rect x="725.5" y="582.5" width="5.5" height="9.5" rx="2"/>
+      <rect x="718" y="593" width="3" height="7" rx="1.2"/>
+      <rect x="722.5" y="593" width="3" height="7" rx="1.2"/>
+      <circle cx="746" cy="576" r="3.4"/>
+      <rect x="741.5" y="579.5" width="9" height="13" rx="3"/>
+      <rect x="749.5" y="580.5" width="5.5" height="9.5" rx="2"/>
+      <rect x="742" y="591" width="3" height="7" rx="1.2"/>
+      <rect x="746.5" y="591" width="3" height="7" rx="1.2"/>
+      <rect x="738.6" y="582" width="1.1" height="17" rx="0.5"/>
+    </g>
+
+    <!-- voorgrond -->
+    <path d="M0,700 L0,585 C150,595 300,650 430,700 Z" fill="url(#front)"/>
+    <path d="M1600,700 L1600,575 C1400,598 1150,650 1010,700 Z" fill="url(#front)"/>
+    <path d="M0,700 L0,640 C90,650 180,680 240,700 Z" fill="#0c1713"/>
+    <path d="M1600,700 L1600,630 C1520,645 1420,676 1350,700 Z" fill="#0c1713"/>
+
+    <!-- wilde bloemen -->
+    <g>
+      <circle cx="80" cy="610" r="3.2" fill="#e9c46a"/>
+      <circle cx="140" cy="628" r="2.8" fill="#c18be0"/>
+      <circle cx="205" cy="640" r="3" fill="#e9c46a"/>
+      <circle cx="260" cy="662" r="3.4" fill="#c18be0"/>
+      <circle cx="330" cy="676" r="2.8" fill="#e9c46a"/>
+      <circle cx="1280" cy="640" r="3" fill="#c18be0"/>
+      <circle cx="1350" cy="622" r="3.3" fill="#e9c46a"/>
+      <circle cx="1430" cy="606" r="2.8" fill="#c18be0"/>
+      <circle cx="1500" cy="596" r="3.2" fill="#e9c46a"/>
+      <circle cx="1560" cy="588" r="2.8" fill="#c18be0"/>
+      <circle cx="610" cy="690" r="2.6" fill="#e9c46a"/>
+      <circle cx="878" cy="688" r="2.8" fill="#c18be0"/>
+    </g>
+  </svg>
+
+  <div class="hero__inner">
+    <div class="hero__text">
+      <p class="eyebrow">Armenië · Kaukasus</p>
+      <h1>Joeri <span class="amp">&amp;</span> Bux<span class="goes">in Armenië</span></h1>
+    </div>
+  </div>
+</header>
+
+</body></html>

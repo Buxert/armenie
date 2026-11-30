@@ -4,7 +4,7 @@ De gedeelde kaart gebruikt PHP 8.1 of nieuwer en MySQL/MariaDB op dezelfde SiteG
 
 1. Kies in SiteGround Site Tools een PHP-versie van 8.1 of nieuwer. Maak daar ook een MySQL-database en databasegebruiker aan, en geef die gebruiker toegang tot de database.
 2. Kopieer `config.example.php` naar `config.php` en vul daarin de databasehost, databasenaam, databasegebruiker en het databasewachtwoord in. Stel ook voor Joeri en Benoit elk een persoonlijk wachtwoord in als hash. Commit of push `config.php` nooit naar GitHub.
-3. Upload `index.html`, `api.php`, `config.php` en `.htaccess` eenmalig naar dezelfde map op je website. `config.php` blijft alleen op de server en staat in `.gitignore`.
+3. Upload `index.html`, `header.html`, `reisverslag.html`, `api.php`, `config.php` en `.htaccess` eenmalig naar dezelfde map op je website. `config.php` blijft alleen op de server en staat in `.gitignore`.
 4. Open je website via HTTPS. De kaart en reisgegevens zijn openbaar; deel alleen de URL. Log in met je gebruikersaccount om inhoud toe te voegen of aan te passen.
 
 Bewaar `config.php` privé en laat `.htaccess` op de server staan. Dit bestand blokkeert rechtstreekse webtoegang tot de database-inloggegevens. Gebruik de kaart via de SiteGround-URL, niet door `index.html` lokaal als bestand te openen. Als PHP of de database nog niet is ingesteld, toont de pagina dat de database niet bereikbaar is.
@@ -15,7 +15,7 @@ De kaart gebruikt persoonlijke accounts voor Joeri en Benoit. Bezoekers kunnen a
 
 ## Automatisch deployen vanuit GitHub
 
-De workflow `.github/workflows/deploy-siteground.yml` uploadt `index.html`, `api.php` en `.htaccess` via SFTP na elke push naar `main`. Hij overschrijft `config.php` niet. De repository moet GitHub Actions toestaan.
+De workflow `.github/workflows/deploy-siteground.yml` uploadt `index.html`, `header.html`, `reisverslag.html`, `api.php` en `.htaccess` via SFTP na elke push naar `main`. Hij overschrijft `config.php` niet. De repository moet GitHub Actions toestaan.
 
 1. Schakel in SiteGround Site Tools SSH-toegang in en voeg een aparte deployment-SSH-sleutel toe. Gebruik de SSH/SFTP-host, poort en gebruikersnaam die SiteGround voor jouw site toont. De workflow haalt de SSH-hostkey tijdens deployment op met `ssh-keyscan`; voor sterkere hostauthenticatie kun je deze hostkey vooraf controleren en vastzetten.
 2. Voeg in GitHub onder **Settings → Secrets and variables → Actions** deze repository secrets toe:

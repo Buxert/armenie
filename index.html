@@ -29,9 +29,12 @@
       button { font: inherit; }
 
       .travel-hero {
-        position: relative;
+        --travel-hero-height: clamp(300px, 32vw, 460px);
+        position: sticky;
+        top: calc(56px - var(--travel-hero-height));
+        z-index: 1001;
         width: 100%;
-        min-height: clamp(520px, 56vw, 720px);
+        height: var(--travel-hero-height);
         overflow: hidden;
         isolation: isolate;
         color: #fff6ee;
