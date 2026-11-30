@@ -21,8 +21,9 @@ De workflow `.github/workflows/deploy-siteground.yml` uploadt `index.html`, `api
 2. Voeg in GitHub onder **Settings → Secrets and variables → Actions** deze repository secrets toe:
    - `SFTP_HOST`: de SiteGround SSH-host.
    - `SFTP_PORT`: de SSH-poort van SiteGround.
-   - `SFTP_USER`: de SiteGround SSH-gebruikersnaam.
+   - `SFTP_USERNAME` (of `SFTP_USER`): de SiteGround SSH-gebruikersnaam.
    - `SFTP_PRIVATE_KEY`: de volledige private SSH-sleutel waarvan de publieke sleutel bij SiteGround is toegevoegd.
+   - `SFTP_KEY_PASSPHRASE`: optioneel; alleen nodig als de private SSH-sleutel met een passphrase is aangemaakt.
    - `SFTP_KNOWN_HOSTS`: de geverifieerde host key in `known_hosts`-formaat.
    - `SFTP_TARGET_DIR`: het absolute pad naar de map waar `index.html` en `config.php` staan, bijvoorbeeld het SiteGround-pad van je website-root.
 3. Commit en push naar `main`, of start **Deploy to SiteGround** handmatig in **Actions**. Controleer de run-log op een geslaagde SFTP-upload.
