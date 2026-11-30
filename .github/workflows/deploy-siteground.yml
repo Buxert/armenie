@@ -27,13 +27,12 @@ jobs:
           SFTP_USER: ${{ secrets.SFTP_USERNAME || secrets.SFTP_USER }}
           SFTP_PRIVATE_KEY: ${{ secrets.SFTP_PRIVATE_KEY }}
           SFTP_KEY_PASSPHRASE: ${{ secrets.SFTP_KEY_PASSPHRASE }}
-          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
           SFTP_TARGET_DIR: ${{ secrets.SFTP_TARGET_DIR }}
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ -z "$SFTP_HOST" || -z "$SFTP_PORT" || -z "$SFTP_USER" || -z "$SFTP_PRIVATE_KEY" || -z "$SFTP_KNOWN_HOSTS" || -z "$SFTP_TARGET_DIR" ]]; then
+          if [[ -z "$SFTP_HOST" || -z "$SFTP_PORT" || -z "$SFTP_USER" || -z "$SFTP_PRIVATE_KEY" || -z "$SFTP_TARGET_DIR" ]]; then
             echo "::error::One or more required GitHub Actions secrets are missing."
             exit 1
           fi
@@ -58,17 +57,14 @@ jobs:
           trap 'rm -f "$key_file" "$known_hosts_file" "$askpass_file"; eval "$(ssh-agent -k)" >/dev/null 2>&1 || true' EXIT
 
           printf '%s\n' "$SFTP_PRIVATE_KEY" > "$key_file"
-          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$known_hosts_file"
           chmod 600 "$key_file" "$known_hosts_file"
 
-          first_field="$(awk 'NF { print $1; exit }' "$known_hosts_file")"
-          if [[ "$first_field" == ssh-* || "$first_field" == ecdsa-* || "$first_field" == sk-* ]]; then
-            sed -i "1s/^/[${SFTP_HOST}]:${port} /" "$known_hosts_file"
+          if ! ssh-keyscan -T 10 -p "$port" -H "$SFTP_HOST" 2>/dev/null > "$known_hosts_file"; then
+            echo "::error::Could not retrieve the SSH host key for $SFTP_HOST on port $port."
+            exit 1
           fi
-
-          if ! ssh-keygen -F "[$SFTP_HOST]:$port" -f "$known_hosts_file" >/dev/null 2>&1 &&
-             ! ssh-keygen -F "$SFTP_HOST" -f "$known_hosts_file" >/dev/null 2>&1; then
-            echo "::error::SFTP_KNOWN_HOSTS does not contain a host key for $SFTP_HOST on port $port."
+          if ! grep -qv '^#' "$known_hosts_file"; then
+            echo "::error::No SSH host key was returned for $SFTP_HOST on port $port."
             exit 1
           fi
 

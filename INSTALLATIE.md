@@ -17,15 +17,14 @@ De kaart gebruikt één gedeeld wachtwoord voor beide bijdragers. Iedereen met d
 
 De workflow `.github/workflows/deploy-siteground.yml` uploadt `index.html`, `api.php` en `.htaccess` via SFTP na elke push naar `main`. Hij overschrijft `config.php` niet. De repository moet GitHub Actions toestaan.
 
-1. Schakel in SiteGround Site Tools SSH-toegang in en voeg een aparte deployment-SSH-sleutel toe. De private sleutel moet zonder passphrase bruikbaar zijn voor non-interactive GitHub Actions. Gebruik de SSH/SFTP-host, poort en gebruikersnaam die SiteGround voor jouw site toont. Controleer ook het server-hostsleutelfingerprint via SiteGround.
+1. Schakel in SiteGround Site Tools SSH-toegang in en voeg een aparte deployment-SSH-sleutel toe. Gebruik de SSH/SFTP-host, poort en gebruikersnaam die SiteGround voor jouw site toont. De workflow haalt de SSH-hostkey tijdens deployment op met `ssh-keyscan`; voor sterkere hostauthenticatie kun je deze hostkey vooraf controleren en vastzetten.
 2. Voeg in GitHub onder **Settings → Secrets and variables → Actions** deze repository secrets toe:
    - `SFTP_HOST`: de SiteGround SSH-host.
    - `SFTP_PORT`: de SSH-poort van SiteGround.
    - `SFTP_USERNAME` (of `SFTP_USER`): de SiteGround SSH-gebruikersnaam.
    - `SFTP_PRIVATE_KEY`: de volledige private SSH-sleutel waarvan de publieke sleutel bij SiteGround is toegevoegd.
    - `SFTP_KEY_PASSPHRASE`: optioneel; alleen nodig als de private SSH-sleutel met een passphrase is aangemaakt.
-   - `SFTP_KNOWN_HOSTS`: de geverifieerde host key in `known_hosts`-formaat.
    - `SFTP_TARGET_DIR`: het absolute pad naar de map waar `index.html` en `config.php` staan, bijvoorbeeld het SiteGround-pad van je website-root.
 3. Commit en push naar `main`, of start **Deploy to SiteGround** handmatig in **Actions**. Controleer de run-log op een geslaagde SFTP-upload.
 
-Genereer `SFTP_KNOWN_HOSTS` met `ssh-keyscan -p <poort> <host>` en vergelijk de fingerprint met de waarde die SiteGround opgeeft vóór je hem als secret opslaat. Gebruik geen ongecontroleerde `ssh-keyscan`-uitvoer als vertrouwensanker. Workflow-deployments verwijderen geen bestanden op de server.
+De workflow genereert tijdens elke deployment een tijdelijke `known_hosts`-lijst met `ssh-keyscan -H` en gebruikt die voor de SFTP-verbinding. Dit vertrouwt de hostkey die op dat moment wordt aangeboden; vastzetten van een vooraf geverifieerde hostkey biedt sterkere bescherming tegen een tussenpersoon. Workflow-deployments verwijderen geen bestanden op de server.
