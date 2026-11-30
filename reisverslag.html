@@ -75,13 +75,14 @@
       .login { display: grid; gap: 10px; }
       .login label, .composer label { display: grid; gap: 6px; color: #56594e; font-size: 12px; font-weight: 650; }
       .login-row { display: flex; gap: 8px; }
-      input, textarea {
+      input, textarea, select {
         width: 100%;
         padding: 10px 11px;
         color: #25291f;
         background: white;
         border: 1px solid #dcd8cd;
         border-radius: 7px;
+        font: inherit;
         font-size: 14px;
       }
       textarea { min-height: 125px; resize: vertical; line-height: 1.55; }
@@ -107,6 +108,7 @@
       .post { display: grid; gap: 13px; }
       .post-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .post-date { margin: 0 0 5px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+      .post-author { margin: 5px 0 0; color: #737766; font-size: 11px; }
       .post h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; }
       .post-content { margin: 0; color: #4e5147; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
       .delete-button {
@@ -145,9 +147,14 @@
       </div>
 
       <form class="login" id="login" hidden>
-        <label for="password">Gedeeld wachtwoord</label>
+        <label for="username">Gebruiker</label>
+        <select id="username" name="username" autocomplete="username">
+          <option value="Joeri">Joeri</option>
+          <option value="Benoit">Benoit</option>
+        </select>
+        <label for="password">Wachtwoord</label>
         <div class="login-row">
-          <input id="password" type="password" autocomplete="current-password" required>
+          <input id="password" type="password" name="password" autocomplete="current-password" required>
           <button class="button" type="submit">Inloggen</button>
         </div>
       </form>
@@ -180,6 +187,7 @@
 
     <script>
       const loginForm = document.getElementById("login");
+      const usernameInput = document.getElementById("username");
       const passwordInput = document.getElementById("password");
       const composer = document.getElementById("composer");
       const postDateInput = document.getElementById("post-date");
@@ -192,6 +200,7 @@
       const saveButton = document.getElementById("save-post");
       let csrfToken = "";
       let authenticated = false;
+      let currentUser = "";
       let previewUrls = [];
       let pendingPostId = null;
       let pendingPhotos = [];
@@ -277,14 +286,20 @@
           date.textContent = formatDate(post.post_date);
           const title = document.createElement("h3");
           title.textContent = post.title;
-          titleGroup.append(date, title);
-          const remove = document.createElement("button");
-          remove.className = "delete-button";
-          remove.type = "button";
-          remove.textContent = "Verwijderen";
-          remove.setAttribute("aria-label", `Verwijder ${post.title}`);
-          remove.addEventListener("click", () => deletePost(post.id, post.title));
-          head.append(titleGroup, remove);
+          const author = document.createElement("p");
+          author.className = "post-author";
+          author.textContent = post.author ? `Geschreven door ${post.author}` : "Oorspronkelijk gedeeld reisverslag";
+          titleGroup.append(date, title, author);
+          head.append(titleGroup);
+          if (!post.author || post.author === currentUser) {
+            const remove = document.createElement("button");
+            remove.className = "delete-button";
+            remove.type = "button";
+            remove.textContent = "Verwijderen";
+            remove.setAttribute("aria-label", `Verwijder ${post.title}`);
+            remove.addEventListener("click", () => deletePost(post.id, post.title));
+            head.append(remove);
+          }
           const content = document.createElement("p");
           content.className = "post-content";
           content.textContent = post.content;
@@ -404,14 +419,15 @@
         try {
           const result = await apiRequest("login", {
             method: "POST",
-            body: JSON.stringify({ password: passwordInput.value })
+            body: JSON.stringify({ username: usernameInput.value, password: passwordInput.value })
           });
           authenticated = true;
+          currentUser = result.user;
           csrfToken = result.csrfToken;
           passwordInput.value = "";
           updateAuthenticationUI();
           await loadPosts();
-          setStatus("Verbonden met jullie reisverslag.", "success");
+          setStatus(`Ingelogd als ${currentUser}.`, "success");
         } catch (error) {
           setStatus(error.message, "error");
         }
@@ -421,6 +437,7 @@
         try {
           await apiRequest("logout", { method: "POST", body: "{}" });
           authenticated = false;
+          currentUser = "";
           csrfToken = "";
           updateAuthenticationUI();
           postsContainer.replaceChildren();
@@ -498,11 +515,12 @@
         try {
           const session = await apiRequest("session");
           authenticated = session.authenticated;
+          currentUser = typeof session.user === "string" ? session.user : "";
           csrfToken = session.csrfToken || "";
           updateAuthenticationUI();
           if (authenticated) {
             await loadPosts();
-            setStatus("Verbonden met jullie reisverslag.", "success");
+            setStatus(`Ingelogd als ${currentUser}.`, "success");
           } else {
             setStatus("Log in om jullie reisverslag te bekijken.");
           }

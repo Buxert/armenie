@@ -8,5 +8,9 @@ return [
         'user' => 'YOUR_DATABASE_USER',
         'password' => 'YOUR_DATABASE_PASSWORD',
     ],
-    'shared_password' => 'REPLACE_WITH_A_LONG_UNIQUE_SHARED_PASSWORD',
+    // Generate a hash with: php -r 'echo password_hash(trim(fgets(STDIN)), PASSWORD_DEFAULT), PHP_EOL;'
+    'users' => [
+        'Joeri' => '$2y$12$gdNyb4ypS3Heic4SVupvOeyo8NSD5gn99Tu7CtRfCldGfS.6tqalq',
+        'Benoit' => '$2y$12$kqhbfIs4EBmWphN9uO4BA.5WMI.7vJrCDdhmFzoYuLxWFeTwYA.MK',
+    ],
 ];

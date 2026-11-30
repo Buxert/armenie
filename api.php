@@ -31,7 +31,10 @@ function requestData(): array
 
 function requireAuthentication(): void
 {
-    if (empty($_SESSION['authenticated'])) {
+    if (
+        empty($_SESSION['authenticated']) ||
+        !in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true)
+    ) {
         respond(401, ['error' => 'Log eerst in om de gedeelde reis-app te gebruiken.']);
     }
 }
@@ -43,6 +46,23 @@ function requireCsrfToken(): void
     if ($expected === '' || !is_string($provided) || !hash_equals($expected, $provided)) {
         respond(403, ['error' => 'Beveiligingscontrole mislukt. Vernieuw de pagina en probeer opnieuw.']);
     }
+}
+
+function attachHighlightComments(PDO $pdo, array $highlights): array
+{
+    $comments = $pdo->query(
+        'SELECT id, highlight_id, author, content, created_at
+         FROM highlight_comments ORDER BY created_at'
+    )->fetchAll();
+    $commentsByHighlight = [];
+    foreach ($comments as $comment) {
+        $commentsByHighlight[$comment['highlight_id']][] = $comment;
+    }
+    foreach ($highlights as &$highlight) {
+        $highlight['comments'] = $commentsByHighlight[$highlight['id']] ?? [];
+    }
+    unset($highlight);
+    return $highlights;
 }
 
 try {
@@ -57,11 +77,20 @@ try {
             respond(503, ['error' => 'Database-instellingen ontbreken in config.php.']);
         }
     }
-    if (
-        empty($config['shared_password']) ||
-        str_starts_with((string)$config['shared_password'], 'VERVANG_DOOR_')
-    ) {
-        respond(503, ['error' => 'Stel eerst een gedeeld wachtwoord in config.php in.']);
+    $users = $config['users'] ?? null;
+    $requiredUsers = ['Joeri', 'Benoit'];
+    if (!is_array($users) || count($users) !== count($requiredUsers)) {
+        respond(503, ['error' => 'Stel de persoonlijke accounts van Joeri en Benoit in config.php in.']);
+    }
+    foreach ($requiredUsers as $requiredUser) {
+        $passwordHash = $users[$requiredUser] ?? null;
+        if (
+            !is_string($passwordHash) ||
+            str_starts_with($passwordHash, 'VUL_HIER_') ||
+            password_get_info($passwordHash)['algo'] === null
+        ) {
+            respond(503, ['error' => 'Stel voor Joeri en Benoit geldige wachtwoord-hashes in config.php in.']);
+        }
     }
 
     $dsn = sprintf(
@@ -86,6 +115,18 @@ try {
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS highlight_comments (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            highlight_id VARCHAR(80) NOT NULL,
+            author VARCHAR(20) NOT NULL,
+            content VARCHAR(1000) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX highlight_comments_highlight (highlight_id, created_at),
+            CONSTRAINT highlight_comments_highlight_fk FOREIGN KEY (highlight_id)
+                REFERENCES highlights (id) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
         'CREATE TABLE IF NOT EXISTS map_settings (
             setting_key VARCHAR(40) NOT NULL PRIMARY KEY,
             setting_value VARCHAR(40) NOT NULL
@@ -104,10 +145,18 @@ try {
             post_date DATE NOT NULL,
             title VARCHAR(120) NOT NULL,
             content TEXT NOT NULL,
+            author VARCHAR(20) NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             INDEX travel_posts_date (post_date, created_at)
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $postAuthorColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_posts' AND COLUMN_NAME = 'author'"
+    )->fetchColumn();
+    if ((int)$postAuthorColumn === 0) {
+        $pdo->exec('ALTER TABLE travel_posts ADD COLUMN author VARCHAR(20) NULL AFTER content');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_photos (
             id CHAR(32) NOT NULL PRIMARY KEY,
@@ -126,8 +175,11 @@ try {
 
     if ($action === 'session' && $method === 'GET') {
         $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+        $authenticated = !empty($_SESSION['authenticated'])
+            && in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true);
         respond(200, [
-            'authenticated' => !empty($_SESSION['authenticated']),
+            'authenticated' => $authenticated,
+            'user' => $authenticated ? $_SESSION['user'] : null,
             'csrfToken' => $_SESSION['csrf_token'],
         ]);
     }
@@ -144,17 +196,24 @@ try {
         }
 
         $input = requestData();
+        $username = $input['username'] ?? null;
         $password = $input['password'] ?? null;
-        if (!is_string($password) || !hash_equals((string)$config['shared_password'], $password)) {
+        if (
+            !is_string($username) ||
+            !isset($users[$username]) ||
+            !is_string($password) ||
+            !password_verify($password, $users[$username])
+        ) {
             $_SESSION['login_attempts'] = (int)($_SESSION['login_attempts'] ?? 0) + 1;
-            respond(401, ['error' => 'Wachtwoord klopt niet.']);
+            respond(401, ['error' => 'Gebruikersnaam of wachtwoord klopt niet.']);
         }
 
         session_regenerate_id(true);
         $_SESSION['authenticated'] = true;
+        $_SESSION['user'] = $username;
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         unset($_SESSION['login_attempts'], $_SESSION['login_window']);
-        respond(200, ['authenticated' => true, 'csrfToken' => $_SESSION['csrf_token']]);
+        respond(200, ['authenticated' => true, 'user' => $username, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 
     if ($action === 'logout' && $method === 'POST') {
@@ -324,6 +383,7 @@ try {
             $highlight['lng'] = (float)$highlight['lng'];
         }
         unset($highlight);
+        $highlights = attachHighlightComments($pdo, $highlights);
         respond(200, ['highlights' => $highlights, 'stops' => array_values($resolvedStops)]);
     }
 
@@ -349,7 +409,7 @@ try {
 
     if ($action === 'journal' && $method === 'GET') {
         $posts = $pdo->query(
-            'SELECT id, post_date, title, content, created_at
+            'SELECT id, post_date, title, content, author, created_at
              FROM travel_posts ORDER BY post_date DESC, created_at DESC'
         )->fetchAll();
         foreach ($posts as &$post) {
@@ -391,9 +451,9 @@ try {
 
         $id = bin2hex(random_bytes(16));
         $statement = $pdo->prepare(
-            'INSERT INTO travel_posts (id, post_date, title, content) VALUES (?, ?, ?, ?)'
+            'INSERT INTO travel_posts (id, post_date, title, content, author) VALUES (?, ?, ?, ?, ?)'
         );
-        $statement->execute([$id, $date, $title, $content]);
+        $statement->execute([$id, $date, $title, $content, $_SESSION['user']]);
         respond(201, ['id' => $id]);
     }
 
@@ -407,10 +467,14 @@ try {
         if (!is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)) {
             respond(400, ['error' => 'Ongeldige foto-ID.']);
         }
-        $postExists = $pdo->prepare('SELECT 1 FROM travel_posts WHERE id = ?');
+        $postExists = $pdo->prepare('SELECT author FROM travel_posts WHERE id = ?');
         $postExists->execute([$postId]);
-        if (!$postExists->fetchColumn()) {
+        $postAuthor = $postExists->fetchColumn();
+        if ($postAuthor === false) {
             respond(404, ['error' => 'Reisverslag niet gevonden.']);
+        }
+        if ($postAuthor !== $_SESSION['user']) {
+            respond(403, ['error' => 'Je kunt alleen foto’s toevoegen aan je eigen dagverslagen.']);
         }
         $existingPhoto = $pdo->prepare('SELECT post_id FROM travel_photos WHERE id = ?');
         $existingPhoto->execute([$photoId]);
@@ -477,8 +541,13 @@ try {
         if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
             respond(400, ['error' => 'Ongeldige reisverslag-ID.']);
         }
-        $statement = $pdo->prepare('DELETE FROM travel_posts WHERE id = ?');
-        $statement->execute([$id]);
+        $statement = $pdo->prepare(
+            'DELETE FROM travel_posts WHERE id = ? AND (author = ? OR author IS NULL)'
+        );
+        $statement->execute([$id, $_SESSION['user']]);
+        if ($statement->rowCount() === 0) {
+            respond(403, ['error' => 'Je kunt alleen je eigen dagverslagen verwijderen.']);
+        }
         respond(200, ['deleted' => true]);
     }
 
@@ -497,12 +566,57 @@ try {
 
         $rows = $pdo->query('SELECT id, name, address, description, color, lat, lng FROM highlights ORDER BY name')
             ->fetchAll();
+        $rows = attachHighlightComments($pdo, $rows);
         foreach ($rows as &$row) {
             $row['lat'] = (float)$row['lat'];
             $row['lng'] = (float)$row['lng'];
         }
         unset($row);
         respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup]);
+    }
+
+    if ($action === 'highlight-comment' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $highlightId = $input['highlightId'] ?? null;
+        $contentValue = $input['content'] ?? null;
+        if (
+            !is_string($highlightId) ||
+            !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId) ||
+            !is_string($contentValue)
+        ) {
+            respond(400, ['error' => 'Ongeldige highlight-opmerking.']);
+        }
+        $content = trim($contentValue);
+        if ($content === '' || mb_strlen($content) > 1000) {
+            respond(400, ['error' => 'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.']);
+        }
+        $highlightExists = $pdo->prepare('SELECT 1 FROM highlights WHERE id = ?');
+        $highlightExists->execute([$highlightId]);
+        if (!$highlightExists->fetchColumn()) {
+            respond(404, ['error' => 'Deze highlight bestaat niet meer.']);
+        }
+        $id = bin2hex(random_bytes(16));
+        $statement = $pdo->prepare(
+            'INSERT INTO highlight_comments (id, highlight_id, author, content) VALUES (?, ?, ?, ?)'
+        );
+        $statement->execute([$id, $highlightId, $_SESSION['user'], $content]);
+        respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'highlight-comment-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
+            respond(400, ['error' => 'Ongeldige opmerking-ID.']);
+        }
+        $statement = $pdo->prepare('DELETE FROM highlight_comments WHERE id = ? AND author = ?');
+        $statement->execute([$id, $_SESSION['user']]);
+        if ($statement->rowCount() === 0) {
+            respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen verwijderen.']);
+        }
+        respond(200, ['deleted' => true]);
     }
 
     if ($action === 'save' && $method === 'POST') {

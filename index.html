@@ -98,6 +98,16 @@
         font: inherit;
         font-size: 13px;
       }
+      .login-form select {
+        min-height: 38px;
+        padding: 8px 10px;
+        color: #25291f;
+        background: #fffefa;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
       .login-row button, .logout-button {
         padding: 0 12px;
         color: white;
@@ -420,6 +430,15 @@
       .popup-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
       .popup-note { display: block; margin-top: 6px; color: #66695e; font-size: 12px; line-height: 1.45; }
       .popup-actions { display: flex; gap: 12px; margin-top: 8px; }
+      .popup-comments { display: grid; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6e2d7; }
+      .popup-comments h3 { margin: 0; color: #45483d; font-size: 12px; }
+      .highlight-comment { margin: 0; color: #4e5147; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+      .highlight-comment strong { color: #626657; }
+      .highlight-comment button { margin-left: 5px; padding: 0; color: #9c4e3b; background: none; border: 0; cursor: pointer; font-size: 10px; }
+      .highlight-comment-form { display: grid; gap: 6px; }
+      .highlight-comment-form[hidden] { display: none; }
+      .highlight-comment-form textarea { width: 100%; min-height: 52px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
+      .highlight-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
       .popup-actions button {
         margin-top: 10px;
         padding: 0;
@@ -480,13 +499,19 @@
         </header>
         <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
         <form class="login-form" id="login-form" hidden>
-          <label class="login-label" for="shared-password">Gedeeld wachtwoord</label>
+          <label class="login-label" for="login-username">Gebruiker</label>
+          <select id="login-username" name="username" autocomplete="username">
+            <option value="Joeri">Joeri</option>
+            <option value="Benoit">Benoit</option>
+          </select>
+          <label class="login-label" for="shared-password">Wachtwoord</label>
           <div class="login-row">
-            <input id="shared-password" type="password" autocomplete="current-password" required>
+            <input id="shared-password" type="password" name="password" autocomplete="current-password" required>
             <button type="submit">Inloggen</button>
           </div>
           <p class="login-error" id="login-error" hidden></p>
         </form>
+        <p class="sync-status" id="current-user" hidden></p>
         <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
 
         <button class="add-button" id="add-button" type="button">
@@ -511,8 +536,8 @@
           <input id="highlight-name" name="name" type="text" maxlength="80" required>
           <label for="highlight-address">Adres</label>
           <input id="highlight-address" name="address" type="text" maxlength="200" placeholder="Straat, plaats of andere locatie">
-          <label for="highlight-description">Omschrijving</label>
-          <textarea id="highlight-description" name="description" maxlength="500" placeholder="Wat wil je over deze plek onthouden?"></textarea>
+          <label for="highlight-description">Algemene informatie</label>
+          <textarea id="highlight-description" name="description" maxlength="500" placeholder="Algemene informatie over deze plek"></textarea>
           <label for="highlight-color">Prikkleur</label>
           <input id="highlight-color" name="color" type="color" value="#bd694e">
           <div class="editor-buttons">
@@ -633,9 +658,11 @@
       const movePinButton = document.getElementById("move-pin-button");
       const syncStatus = document.getElementById("sync-status");
       const loginForm = document.getElementById("login-form");
+      const usernameInput = document.getElementById("login-username");
       const passwordInput = document.getElementById("shared-password");
       const loginError = document.getElementById("login-error");
       const logoutButton = document.getElementById("logout-button");
+      const currentUserLabel = document.getElementById("current-user");
       const roadtripStatus = document.getElementById("roadtrip-status");
       const roadtripDays = document.getElementById("roadtrip-days");
       const roadtripToggle = document.getElementById("roadtrip-toggle");
@@ -646,6 +673,7 @@
       const localHighlightsAtStart = highlights.map((item) => ({ ...item }));
       let serverAvailable = true;
       let authenticated = false;
+      let currentUser = "";
       let csrfToken = "";
       let refreshInProgress = false;
       let geocodeRequestController = null;
@@ -680,6 +708,7 @@
             ...item,
             address: typeof item.address === "string" ? item.address : "",
             description: typeof item.description === "string" ? item.description : "",
+            comments: Array.isArray(item.comments) ? item.comments : [],
             color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : DEFAULT_PIN_COLOR
           }));
       }
@@ -718,11 +747,13 @@
       function updateAuthenticationUI() {
         loginForm.hidden = !serverAvailable || authenticated;
         logoutButton.hidden = !authenticated;
+        currentUserLabel.hidden = !authenticated;
+        currentUserLabel.textContent = authenticated ? `Ingelogd als ${currentUser}.` : "";
         addButton.disabled = serverAvailable && !authenticated;
         if (serverAvailable && !authenticated) {
           roadtripStatus.textContent = "Log in om de gedeelde route en highlights te laden.";
         }
-        document.querySelectorAll(".highlight-actions, .popup-actions").forEach((actions) => {
+        document.querySelectorAll(".highlight-actions, .popup-actions, .highlight-comment-form").forEach((actions) => {
           actions.hidden = serverAvailable && !authenticated;
         });
       }
@@ -821,6 +852,7 @@
           const session = await apiRequest("session");
           serverAvailable = true;
           authenticated = session.authenticated;
+          currentUser = typeof session.user === "string" ? session.user : "";
           csrfToken = session.csrfToken || "";
           updateAuthenticationUI();
           if (authenticated) {
@@ -845,9 +877,10 @@
         try {
           const result = await apiRequest("login", {
             method: "POST",
-            body: JSON.stringify({ password: passwordInput.value })
+            body: JSON.stringify({ username: usernameInput.value, password: passwordInput.value })
           });
           authenticated = true;
+          currentUser = result.user;
           csrfToken = result.csrfToken;
           passwordInput.value = "";
           updateAuthenticationUI();
@@ -868,7 +901,9 @@
           console.error("Uitloggen bij de gedeelde kaart is mislukt.", error);
         }
         authenticated = false;
+        currentUser = "";
         csrfToken = "";
+        map.closePopup();
         closeEditor();
         stopPlacement();
         updateAuthenticationUI();
@@ -893,8 +928,18 @@
         const description = highlight.description
           ? `<span class="popup-note">${escapeHtml(highlight.description)}</span>`
           : "";
+        const comments = (highlight.comments || []).map((comment) => {
+          const remove = comment.author === currentUser
+            ? `<button type="button" data-comment-remove="${escapeHtml(comment.id)}">Verwijderen</button>`
+            : "";
+          return `<p class="highlight-comment"><strong>${escapeHtml(comment.author)}</strong>: ${escapeHtml(comment.content)}${remove}</p>`;
+        }).join("");
+        const commentForm = authenticated
+          ? `<form class="highlight-comment-form" data-comment-form="${escapeHtml(highlight.id)}"><textarea name="content" maxlength="1000" aria-label="Opmerking over ${title}" placeholder="Voeg een opmerking toe…" required></textarea><button type="submit">Opmerking plaatsen</button></form>`
+          : "";
+        const commentSection = `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`;
         const actions = `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`;
-        return `<p class="popup-title">${title}</p>${address}${description}${actions}`;
+        return `<p class="popup-title">${title}</p>${address}${description}${commentSection}${actions}`;
       }
 
       function renderRoadtripDays() {
@@ -1348,6 +1393,39 @@
             render();
           });
         }
+        popup.querySelectorAll("[data-comment-form]").forEach((form) => {
+          form.addEventListener("submit", async (submitEvent) => {
+            submitEvent.preventDefault();
+            const content = new FormData(form).get("content");
+            const submitButton = form.querySelector("button[type=submit]");
+            if (typeof content !== "string" || !content.trim()) return;
+            submitButton.disabled = true;
+            try {
+              await apiRequest("highlight-comment", {
+                method: "POST",
+                body: JSON.stringify({ highlightId: form.dataset.commentForm, content })
+              });
+              await refreshSharedHighlights();
+              setSyncStatus("Opmerking geplaatst.", "shared");
+            } catch (error) {
+              setSyncStatus(error.message, "error");
+              submitButton.disabled = false;
+            }
+          });
+        });
+        popup.querySelectorAll("[data-comment-remove]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            try {
+              await apiRequest("highlight-comment-delete", {
+                method: "POST",
+                body: JSON.stringify({ id: button.dataset.commentRemove })
+              });
+              await refreshSharedHighlights();
+            } catch (error) {
+              setSyncStatus(error.message, "error");
+            }
+          });
+        });
       });
 
       render();
