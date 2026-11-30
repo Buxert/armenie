@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5ef">
+    <title>Reisverslag Armenië</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #25291f;
+        background: #f7f5ef;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; }
+      button, input, textarea { font: inherit; }
+      .page { width: min(100% - 32px, 760px); margin: 0 auto; padding: 32px 0 64px; }
+      .eyebrow {
+        margin: 0 0 10px;
+        color: #737766;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(36px, 8vw, 52px);
+        font-weight: 500;
+        letter-spacing: -.04em;
+        line-height: 1;
+      }
+      .intro { margin: 13px 0 0; color: #66695e; font-size: 14px; line-height: 1.6; }
+      .site-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .site-nav a {
+        padding: 8px 11px;
+        color: #526443;
+        background: #e9eee2;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .site-nav a[aria-current="page"] { color: white; background: #526443; }
+      .account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0; }
+      .status { margin: 0; color: #77796e; font-size: 12px; line-height: 1.5; }
+      .status.error { color: #9c4e3b; }
+      .status.success { color: #526443; }
+      .button {
+        min-height: 38px;
+        padding: 0 13px;
+        color: white;
+        background: #526443;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .button:hover { background: #405235; }
+      .button:disabled { cursor: wait; opacity: .6; }
+      .button.secondary { color: #45483d; background: #e2dfd5; }
+      .login, .composer, .post {
+        padding: 20px;
+        background: #fffefa;
+        border: 1px solid #e5e1d5;
+        border-radius: 12px;
+      }
+      .login[hidden], .composer[hidden], .logout[hidden] { display: none; }
+      .login { display: grid; gap: 10px; }
+      .login label, .composer label { display: grid; gap: 6px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .login-row { display: flex; gap: 8px; }
+      input, textarea {
+        width: 100%;
+        padding: 10px 11px;
+        color: #25291f;
+        background: white;
+        border: 1px solid #dcd8cd;
+        border-radius: 7px;
+        font-size: 14px;
+      }
+      textarea { min-height: 125px; resize: vertical; line-height: 1.55; }
+      input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+        outline: 3px solid #a9bd8f;
+        outline-offset: 3px;
+      }
+      .composer { display: grid; gap: 14px; }
+      .composer h2 { margin: 0; font-size: 16px; }
+      .photo-help { margin: -8px 0 0; color: #77796e; font-size: 11px; line-height: 1.5; }
+      .previews, .post-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+      .previews:empty, .post-photos:empty { display: none; }
+      .previews img, .post-photos img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        background: #efede5;
+        border-radius: 7px;
+      }
+      .posts-heading { margin: 30px 0 12px; font-size: 16px; }
+      .posts { display: grid; gap: 14px; }
+      .post { display: grid; gap: 13px; }
+      .post-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .post-date { margin: 0 0 5px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+      .post h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; }
+      .post-content { margin: 0; color: #4e5147; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .delete-button {
+        flex: 0 0 auto;
+        padding: 6px;
+        color: #9c4e3b;
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .empty { margin: 0; padding: 20px; color: #77796e; background: #efede5; border-radius: 9px; font-size: 13px; }
+      @media (max-width: 520px) {
+        .page { width: min(100% - 24px, 760px); padding-top: 24px; }
+        .login, .composer, .post { padding: 15px; }
+        .account-row { align-items: flex-start; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <p class="eyebrow">Jouw reis, jouw herinneringen</p>
+        <h1>Reisverslag Armenië</h1>
+        <p class="intro">Schrijf op wat jullie elke dag meemaken en voeg foto’s toe vanaf je telefoon.</p>
+        <nav class="site-nav" aria-label="Hoofdnavigatie">
+          <a href="index.html">Reiskaart</a>
+          <a href="reisverslag.html" aria-current="page">Reisverslag</a>
+        </nav>
+      </header>
+
+      <div class="account-row">
+        <p class="status" id="status" role="status">Verbinden met het gedeelde reisverslag…</p>
+        <button class="button secondary logout" id="logout" type="button" hidden>Uitloggen</button>
+      </div>
+
+      <form class="login" id="login" hidden>
+        <label for="password">Gedeeld wachtwoord</label>
+        <div class="login-row">
+          <input id="password" type="password" autocomplete="current-password" required>
+          <button class="button" type="submit">Inloggen</button>
+        </div>
+      </form>
+
+      <form class="composer" id="composer" hidden>
+        <h2>Een dag toevoegen</h2>
+        <label for="post-date">Datum
+          <input id="post-date" name="date" type="date" required>
+        </label>
+        <label for="post-title">Titel
+          <input id="post-title" name="title" type="text" maxlength="120" placeholder="Bijv. Naar het Sevanmeer" required>
+        </label>
+        <label for="post-content">Wat hebben jullie gedaan?
+          <textarea id="post-content" name="content" maxlength="10000" placeholder="Vertel over de dag, de plekken en de momenten die je wilt onthouden…" required></textarea>
+        </label>
+        <label for="post-photos">Foto’s
+          <input id="post-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        </label>
+        <p class="photo-help">Kies maximaal 5 JPG-, PNG- of WebP-foto’s. Grote foto’s worden op je telefoon verkleind voordat ze worden geüpload.</p>
+        <div class="previews" id="previews" aria-label="Geselecteerde foto’s"></div>
+        <button class="button" id="save-post" type="submit">Dagverslag bewaren</button>
+      </form>
+
+      <section aria-labelledby="posts-heading">
+        <h2 class="posts-heading" id="posts-heading">Jullie dagen</h2>
+        <div class="posts" id="posts"></div>
+        <p class="empty" id="empty" hidden>Nog geen dagen toegevoegd. Je eerste reisverhaal kan hier beginnen.</p>
+      </section>
+    </main>
+
+    <script>
+      const loginForm = document.getElementById("login");
+      const passwordInput = document.getElementById("password");
+      const composer = document.getElementById("composer");
+      const postDateInput = document.getElementById("post-date");
+      const photoInput = document.getElementById("post-photos");
+      const previews = document.getElementById("previews");
+      const postsContainer = document.getElementById("posts");
+      const emptyMessage = document.getElementById("empty");
+      const statusMessage = document.getElementById("status");
+      const logoutButton = document.getElementById("logout");
+      const saveButton = document.getElementById("save-post");
+      let csrfToken = "";
+      let authenticated = false;
+      let previewUrls = [];
+      let pendingPostId = null;
+      let pendingPhotos = [];
+      let nextPhotoIndex = 0;
+
+      function todayLocal() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      }
+
+      function setStatus(message, kind = "") {
+        statusMessage.textContent = message;
+        statusMessage.className = `status ${kind}`;
+      }
+
+      async function apiRequest(action, options = {}) {
+        const headers = { ...options.headers };
+        if (options.body && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+        const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+          credentials: "same-origin",
+          ...options,
+          headers
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(result.error || `Serverfout (${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        return result;
+      }
+
+      function updateAuthenticationUI() {
+        loginForm.hidden = authenticated;
+        composer.hidden = !authenticated;
+        logoutButton.hidden = !authenticated;
+      }
+
+      function revokePreviews() {
+        previewUrls.forEach((url) => URL.revokeObjectURL(url));
+        previewUrls = [];
+      }
+
+      function renderPreviews() {
+        revokePreviews();
+        previews.replaceChildren();
+        const files = Array.from(photoInput.files || []);
+        files.slice(0, 5).forEach((file) => {
+          const image = document.createElement("img");
+          const url = URL.createObjectURL(file);
+          previewUrls.push(url);
+          image.src = url;
+          image.alt = `Voorbeeld: ${file.name}`;
+          previews.append(image);
+        });
+      }
+
+      function formatDate(value) {
+        return new Intl.DateTimeFormat("nl-NL", {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(new Date(`${value}T12:00:00`));
+      }
+
+      function newPhotoId() {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      function renderPosts(posts) {
+        postsContainer.replaceChildren();
+        emptyMessage.hidden = posts.length > 0;
+        posts.forEach((post) => {
+          const article = document.createElement("article");
+          article.className = "post";
+          const head = document.createElement("div");
+          head.className = "post-head";
+          const titleGroup = document.createElement("div");
+          const date = document.createElement("p");
+          date.className = "post-date";
+          date.textContent = formatDate(post.post_date);
+          const title = document.createElement("h3");
+          title.textContent = post.title;
+          titleGroup.append(date, title);
+          const remove = document.createElement("button");
+          remove.className = "delete-button";
+          remove.type = "button";
+          remove.textContent = "Verwijderen";
+          remove.setAttribute("aria-label", `Verwijder ${post.title}`);
+          remove.addEventListener("click", () => deletePost(post.id, post.title));
+          head.append(titleGroup, remove);
+          const content = document.createElement("p");
+          content.className = "post-content";
+          content.textContent = post.content;
+          article.append(head, content);
+          if (post.photos.length) {
+            const gallery = document.createElement("div");
+            gallery.className = "post-photos";
+            post.photos.forEach((photo, index) => {
+              const image = document.createElement("img");
+              image.src = `api.php?action=journal-photo&id=${encodeURIComponent(photo.id)}`;
+              image.alt = `Foto ${index + 1} bij ${post.title}`;
+              image.loading = "lazy";
+              gallery.append(image);
+            });
+            article.append(gallery);
+          }
+          postsContainer.append(article);
+        });
+      }
+
+      async function loadPosts() {
+        const result = await apiRequest("journal");
+        renderPosts(Array.isArray(result.posts) ? result.posts : []);
+      }
+
+      async function loadPhotoImage(file) {
+        if (typeof createImageBitmap === "function") {
+          const bitmap = await createImageBitmap(file);
+          return {
+            source: bitmap,
+            width: bitmap.width,
+            height: bitmap.height,
+            close: () => bitmap.close()
+          };
+        }
+
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        try {
+          await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error(`${file.name}: deze foto kan niet worden geopend.`));
+            image.src = url;
+          });
+          return {
+            source: image,
+            width: image.naturalWidth,
+            height: image.naturalHeight,
+            close: () => URL.revokeObjectURL(url)
+          };
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          throw error;
+        }
+      }
+
+      async function compressPhoto(file) {
+        const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!acceptedTypes.includes(file.type)) {
+          throw new Error(`${file.name}: kies een JPG-, PNG- of WebP-foto.`);
+        }
+        if (file.size > 20000000) {
+          throw new Error(`${file.name}: het originele bestand is groter dan 20 MB.`);
+        }
+        const image = await loadPhotoImage(file);
+        try {
+          const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Foto’s verkleinen wordt niet ondersteund in deze browser.");
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image.source, 0, 0, canvas.width, canvas.height);
+          for (const quality of [0.82, 0.7, 0.58, 0.46]) {
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+            if (blob && blob.size <= 1900000) return blob;
+          }
+          throw new Error(`${file.name}: deze foto kan niet klein genoeg worden gemaakt. Kies een kleinere foto.`);
+        } finally {
+          image.close();
+        }
+      }
+
+      async function uploadPhoto(postId, file) {
+        const formData = new FormData();
+        formData.append("postId", postId);
+        formData.append("photoId", file.id);
+        formData.append("photo", file.blob, "reisfoto.jpg");
+        await apiRequest("journal-photo-upload", { method: "POST", body: formData });
+      }
+
+      function lockComposerFields(locked) {
+        composer.querySelectorAll("input, textarea").forEach((field) => {
+          field.disabled = locked;
+        });
+        saveButton.textContent = locked ? "Foto’s opnieuw proberen" : "Dagverslag bewaren";
+      }
+
+      async function deletePost(id, title) {
+        if (!window.confirm(`Weet je zeker dat je "${title}" en alle bijbehorende foto’s wilt verwijderen?`)) return;
+        try {
+          await apiRequest("journal-delete", { method: "POST", body: JSON.stringify({ id }) });
+          await loadPosts();
+          setStatus("Dagverslag verwijderd.", "success");
+        } catch (error) {
+          setStatus(error.message, "error");
+        }
+      }
+
+      postDateInput.value = todayLocal();
+      photoInput.addEventListener("change", renderPreviews);
+
+      loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const result = await apiRequest("login", {
+            method: "POST",
+            body: JSON.stringify({ password: passwordInput.value })
+          });
+          authenticated = true;
+          csrfToken = result.csrfToken;
+          passwordInput.value = "";
+          updateAuthenticationUI();
+          await loadPosts();
+          setStatus("Verbonden met jullie reisverslag.", "success");
+        } catch (error) {
+          setStatus(error.message, "error");
+        }
+      });
+
+      logoutButton.addEventListener("click", async () => {
+        try {
+          await apiRequest("logout", { method: "POST", body: "{}" });
+          authenticated = false;
+          csrfToken = "";
+          updateAuthenticationUI();
+          postsContainer.replaceChildren();
+          emptyMessage.hidden = true;
+          setStatus("Uitgelogd.");
+        } catch (error) {
+          setStatus(error.message, "error");
+        }
+      });
+
+      composer.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (photoInput.files.length > 5) {
+          setStatus("Kies maximaal 5 foto’s per dagverslag.", "error");
+          return;
+        }
+        saveButton.disabled = true;
+        try {
+          if (!pendingPostId) {
+            const files = Array.from(photoInput.files || []);
+            pendingPhotos = [];
+            for (let index = 0; index < files.length; index += 1) {
+              setStatus(`Foto ${index + 1} van ${files.length} verkleinen…`);
+              pendingPhotos.push({
+                id: newPhotoId(),
+                blob: await compressPhoto(files[index])
+              });
+            }
+            setStatus("Dagverslag opslaan…");
+            const post = await apiRequest("journal-save", {
+              method: "POST",
+              body: JSON.stringify({
+                date: postDateInput.value,
+                title: document.getElementById("post-title").value,
+                content: document.getElementById("post-content").value
+              })
+            });
+            pendingPostId = post.id;
+            nextPhotoIndex = 0;
+            if (pendingPhotos.length) lockComposerFields(true);
+          }
+          for (let index = nextPhotoIndex; index < pendingPhotos.length; index += 1) {
+            setStatus(`Foto ${index + 1} van ${pendingPhotos.length} uploaden…`);
+            await uploadPhoto(pendingPostId, pendingPhotos[index]);
+            nextPhotoIndex = index + 1;
+          }
+          pendingPostId = null;
+          pendingPhotos = [];
+          nextPhotoIndex = 0;
+          lockComposerFields(false);
+          composer.reset();
+          postDateInput.value = todayLocal();
+          revokePreviews();
+          previews.replaceChildren();
+          await loadPosts();
+          setStatus("Dagverslag en foto’s bewaard.", "success");
+        } catch (error) {
+          if (pendingPostId) {
+            lockComposerFields(true);
+            try {
+              await loadPosts();
+            } catch (loadError) {
+              console.error("Het opgeslagen reisverslag kon niet opnieuw worden geladen.", loadError);
+            }
+            setStatus(`Het dagverslag is bewaard. Upload foto ${nextPhotoIndex + 1} opnieuw: ${error.message}`, "error");
+          } else {
+            setStatus(error.message, "error");
+          }
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+
+      async function initialize() {
+        try {
+          const session = await apiRequest("session");
+          authenticated = session.authenticated;
+          csrfToken = session.csrfToken || "";
+          updateAuthenticationUI();
+          if (authenticated) {
+            await loadPosts();
+            setStatus("Verbonden met jullie reisverslag.", "success");
+          } else {
+            setStatus("Log in om jullie reisverslag te bekijken.");
+          }
+        } catch (error) {
+          updateAuthenticationUI();
+          setStatus(`Het reisverslag is niet bereikbaar: ${error.message}`, "error");
+        }
+      }
+
+      initialize();
+    </script>
+  </body>
+</html>

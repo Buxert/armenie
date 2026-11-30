@@ -32,7 +32,7 @@ function requestData(): array
 function requireAuthentication(): void
 {
     if (empty($_SESSION['authenticated'])) {
-        respond(401, ['error' => 'Log eerst in om de gedeelde kaart te gebruiken.']);
+        respond(401, ['error' => 'Log eerst in om de gedeelde reis-app te gebruiken.']);
     }
 }
 
@@ -98,6 +98,28 @@ try {
     if ((int)$addressColumn === 0) {
         $pdo->exec('ALTER TABLE highlights ADD COLUMN address VARCHAR(200) NOT NULL DEFAULT \'\' AFTER name');
     }
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_posts (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            post_date DATE NOT NULL,
+            title VARCHAR(120) NOT NULL,
+            content TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX travel_posts_date (post_date, created_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_photos (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            post_id CHAR(32) NOT NULL,
+            mime_type VARCHAR(30) NOT NULL,
+            image_data MEDIUMBLOB NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX travel_photos_post (post_id),
+            CONSTRAINT travel_photos_post_fk FOREIGN KEY (post_id)
+                REFERENCES travel_posts (id) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
 
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -144,6 +166,161 @@ try {
     }
 
     requireAuthentication();
+
+    if ($action === 'journal-photo' && $method === 'GET') {
+        $id = $_GET['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
+            respond(400, ['error' => 'Ongeldige foto-ID.']);
+        }
+        $statement = $pdo->prepare('SELECT mime_type, image_data FROM travel_photos WHERE id = ?');
+        $statement->execute([$id]);
+        $photo = $statement->fetch();
+        if (!$photo) {
+            respond(404, ['error' => 'Foto niet gevonden.']);
+        }
+        header_remove('Content-Type');
+        header('Content-Type: ' . $photo['mime_type']);
+        header('Content-Length: ' . strlen($photo['image_data']));
+        header('Content-Disposition: inline; filename="reisfoto-' . $id . '"');
+        header('Cache-Control: private, no-store');
+        echo $photo['image_data'];
+        exit;
+    }
+
+    if ($action === 'journal' && $method === 'GET') {
+        $posts = $pdo->query(
+            'SELECT id, post_date, title, content, created_at
+             FROM travel_posts ORDER BY post_date DESC, created_at DESC'
+        )->fetchAll();
+        foreach ($posts as &$post) {
+            $post['photos'] = [];
+        }
+        unset($post);
+        $photos = $pdo->query('SELECT id, post_id FROM travel_photos ORDER BY created_at')
+            ->fetchAll();
+        $postsById = [];
+        foreach ($posts as $index => $post) {
+            $postsById[$post['id']] = $index;
+        }
+        foreach ($photos as $photo) {
+            if (isset($postsById[$photo['post_id']])) {
+                $posts[$postsById[$photo['post_id']]]['photos'][] = ['id' => $photo['id']];
+            }
+        }
+        respond(200, ['posts' => $posts]);
+    }
+
+    if ($action === 'journal-save' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $date = $input['date'] ?? null;
+        $titleValue = $input['title'] ?? null;
+        $contentValue = $input['content'] ?? null;
+        if (!is_string($date) || !is_string($titleValue) || !is_string($contentValue)) {
+            respond(400, ['error' => 'Datum, titel en verslag moeten tekst zijn.']);
+        }
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $date) {
+            respond(400, ['error' => 'Vul een geldige datum in.']);
+        }
+        $title = trim($titleValue);
+        $content = trim($contentValue);
+        if ($title === '' || mb_strlen($title) > 120 || $content === '' || mb_strlen($content) > 10000) {
+            respond(400, ['error' => 'Titel is verplicht (maximaal 120 tekens); verslag is verplicht (maximaal 10.000 tekens).']);
+        }
+
+        $id = bin2hex(random_bytes(16));
+        $statement = $pdo->prepare(
+            'INSERT INTO travel_posts (id, post_date, title, content) VALUES (?, ?, ?, ?)'
+        );
+        $statement->execute([$id, $date, $title, $content]);
+        respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'journal-photo-upload' && $method === 'POST') {
+        requireCsrfToken();
+        $postId = $_POST['postId'] ?? '';
+        $photoId = $_POST['photoId'] ?? '';
+        if (!is_string($postId) || !preg_match('/^[a-f0-9]{32}$/', $postId)) {
+            respond(400, ['error' => 'Ongeldige reisverslag-ID.']);
+        }
+        if (!is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)) {
+            respond(400, ['error' => 'Ongeldige foto-ID.']);
+        }
+        $postExists = $pdo->prepare('SELECT 1 FROM travel_posts WHERE id = ?');
+        $postExists->execute([$postId]);
+        if (!$postExists->fetchColumn()) {
+            respond(404, ['error' => 'Reisverslag niet gevonden.']);
+        }
+        $existingPhoto = $pdo->prepare('SELECT post_id FROM travel_photos WHERE id = ?');
+        $existingPhoto->execute([$photoId]);
+        $existingPhotoPostId = $existingPhoto->fetchColumn();
+        if ($existingPhotoPostId !== false) {
+            if ($existingPhotoPostId !== $postId) {
+                respond(409, ['error' => 'Deze foto-ID is al in gebruik.']);
+            }
+            respond(200, ['uploaded' => true]);
+        }
+        $photoCount = $pdo->prepare('SELECT COUNT(*) FROM travel_photos WHERE post_id = ?');
+        $photoCount->execute([$postId]);
+        if ((int)$photoCount->fetchColumn() >= 5) {
+            respond(400, ['error' => 'Per reisverslag kun je maximaal 5 foto’s toevoegen.']);
+        }
+        $upload = $_FILES['photo'] ?? null;
+        if (
+            !is_array($upload) ||
+            !isset($upload['error'], $upload['tmp_name']) ||
+            !is_int($upload['error']) ||
+            !is_string($upload['tmp_name'])
+        ) {
+            respond(400, ['error' => 'Selecteer een foto om te uploaden.']);
+        }
+        if ($upload['error'] !== UPLOAD_ERR_OK) {
+            $status = in_array($upload['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 413 : 400;
+            respond($status, ['error' => 'De foto kon niet worden ontvangen. Kies een kleinere foto en probeer opnieuw.']);
+        }
+        if (!is_uploaded_file($upload['tmp_name'])) {
+            respond(400, ['error' => 'Ongeldig foto-uploadbestand.']);
+        }
+        $imageData = file_get_contents($upload['tmp_name']);
+        if ($imageData === false || strlen($imageData) === 0 || strlen($imageData) > 2097152) {
+            respond(413, ['error' => 'De foto is te groot. Gebruik een foto van maximaal 2 MB.']);
+        }
+        $imageInfo = getimagesizefromstring($imageData);
+        $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (
+            $imageInfo === false ||
+            !isset($imageInfo['mime'], $imageInfo[0], $imageInfo[1]) ||
+            !in_array($imageInfo['mime'], $allowedMimeTypes, true) ||
+            $imageInfo[0] > 12000 ||
+            $imageInfo[1] > 12000 ||
+            $imageInfo[0] * $imageInfo[1] > 50000000
+        ) {
+            respond(400, ['error' => 'Gebruik een geldige JPG-, PNG- of WebP-foto.']);
+        }
+
+        $statement = $pdo->prepare(
+            'INSERT INTO travel_photos (id, post_id, mime_type, image_data) VALUES (?, ?, ?, ?)'
+        );
+        $statement->bindValue(1, $photoId);
+        $statement->bindValue(2, $postId);
+        $statement->bindValue(3, $imageInfo['mime']);
+        $statement->bindValue(4, $imageData, PDO::PARAM_LOB);
+        $statement->execute();
+        respond(201, ['id' => $photoId]);
+    }
+
+    if ($action === 'journal-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
+            respond(400, ['error' => 'Ongeldige reisverslag-ID.']);
+        }
+        $statement = $pdo->prepare('DELETE FROM travel_posts WHERE id = ?');
+        $statement->execute([$id]);
+        respond(200, ['deleted' => true]);
+    }
 
     if ($action === 'highlights' && $method === 'GET') {
         $seeded = $pdo->query("SELECT setting_value FROM map_settings WHERE setting_key = 'seeded'")->fetchColumn();

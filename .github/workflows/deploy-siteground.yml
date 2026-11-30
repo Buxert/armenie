@@ -88,7 +88,7 @@ jobs:
             ssh-add "$key_file"
           fi
 
-          printf 'cd %s\nput index.html\nput api.php\nput .htaccess\n' "$SFTP_TARGET_DIR" |
+          printf 'cd %s\nput index.html\nput reisverslag.html\nput api.php\nput .htaccess\n' "$SFTP_TARGET_DIR" |
             sftp \
               -b - \
               -o BatchMode=yes \

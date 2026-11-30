@@ -66,6 +66,18 @@
         line-height: 1.6;
       }
 
+      .site-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .site-nav a {
+        padding: 8px 11px;
+        color: #526443;
+        background: #e9eee2;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .site-nav a[aria-current="page"] { color: white; background: #526443; }
+
       .sync-status {
         margin: -13px 0 0;
         color: #77796e;
@@ -377,6 +389,10 @@
           <p class="eyebrow">Jouw reis, jouw kaart</p>
           <h1>Armenië</h1>
           <p class="intro">Verzamel plekken voor je reis. Zoom in op de kaart en prik je eigen highlights.</p>
+          <nav class="site-nav" aria-label="Hoofdnavigatie">
+            <a href="index.html" aria-current="page">Reiskaart</a>
+            <a href="reisverslag.html">Reisverslag</a>
+          </nav>
         </header>
         <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
         <form class="login-form" id="login-form" hidden>
