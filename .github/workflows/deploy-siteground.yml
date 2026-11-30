@@ -20,18 +20,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Load SSH private key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SFTP_PRIVATE_KEY }}
-          ssh-passphrase: ${{ secrets.SFTP_KEY_PASSPHRASE }}
-
       - name: Upload site files over SFTP
         env:
           SFTP_HOST: ${{ secrets.SFTP_HOST }}
           SFTP_PORT: ${{ secrets.SFTP_PORT }}
           SFTP_USER: ${{ secrets.SFTP_USERNAME || secrets.SFTP_USER }}
           SFTP_PRIVATE_KEY: ${{ secrets.SFTP_PRIVATE_KEY }}
+          SFTP_KEY_PASSPHRASE: ${{ secrets.SFTP_KEY_PASSPHRASE }}
           SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
           SFTP_TARGET_DIR: ${{ secrets.SFTP_TARGET_DIR }}
         shell: bash
@@ -57,11 +52,26 @@ jobs:
             exit 1
           fi
 
+          key_file="$(mktemp)"
           known_hosts_file="$(mktemp)"
-          trap 'rm -f "$known_hosts_file"' EXIT
+          askpass_file="$(mktemp)"
+          trap 'rm -f "$key_file" "$known_hosts_file" "$askpass_file"; eval "$(ssh-agent -k)" >/dev/null 2>&1 || true' EXIT
 
+          printf '%s\n' "$SFTP_PRIVATE_KEY" > "$key_file"
           printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$known_hosts_file"
-          chmod 600 "$known_hosts_file"
+          chmod 600 "$key_file" "$known_hosts_file"
+
+          eval "$(ssh-agent -s)"
+          if [[ -n "$SFTP_KEY_PASSPHRASE" ]]; then
+            printf '#!/bin/sh\nprintf "%s\\n" "$SFTP_KEY_PASSPHRASE"\n' > "$askpass_file"
+            chmod 700 "$askpass_file"
+            export DISPLAY=:0
+            export SSH_ASKPASS="$askpass_file"
+            export SSH_ASKPASS_REQUIRE=force
+            setsid -w ssh-add "$key_file" </dev/null
+          else
+            ssh-add "$key_file"
+          fi
 
           printf 'cd %s\nput index.html\nput api.php\nput .htaccess\n' "$SFTP_TARGET_DIR" |
             sftp \
