@@ -70,6 +70,10 @@ jobs:
             export SSH_ASKPASS_REQUIRE=force
             setsid -w ssh-add "$key_file" </dev/null
           else
+            if ! ssh-keygen -y -P "" -f "$key_file" >/dev/null 2>&1; then
+              echo "::error::SFTP_PRIVATE_KEY is protected by a passphrase. Add SFTP_KEY_PASSPHRASE to GitHub Actions secrets."
+              exit 1
+            fi
             ssh-add "$key_file"
           fi
 
