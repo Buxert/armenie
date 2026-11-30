@@ -63,12 +63,16 @@ jobs:
 
           eval "$(ssh-agent -s)"
           if [[ -n "$SFTP_KEY_PASSPHRASE" ]]; then
-            printf '#!/bin/sh\nprintf "%s\\n" "$SFTP_KEY_PASSPHRASE"\n' > "$askpass_file"
+            passphrase_b64="$(printf '%s' "$SFTP_KEY_PASSPHRASE" | base64 -w0)"
+            printf '#!/bin/sh\nprintf "%%s" "$(echo "%s" | base64 -d)"\n' "$passphrase_b64" > "$askpass_file"
             chmod 700 "$askpass_file"
             export DISPLAY=:0
             export SSH_ASKPASS="$askpass_file"
             export SSH_ASKPASS_REQUIRE=force
-            setsid -w ssh-add "$key_file" </dev/null
+            if ! setsid -w ssh-add "$key_file" </dev/null; then
+              echo "::error::The SSH key could not be loaded. Check SFTP_PRIVATE_KEY and SFTP_KEY_PASSPHRASE."
+              exit 1
+            fi
           else
             if ! ssh-keygen -y -P "" -f "$key_file" >/dev/null 2>&1; then
               echo "::error::SFTP_PRIVATE_KEY is protected by a passphrase. Add SFTP_KEY_PASSPHRASE to GitHub Actions secrets."
