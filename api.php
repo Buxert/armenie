@@ -255,6 +255,7 @@ try {
                 'name' => 'Yerevan',
                 'address' => 'Yerevan, Armenia',
                 'description' => 'Start en finish van de driedaagse rondrit.',
+                'color' => '#6b7280',
                 'lat' => 40.1777112,
                 'lng' => 44.5126233,
             ],
@@ -263,6 +264,7 @@ try {
                 'name' => 'Noravank Monastery',
                 'address' => 'Noravank, Vayots Dzor, Armenia',
                 'description' => 'Klooster in de Amaghu-kloof, bereikbaar via een korte zijweg vanaf de M2.',
+                'color' => '#bd694e',
                 'lat' => 39.6848231,
                 'lng' => 45.2330392,
             ],
@@ -271,6 +273,7 @@ try {
                 'name' => 'Vorotan Pass',
                 'address' => 'Vorotan Pass, Armenia',
                 'description' => 'Hooggelegen stop langs de M2; controleer de weers- en wegomstandigheden.',
+                'color' => '#3d8290',
                 'lat' => 39.6871371,
                 'lng' => 45.7135373,
             ],
@@ -279,6 +282,7 @@ try {
                 'name' => 'Karahunj (Zorats Karer)',
                 'address' => 'Zorats Karer, Sisian, Armenia',
                 'description' => 'Megalietveld bij Sisian.',
+                'color' => '#bd694e',
                 'lat' => 39.5518135,
                 'lng' => 46.0286099,
             ],
@@ -287,6 +291,7 @@ try {
                 'name' => 'Shaki Waterfall',
                 'address' => 'Shaki Waterfall, Sisian, Armenia',
                 'description' => 'Waterval bij Sisian; controleer vooraf of er water stroomt.',
+                'color' => '#3d8290',
                 'lat' => 39.5523307,
                 'lng' => 45.9939381,
             ],
@@ -295,6 +300,7 @@ try {
                 'name' => 'Sisian',
                 'address' => 'Sisian, Syunik, Armenia',
                 'description' => 'Overnachtingsplaats aan het einde van dag 1.',
+                'color' => '#7256a5',
                 'lat' => 39.5235435,
                 'lng' => 46.0235784,
             ],
@@ -303,6 +309,7 @@ try {
                 'name' => 'Goris',
                 'address' => 'Goris, Syunik, Armenia',
                 'description' => 'Uitvalsbasis voor dag 2 en dag 3.',
+                'color' => '#7256a5',
                 'lat' => 39.5052419,
                 'lng' => 46.3442334,
             ],
@@ -311,6 +318,7 @@ try {
                 'name' => 'Khndzoresk Swinging Bridge',
                 'address' => 'Khndzoresk, Syunik, Armenia',
                 'description' => 'Grotendorp en hangbrug; plan tijd voor de wandeling door de kloof.',
+                'color' => '#bd694e',
                 'lat' => 39.5007473,
                 'lng' => 46.4329817,
             ],
@@ -319,6 +327,7 @@ try {
                 'name' => 'Wings of Tatev — Halidzor station',
                 'address' => 'Halidzor, Syunik, Armenia',
                 'description' => 'Instapstation voor de kabelbaan naar Tatev.',
+                'color' => '#6b7280',
                 'lat' => 39.502331,
                 'lng' => 46.27676,
             ],
@@ -327,6 +336,7 @@ try {
                 'name' => 'Tatev Monastery',
                 'address' => 'Tatev Monastery, Syunik, Armenia',
                 'description' => 'Bezoek Tatev vanaf Halidzor met de Wings of Tatev-kabelbaan.',
+                'color' => '#bd694e',
                 'lat' => 39.3794315,
                 'lng' => 46.2501314,
             ],
@@ -346,10 +356,6 @@ try {
             40.1777112,
             44.5126233,
         ]);
-        $nearbyQuery = $pdo->prepare(
-            'SELECT id, lat, lng FROM highlights
-             WHERE lat BETWEEN :min_lat AND :max_lat AND lng BETWEEN :min_lng AND :max_lng'
-        );
         $insertHighlight = $pdo->prepare(
             'INSERT IGNORE INTO highlights (id, name, address, description, color, lat, lng)
              VALUES (:id, :name, :address, :description, :color, :lat, :lng)'
@@ -357,56 +363,34 @@ try {
         $findById = $pdo->prepare(
             'SELECT id, name, address, description, color, lat, lng FROM highlights WHERE id = ?'
         );
+        $updateCategory = $pdo->prepare('UPDATE highlights SET color = ? WHERE id = ?');
         $resolvedStops = [];
         foreach ($routeStops as $stop) {
             $findById->execute([$stop['id']]);
             $highlight = $findById->fetch();
             if (!$highlight) {
-                $nearbyQuery->execute([
-                    'min_lat' => $stop['lat'] - 0.01,
-                    'max_lat' => $stop['lat'] + 0.01,
-                    'min_lng' => $stop['lng'] - 0.012,
-                    'max_lng' => $stop['lng'] + 0.012,
+                $insertHighlight->execute([
+                    'id' => $stop['id'],
+                    'name' => $stop['name'],
+                    'address' => $stop['address'],
+                    'description' => $stop['description'],
+                    'color' => $stop['color'],
+                    'lat' => $stop['lat'],
+                    'lng' => $stop['lng'],
                 ]);
-                $nearestId = null;
-                $nearestDistance = 800.0;
-                foreach ($nearbyQuery->fetchAll() as $candidate) {
-                    $latDelta = deg2rad((float)$candidate['lat'] - $stop['lat']);
-                    $lngDelta = deg2rad((float)$candidate['lng'] - $stop['lng']);
-                    $distanceFactor = sin($latDelta / 2) ** 2
-                        + cos(deg2rad($stop['lat'])) * cos(deg2rad((float)$candidate['lat']))
-                        * sin($lngDelta / 2) ** 2;
-                    $distance = 6371000 * 2 * asin(min(1, sqrt($distanceFactor)));
-                    if ($distance < $nearestDistance) {
-                        $nearestDistance = $distance;
-                        $nearestId = $candidate['id'];
-                    }
-                }
-                if ($nearestId !== null) {
-                    $findById->execute([$nearestId]);
-                    $highlight = $findById->fetch();
-                } else {
-                    $insertHighlight->execute([
-                        'id' => $stop['id'],
-                        'name' => $stop['name'],
-                        'address' => $stop['address'],
-                        'description' => $stop['description'],
-                        'color' => '#bd694e',
-                        'lat' => $stop['lat'],
-                        'lng' => $stop['lng'],
-                    ]);
-                    $findById->execute([$stop['id']]);
-                    $highlight = $findById->fetch();
-                }
+                $findById->execute([$stop['id']]);
+                $highlight = $findById->fetch();
             }
             if (!$highlight) {
                 throw new RuntimeException('Roadtrip-highlight kon niet worden aangemaakt of gevonden.');
             }
+            $updateCategory->execute([$stop['color'], $highlight['id']]);
             $resolvedStops[$stop['id']] = [
                 'id' => $highlight['id'],
                 'routeId' => $stop['id'],
                 'name' => $stop['name'],
                 'description' => $stop['description'],
+                'color' => $stop['color'],
                 'lat' => (float)$highlight['lat'],
                 'lng' => (float)$highlight['lng'],
             ];
@@ -414,7 +398,7 @@ try {
 
         $highlights = $pdo->query(
             "SELECT id, name, address, description, color, lat, lng
-             FROM highlights WHERE id NOT LIKE 'route-%' ORDER BY name"
+             FROM highlights ORDER BY name"
         )->fetchAll();
         foreach ($highlights as &$highlight) {
             $highlight['lat'] = (float)$highlight['lat'];
@@ -809,7 +793,7 @@ try {
 
         $rows = $pdo->query(
             "SELECT id, name, address, description, color, lat, lng
-             FROM highlights WHERE id NOT LIKE 'route-%' ORDER BY name"
+             FROM highlights ORDER BY name"
         )
             ->fetchAll();
         $rows = attachHighlightComments($pdo, $rows);

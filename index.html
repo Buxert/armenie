@@ -641,7 +641,6 @@
 
       const markerLayer = L.featureGroup().addTo(map);
       const roadtripLayer = L.featureGroup().addTo(map);
-      const roadtripStopLayer = L.featureGroup().addTo(map);
       const selectedLocationLayer = L.layerGroup().addTo(map);
       const highlightMarkers = new Map();
       const addButton = document.getElementById("add-button");
@@ -711,12 +710,7 @@
 
       function normalizeHighlights(items) {
         return items
-          .filter((item) =>
-            item &&
-            typeof item.id === "string" &&
-            typeof item.name === "string" &&
-            !item.id.startsWith("route-")
-          )
+          .filter((item) => item && typeof item.id === "string" && typeof item.name === "string")
           .map((item) => ({
             ...item,
             address: typeof item.address === "string" ? item.address : "",
@@ -1176,10 +1170,8 @@
 
       function setRoadtripVisibility(visible) {
         roadtripVisible = visible;
-        [roadtripLayer, roadtripStopLayer].forEach((layer) => {
-          if (visible) layer.addTo(map);
-          else map.removeLayer(layer);
-        });
+        if (visible) roadtripLayer.addTo(map);
+        else map.removeLayer(roadtripLayer);
       }
 
       async function loadRoadtripRoute() {
@@ -1224,19 +1216,6 @@
           }
 
           roadtripLayer.clearLayers();
-          roadtripStopLayer.clearLayers();
-          result.stops.forEach((stop) => {
-            const marker = L.circleMarker([stop.lat, stop.lng], {
-              radius: 6,
-              color: "#fff",
-              weight: 2,
-              fillColor: "#526443",
-              fillOpacity: 1
-            }).addTo(roadtripStopLayer);
-            marker.bindPopup(
-              `<strong>${escapeHtml(stop.name)}</strong><br>${escapeHtml(stop.description)}`
-            );
-          });
           const routeLine = L.polyline(
             route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
             { color: "#526443", weight: 5, opacity: 0.82 }
@@ -1256,7 +1235,6 @@
         } catch (error) {
           console.error("De roadtriproute kon niet worden geladen.", error);
           roadtripLayer.clearLayers();
-          roadtripStopLayer.clearLayers();
           roadtripStatus.textContent = `Route niet beschikbaar: ${error.message}`;
         }
       }
