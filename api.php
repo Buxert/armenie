@@ -167,6 +167,166 @@ try {
 
     requireAuthentication();
 
+    if ($action === 'roadtrip' && $method === 'GET') {
+        $routeStops = [
+            [
+                'id' => 'route-yerevan',
+                'name' => 'Yerevan',
+                'address' => 'Yerevan, Armenia',
+                'description' => 'Start en finish van de driedaagse rondrit.',
+                'lat' => 40.1777112,
+                'lng' => 44.5126233,
+            ],
+            [
+                'id' => 'route-noravank',
+                'name' => 'Noravank Monastery',
+                'address' => 'Noravank, Vayots Dzor, Armenia',
+                'description' => 'Klooster in de Amaghu-kloof, bereikbaar via een korte zijweg vanaf de M2.',
+                'lat' => 39.6848231,
+                'lng' => 45.2330392,
+            ],
+            [
+                'id' => 'route-vorotan-pass',
+                'name' => 'Vorotan Pass',
+                'address' => 'Vorotan Pass, Armenia',
+                'description' => 'Hooggelegen stop langs de M2; controleer de weers- en wegomstandigheden.',
+                'lat' => 39.6871371,
+                'lng' => 45.7135373,
+            ],
+            [
+                'id' => 'route-karahunj',
+                'name' => 'Karahunj (Zorats Karer)',
+                'address' => 'Zorats Karer, Sisian, Armenia',
+                'description' => 'Megalietveld bij Sisian.',
+                'lat' => 39.5518135,
+                'lng' => 46.0286099,
+            ],
+            [
+                'id' => 'route-shaki-waterfall',
+                'name' => 'Shaki Waterfall',
+                'address' => 'Shaki Waterfall, Sisian, Armenia',
+                'description' => 'Waterval bij Sisian; controleer vooraf of er water stroomt.',
+                'lat' => 39.5523307,
+                'lng' => 45.9939381,
+            ],
+            [
+                'id' => 'route-sisian',
+                'name' => 'Sisian',
+                'address' => 'Sisian, Syunik, Armenia',
+                'description' => 'Overnachtingsplaats aan het einde van dag 1.',
+                'lat' => 39.5235435,
+                'lng' => 46.0235784,
+            ],
+            [
+                'id' => 'route-goris',
+                'name' => 'Goris',
+                'address' => 'Goris, Syunik, Armenia',
+                'description' => 'Uitvalsbasis voor dag 2 en dag 3.',
+                'lat' => 39.5052419,
+                'lng' => 46.3442334,
+            ],
+            [
+                'id' => 'route-khndzoresk',
+                'name' => 'Khndzoresk Swinging Bridge',
+                'address' => 'Khndzoresk, Syunik, Armenia',
+                'description' => 'Grotendorp en hangbrug; plan tijd voor de wandeling door de kloof.',
+                'lat' => 39.5007473,
+                'lng' => 46.4329817,
+            ],
+            [
+                'id' => 'route-halidzor',
+                'name' => 'Wings of Tatev — Halidzor station',
+                'address' => 'Halidzor, Syunik, Armenia',
+                'description' => 'Instapstation voor de kabelbaan naar Tatev.',
+                'lat' => 39.502331,
+                'lng' => 46.27676,
+            ],
+            [
+                'id' => 'route-tatev',
+                'name' => 'Tatev Monastery',
+                'address' => 'Tatev Monastery, Syunik, Armenia',
+                'description' => 'Bezoek Tatev vanaf Halidzor met de Wings of Tatev-kabelbaan.',
+                'lat' => 39.3794315,
+                'lng' => 46.2501314,
+            ],
+        ];
+        $nearbyQuery = $pdo->prepare(
+            'SELECT id, lat, lng FROM highlights
+             WHERE lat BETWEEN :min_lat AND :max_lat AND lng BETWEEN :min_lng AND :max_lng'
+        );
+        $insertHighlight = $pdo->prepare(
+            'INSERT IGNORE INTO highlights (id, name, address, description, color, lat, lng)
+             VALUES (:id, :name, :address, :description, :color, :lat, :lng)'
+        );
+        $findById = $pdo->prepare(
+            'SELECT id, name, address, description, color, lat, lng FROM highlights WHERE id = ?'
+        );
+        $resolvedStops = [];
+        foreach ($routeStops as $stop) {
+            $findById->execute([$stop['id']]);
+            $highlight = $findById->fetch();
+            if (!$highlight) {
+                $nearbyQuery->execute([
+                    'min_lat' => $stop['lat'] - 0.01,
+                    'max_lat' => $stop['lat'] + 0.01,
+                    'min_lng' => $stop['lng'] - 0.012,
+                    'max_lng' => $stop['lng'] + 0.012,
+                ]);
+                $nearestId = null;
+                $nearestDistance = 800.0;
+                foreach ($nearbyQuery->fetchAll() as $candidate) {
+                    $latDelta = deg2rad((float)$candidate['lat'] - $stop['lat']);
+                    $lngDelta = deg2rad((float)$candidate['lng'] - $stop['lng']);
+                    $distanceFactor = sin($latDelta / 2) ** 2
+                        + cos(deg2rad($stop['lat'])) * cos(deg2rad((float)$candidate['lat']))
+                        * sin($lngDelta / 2) ** 2;
+                    $distance = 6371000 * 2 * asin(min(1, sqrt($distanceFactor)));
+                    if ($distance < $nearestDistance) {
+                        $nearestDistance = $distance;
+                        $nearestId = $candidate['id'];
+                    }
+                }
+                if ($nearestId !== null) {
+                    $findById->execute([$nearestId]);
+                    $highlight = $findById->fetch();
+                } else {
+                    $insertHighlight->execute([
+                        'id' => $stop['id'],
+                        'name' => $stop['name'],
+                        'address' => $stop['address'],
+                        'description' => $stop['description'],
+                        'color' => '#bd694e',
+                        'lat' => $stop['lat'],
+                        'lng' => $stop['lng'],
+                    ]);
+                    $findById->execute([$stop['id']]);
+                    $highlight = $findById->fetch();
+                }
+            }
+            if (!$highlight) {
+                throw new RuntimeException('Roadtrip-highlight kon niet worden aangemaakt of gevonden.');
+            }
+            $resolvedStops[$stop['id']] = [
+                'id' => $highlight['id'],
+                'routeId' => $stop['id'],
+                'name' => $stop['name'],
+                'description' => $stop['description'],
+                'lat' => (float)$highlight['lat'],
+                'lng' => (float)$highlight['lng'],
+            ];
+        }
+
+        $highlights = $pdo->query(
+            'SELECT id, name, address, description, color, lat, lng FROM highlights ORDER BY name'
+        )->fetchAll();
+        foreach ($highlights as &$highlight) {
+            $highlight['lat'] = (float)$highlight['lat'];
+            $highlight['lng'] = (float)$highlight['lng'];
+        }
+        unset($highlight);
+        respond(200, ['highlights' => $highlights, 'stops' => array_values($resolvedStops)]);
+    }
+
     if ($action === 'journal-photo' && $method === 'GET') {
         $id = $_GET['id'] ?? '';
         if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
