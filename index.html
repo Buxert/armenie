@@ -27,20 +27,22 @@
 
       .app {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 350px;
+        grid-template-columns: 350px minmax(0, 1fr);
         min-height: 100vh;
       }
 
-      .main-content { min-width: 0; }
+      .main-content { grid-column: 2; min-width: 0; }
 
       .sidebar {
+        grid-column: 1;
+        grid-row: 1;
         z-index: 500;
         display: flex;
         flex-direction: column;
         gap: 24px;
         padding: 32px 26px 24px;
         background: #f7f5ef;
-        border-left: 1px solid #e6e2d7;
+        border-right: 1px solid #e6e2d7;
         position: sticky;
         top: 0;
         height: 100vh;
@@ -432,7 +434,8 @@
 
       @media (max-width: 700px) {
         .app { grid-template-columns: 1fr; }
-        .sidebar { position: static; height: auto; overflow: visible; gap: 18px; padding: 24px 20px 18px; border-left: 0; border-top: 1px solid #e6e2d7; }
+        .main-content, .sidebar { grid-column: 1; grid-row: auto; }
+        .sidebar { position: static; height: auto; overflow: visible; gap: 18px; padding: 24px 20px 18px; border-right: 0; border-top: 1px solid #e6e2d7; }
         h1 { font-size: 34px; }
         .map-wrap { min-height: 55vh; }
         #map { min-height: 55vh; }
