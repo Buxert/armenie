@@ -384,6 +384,7 @@
       .timeline-form { display: grid; gap: 11px; }
       .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
       .timeline-form textarea { width: 100%; min-height: 74px; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
+      .timeline-form textarea[readonly] { background: #f7f5ef; resize: none; }
       .timeline-form textarea[name="report"] { min-height: 115px; }
       .timeline-form input[type="file"] { width: 100%; font: inherit; font-size: 12px; }
       .timeline-hint { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
@@ -586,6 +587,26 @@
         <path d="M0,480 L0,385 C150,352 260,402 380,372 C520,338 640,402 780,432 L930,480 Z" fill="url(#ridge)"/>
         <rect x="0" y="400" width="1600" height="82" fill="url(#mist)"/>
         <path d="M0,700 L0,500 C300,470 600,468 925,468 C1200,470 1400,480 1600,500 L1600,700 Z" fill="url(#meadow)"/>
+        <g>
+          <path d="M1157,503 Q1220,447 1283,503 L1283,522 L1157,522 Z" fill="#26352f"/>
+          <path d="M1151,502 Q1220,432 1289,502" fill="none" stroke="#f4d8b8" stroke-width="4"/>
+          <path d="M1167,500 Q1220,460 1273,500 L1273,516 L1167,516 Z" fill="#40584a"/>
+          <path d="M1165,508 Q1220,482 1275,508" fill="none" stroke="#bca48c" stroke-width="2"/>
+          <g fill="#f4d8b8">
+            <rect x="1174" y="510" width="4" height="4" rx="1"/>
+            <rect x="1187" y="506" width="4" height="4" rx="1"/>
+            <rect x="1200" y="503" width="4" height="4" rx="1"/>
+            <rect x="1213" y="502" width="4" height="4" rx="1"/>
+            <rect x="1226" y="502" width="4" height="4" rx="1"/>
+            <rect x="1239" y="503" width="4" height="4" rx="1"/>
+            <rect x="1252" y="506" width="4" height="4" rx="1"/>
+            <rect x="1265" y="510" width="4" height="4" rx="1"/>
+          </g>
+          <path d="M1295,489 V450" stroke="#f4d8b8" stroke-width="2"/>
+          <path d="M1297,451 H1325 V468 H1297 Z" fill="#e53945"/>
+          <path d="M1297,456.7 H1325 V462.4 H1297 Z" fill="#247a46"/>
+          <path d="M1297,462.4 H1325 V468 H1297 Z" fill="#171717"/>
+        </g>
         <path d="M560,700 Q650,670 685,640 Q690,610 670,590 Q720,570 790,545 Q770,525 782,510 Q830,500 891,485 Q910,478 921,468 L929,468 Q925,478 909,485 Q860,505 818,510 Q835,530 850,545 Q800,575 770,590 Q800,615 835,640 Q800,670 780,700 Z" fill="url(#trail)"/>
         <g fill="#8e6a48" opacity="0.7">
           <ellipse cx="690" cy="668" rx="6" ry="2.5"/>
@@ -645,7 +666,7 @@
             <div class="timeline-heading">
               <h2 id="timeline-heading">Onze reis · 4–14 december 2026</h2>
             </div>
-            <p class="timeline-intro">Vul per dag de planning in. Na afloop van een dag kun je hier het reisverslag en foto’s toevoegen.</p>
+            <p class="timeline-intro">Bekijk hier de planning, reisverslagen en foto’s. Log in om inhoud toe te voegen of aan te passen.</p>
             <p class="timeline-status" id="timeline-status" role="status">Laad de reisplanning…</p>
             <div class="timeline-days" id="timeline-days"></div>
           </section>
@@ -915,14 +936,13 @@
         logoutButton.hidden = !authenticated;
         currentUserLabel.hidden = !authenticated;
         currentUserLabel.textContent = authenticated ? `Ingelogd als ${currentUser}.` : "";
-        addButton.disabled = serverAvailable && !authenticated;
-        if (serverAvailable && !authenticated) {
-          roadtripStatus.textContent = "Log in om de gedeelde route en highlights te laden.";
-          setTimelineStatus("Log in om de planning en reisverslagen te bekijken.");
-          timelineContainer.replaceChildren();
+        addButton.disabled = !authenticated;
+        if (!authenticated) {
+          roadtripStatus.textContent = "De gedeelde route en highlights zijn openbaar.";
+          setTimelineStatus("De planning, reisverslagen en foto’s zijn openbaar. Log in om wijzigingen aan te brengen.");
         }
         document.querySelectorAll(".highlight-actions, .popup-actions, .highlight-comment-form").forEach((actions) => {
-          actions.hidden = serverAvailable && !authenticated;
+          actions.hidden = !authenticated;
         });
       }
 
@@ -948,7 +968,7 @@
       }
 
       async function refreshIfIdle() {
-        if (!authenticated || refreshInProgress || !editor.hidden || placementMode) return;
+        if (refreshInProgress || !editor.hidden || placementMode) return;
         refreshInProgress = true;
         try {
           await refreshSharedHighlights();
@@ -961,6 +981,7 @@
             authenticated = false;
             csrfToken = "";
             updateAuthenticationUI();
+            if (timelineDays.length > 0) renderTimeline();
           }
           setSyncStatus("Verversen mislukt. Controleer je verbinding.", "error");
         } finally {
@@ -969,12 +990,12 @@
       }
 
       async function saveHighlight(highlight) {
-        saveHighlights();
-        if (!serverAvailable) return;
         if (!authenticated) {
-          setSyncStatus("Log in om wijzigingen met je vriend te delen.", "error");
+          setSyncStatus("Log in om wijzigingen aan te brengen.", "error");
           return;
         }
+        saveHighlights();
+        if (!serverAvailable) return;
         setSyncStatus("Wijzigingen opslaan…");
         try {
           await apiRequest("save", { method: "POST", body: JSON.stringify(highlight) });
@@ -985,6 +1006,7 @@
             authenticated = false;
             csrfToken = "";
             updateAuthenticationUI();
+            if (timelineDays.length > 0) renderTimeline();
           }
           setSyncStatus(error.message, "error");
           try {
@@ -996,8 +1018,9 @@
       }
 
       async function deleteHighlight(id) {
+        if (!authenticated) return;
         saveHighlights();
-        if (!serverAvailable || !authenticated) return;
+        if (!serverAvailable) return;
         setSyncStatus("Wijzigingen opslaan…");
         try {
           await apiRequest("delete", { method: "POST", body: JSON.stringify({ id }) });
@@ -1008,6 +1031,7 @@
             authenticated = false;
             csrfToken = "";
             updateAuthenticationUI();
+            if (timelineDays.length > 0) renderTimeline();
           }
           setSyncStatus(error.message, "error");
           try {
@@ -1026,15 +1050,18 @@
           currentUser = typeof session.user === "string" ? session.user : "";
           csrfToken = session.csrfToken || "";
           updateAuthenticationUI();
+          const result = await refreshSharedHighlights();
           if (authenticated) {
-            const result = await refreshSharedHighlights();
             await migrateLocalHighlightsIfNeeded(result);
-            await loadRoadtripRoute();
-            await loadTimeline();
-            setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
-          } else {
-            setSyncStatus("Log in om de gedeelde highlights te bekijken.");
           }
+          await loadRoadtripRoute();
+          await loadTimeline();
+          setSyncStatus(
+            authenticated
+              ? "Verbonden met de gedeelde kaart."
+              : "Openbare kaart. Log in om wijzigingen aan te brengen.",
+            "shared"
+          );
         } catch (error) {
           console.error("De gedeelde database is niet bereikbaar.", error);
           serverAvailable = false;
@@ -1056,6 +1083,7 @@
           csrfToken = result.csrfToken;
           passwordInput.value = "";
           updateAuthenticationUI();
+          if (timelineDays.length > 0) renderTimeline();
           const sharedResult = await refreshSharedHighlights();
           await migrateLocalHighlightsIfNeeded(sharedResult);
           await loadRoadtripRoute();
@@ -1076,13 +1104,13 @@
         authenticated = false;
         currentUser = "";
         csrfToken = "";
-        timelineContainer.replaceChildren();
-        setTimelineStatus("Log in om de planning en reisverslagen te bekijken.");
         map.closePopup();
         closeEditor();
         stopPlacement();
         updateAuthenticationUI();
-        setSyncStatus("Uitgelogd. Log in om highlights te bekijken.");
+        if (timelineDays.length > 0) renderTimeline();
+        render();
+        setSyncStatus("Uitgelogd. De kaart is openbaar; log in om wijzigingen aan te brengen.");
       });
 
       function escapeHtml(value) {
@@ -1145,7 +1173,9 @@
         }
         timelineDays = result.days;
         renderTimeline();
-        setTimelineStatus("De planning wordt gedeeld tussen Joeri en Benoit.");
+        setTimelineStatus(authenticated
+          ? "De planning wordt gedeeld tussen Joeri en Benoit."
+          : "De planning, reisverslagen en foto’s zijn openbaar. Log in om wijzigingen aan te brengen.");
       }
 
       function renderTimeline() {
@@ -1193,6 +1223,7 @@
           planInput.maxLength = 5000;
           planInput.value = day.plan || "";
           planInput.placeholder = "Wat willen we deze dag doen?";
+          planInput.readOnly = !authenticated;
           planLabel.append(planInput);
           form.append(planLabel);
           if (day.plan_author) {
@@ -1210,6 +1241,7 @@
             reportInput.maxLength = 10000;
             reportInput.value = day.report || "";
             reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
+            reportInput.readOnly = !authenticated;
             reportLabel.append(reportInput);
             form.append(reportLabel);
             if (day.report_author) {
@@ -1233,25 +1265,27 @@
           });
           form.append(photos);
 
-          const photoLabel = document.createElement("label");
-          photoLabel.textContent = "Foto’s";
-          const photoInput = document.createElement("input");
-          photoInput.name = "photos";
-          photoInput.type = "file";
-          photoInput.accept = "image/jpeg,image/png,image/webp";
-          photoInput.multiple = true;
-          photoLabel.append(photoInput);
-          form.append(photoLabel);
-          const photoHelp = document.createElement("p");
-          photoHelp.className = "timeline-hint";
-          photoHelp.textContent = "Maximaal 5 foto’s per dag. Grote foto’s worden verkleind voordat ze worden geüpload.";
-          form.append(photoHelp);
+          if (authenticated) {
+            const photoLabel = document.createElement("label");
+            photoLabel.textContent = "Foto’s";
+            const photoInput = document.createElement("input");
+            photoInput.name = "photos";
+            photoInput.type = "file";
+            photoInput.accept = "image/jpeg,image/png,image/webp";
+            photoInput.multiple = true;
+            photoLabel.append(photoInput);
+            form.append(photoLabel);
+            const photoHelp = document.createElement("p");
+            photoHelp.className = "timeline-hint";
+            photoHelp.textContent = "Maximaal 5 foto’s per dag. Grote foto’s worden verkleind voordat ze worden geüpload.";
+            form.append(photoHelp);
 
-          const saveButton = document.createElement("button");
-          saveButton.className = "timeline-save";
-          saveButton.type = "submit";
-          saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
-          form.append(saveButton);
+            const saveButton = document.createElement("button");
+            saveButton.className = "timeline-save";
+            saveButton.type = "submit";
+            saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
+            form.append(saveButton);
+          }
           article.append(marker, header, form);
           timelineContainer.append(article);
         });
@@ -1457,7 +1491,7 @@
       }
 
       function showEditor(highlight = null) {
-        if (serverAvailable && !authenticated) return;
+        if (!authenticated) return;
         editingId = highlight ? highlight.id : null;
         pendingLocation = null;
         editorHeading.textContent = highlight ? "Highlight bewerken" : "Nieuwe highlight";
@@ -1666,8 +1700,8 @@
 
       editor.addEventListener("submit", (event) => {
         event.preventDefault();
-        if (serverAvailable && !authenticated) {
-          setSyncStatus("Log in om wijzigingen met je vriend te delen.", "error");
+        if (!authenticated) {
+          setSyncStatus("Log in om wijzigingen aan te brengen.", "error");
           return;
         }
         const name = nameInput.value.trim();
@@ -1728,7 +1762,7 @@
         const button = event.target.closest("[data-edit], [data-remove]");
         if (!button) return;
         event.stopPropagation();
-        if (serverAvailable && !authenticated) return;
+        if (!authenticated) return;
         if (button.dataset.edit) {
           const highlight = highlights.find((item) => item.id === button.dataset.edit);
           if (highlight) showEditor(highlight);
@@ -1745,10 +1779,10 @@
         const popupActions = popup.querySelector(".popup-actions");
         const editButton = popup.querySelector("[data-edit]");
         const removeButton = popup.querySelector("[data-remove]");
-        if (popupActions) popupActions.hidden = serverAvailable && !authenticated;
+        if (popupActions) popupActions.hidden = !authenticated;
         if (editButton) {
           editButton.addEventListener("click", () => {
-            if (serverAvailable && !authenticated) return;
+            if (!authenticated) return;
             const highlight = highlights.find((item) => item.id === editButton.dataset.edit);
             if (highlight) showEditor(highlight);
             map.closePopup();
@@ -1756,7 +1790,7 @@
         }
         if (removeButton) {
           removeButton.addEventListener("click", () => {
-            if (serverAvailable && !authenticated) return;
+            if (!authenticated) return;
             const removedId = removeButton.dataset.remove;
             highlights = highlights.filter((item) => item.id !== removedId);
             deleteHighlight(removedId);
@@ -1766,6 +1800,7 @@
         popup.querySelectorAll("[data-comment-form]").forEach((form) => {
           form.addEventListener("submit", async (submitEvent) => {
             submitEvent.preventDefault();
+            if (!authenticated) return;
             const content = new FormData(form).get("content");
             const submitButton = form.querySelector("button[type=submit]");
             if (typeof content !== "string" || !content.trim()) return;
@@ -1785,6 +1820,7 @@
         });
         popup.querySelectorAll("[data-comment-remove]").forEach((button) => {
           button.addEventListener("click", async () => {
+            if (!authenticated) return;
             try {
               await apiRequest("highlight-comment-delete", {
                 method: "POST",

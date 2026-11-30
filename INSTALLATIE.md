@@ -3,15 +3,15 @@
 De gedeelde kaart gebruikt PHP 8.1 of nieuwer en MySQL/MariaDB op dezelfde SiteGround-hosting. De API maakt de tabellen en de twee start-highlights automatisch aan.
 
 1. Kies in SiteGround Site Tools een PHP-versie van 8.1 of nieuwer. Maak daar ook een MySQL-database en databasegebruiker aan, en geef die gebruiker toegang tot de database.
-2. Kopieer `config.example.php` naar `config.php` en vul daarin de databasehost, databasenaam, databasegebruiker en het databasewachtwoord in. Kies ook een lang, uniek gedeeld wachtwoord voor jou en je vriend. Commit of push `config.php` nooit naar GitHub.
+2. Kopieer `config.example.php` naar `config.php` en vul daarin de databasehost, databasenaam, databasegebruiker en het databasewachtwoord in. Stel ook voor Joeri en Benoit elk een persoonlijk wachtwoord in als hash. Commit of push `config.php` nooit naar GitHub.
 3. Upload `index.html`, `api.php`, `config.php` en `.htaccess` eenmalig naar dezelfde map op je website. `config.php` blijft alleen op de server en staat in `.gitignore`.
-4. Open je website via HTTPS en log in met het gedeelde wachtwoord. Deel de URL en het wachtwoord met je vriend.
+4. Open je website via HTTPS. De kaart en reisgegevens zijn openbaar; deel alleen de URL. Log in met je gebruikersaccount om inhoud toe te voegen of aan te passen.
 
 Bewaar `config.php` privé en laat `.htaccess` op de server staan. Dit bestand blokkeert rechtstreekse webtoegang tot de database-inloggegevens. Gebruik de kaart via de SiteGround-URL, niet door `index.html` lokaal als bestand te openen. Als PHP of de database nog niet is ingesteld, toont de pagina dat de database niet bereikbaar is.
 
-Bij de eerste aanmelding worden bestaande eigen highlights uit de lokale browser automatisch naar de database overgezet. De eerste aanmelding initialiseert ook de startplekken.
+Bij het eerste websitebezoek worden de startplekken en reisdagen automatisch aangemaakt. Bij de eerste aanmelding worden bestaande eigen highlights uit die browser naar de database overgezet.
 
-De kaart gebruikt één gedeeld wachtwoord voor beide bijdragers. Iedereen met dat wachtwoord kan highlights toevoegen, bewerken en verwijderen.
+De kaart gebruikt persoonlijke accounts voor Joeri en Benoit. Bezoekers kunnen alle inhoud bekijken; alleen ingelogde gebruikers kunnen inhoud toevoegen, bewerken of verwijderen.
 
 ## Automatisch deployen vanuit GitHub
 

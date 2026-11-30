@@ -246,7 +246,9 @@ try {
         respond(200, ['authenticated' => false]);
     }
 
-    requireAuthentication();
+    if ($method === 'POST') {
+        requireAuthentication();
+    }
 
     if ($action === 'roadtrip' && $method === 'GET') {
         $routeStops = [
@@ -788,7 +790,12 @@ try {
             );
             $seed->execute(['dilijan-national-park', 'Dilijan National Park', 'Nationaal park', '#bd694e', 40.741, 44.879]);
             $seed->execute(['lake-sevan', 'Sevan — Lake Sevan', 'Meer in Armenië', '#bd694e', 40.3667, 45.35]);
-            $pdo->exec("INSERT IGNORE INTO map_settings (setting_key, setting_value) VALUES ('seeded', 'yes')");
+            if (
+                !empty($_SESSION['authenticated']) &&
+                in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true)
+            ) {
+                $pdo->exec("INSERT IGNORE INTO map_settings (setting_key, setting_value) VALUES ('seeded', 'yes')");
+            }
         }
 
         $rows = $pdo->query(
