@@ -27,15 +27,20 @@ function requestData(): array
     return $data;
 }
 
-function isAuthenticatedSession(): bool
+function isAuthenticatedSession(array $users): bool
 {
+    $username = $_SESSION['user'] ?? null;
+    $sessionPasswordHash = $_SESSION['password_hash'] ?? null;
     return !empty($_SESSION['authenticated'])
-        && in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true);
+        && is_string($username)
+        && isset($users[$username])
+        && is_string($sessionPasswordHash)
+        && hash_equals($users[$username], $sessionPasswordHash);
 }
 
-function requireAuthentication(): void
+function requireAuthentication(array $users): void
 {
-    if (!isAuthenticatedSession()) {
+    if (!isAuthenticatedSession($users)) {
         respond(401, ['error' => 'Log eerst in om de gedeelde reis-app te gebruiken.']);
     }
 }
@@ -110,6 +115,27 @@ try {
             window_started_at INT UNSIGNED NOT NULL,
             attempts SMALLINT UNSIGNED NOT NULL,
             INDEX login_rate_limits_window (window_started_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS account_emails (
+            username VARCHAR(40) NOT NULL PRIMARY KEY,
+            email VARCHAR(254) NOT NULL UNIQUE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS password_overrides (
+            username VARCHAR(40) NOT NULL PRIMARY KEY,
+            password_hash VARCHAR(255) NOT NULL
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS password_reset_tokens (
+            username VARCHAR(40) NOT NULL PRIMARY KEY,
+            token_hash CHAR(64) NOT NULL UNIQUE,
+            expires_at INT UNSIGNED NOT NULL,
+            requested_at INT UNSIGNED NOT NULL,
+            INDEX password_reset_expiry (expires_at)
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
@@ -271,13 +297,28 @@ try {
         );
     }
 
+    $configuredEmails = $config['emails'] ?? [];
+    if (is_array($configuredEmails)) {
+        $saveEmail = $pdo->prepare('INSERT IGNORE INTO account_emails (username, email) VALUES (?, ?)');
+        foreach ($requiredUsers as $requiredUser) {
+            $email = $configuredEmails[$requiredUser] ?? null;
+            if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+                $saveEmail->execute([$requiredUser, strtolower($email)]);
+            }
+        }
+    }
+    foreach ($pdo->query('SELECT username, password_hash FROM password_overrides')->fetchAll() as $override) {
+        if (in_array($override['username'], $requiredUsers, true)) {
+            $users[$override['username']] = $override['password_hash'];
+        }
+    }
+
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($action === 'session' && $method === 'GET') {
         $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
-        $authenticated = !empty($_SESSION['authenticated'])
-            && in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true);
+        $authenticated = isAuthenticatedSession($users);
         respond(200, [
             'authenticated' => $authenticated,
             'user' => $authenticated ? $_SESSION['user'] : null,
@@ -340,12 +381,135 @@ try {
         session_regenerate_id(true);
         $_SESSION['authenticated'] = true;
         $_SESSION['user'] = $username;
+        $_SESSION['password_hash'] = $users[$username];
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         respond(200, ['authenticated' => true, 'user' => $username, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 
+    if ($action === 'password-reset-request' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $email = $input['email'] ?? null;
+        if (is_string($email)) {
+            $email = strtolower(trim($email));
+        }
+
+        if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+            $findAccount = $pdo->prepare('SELECT username FROM account_emails WHERE email = ?');
+            $findAccount->execute([$email]);
+            $account = $findAccount->fetch();
+            if ($account) {
+                $resetConfig = $config['password_reset'] ?? [];
+                $fromEmail = is_array($resetConfig) ? ($resetConfig['from_email'] ?? '') : '';
+                $baseUrl = is_array($resetConfig) ? ($resetConfig['base_url'] ?? '') : '';
+                $baseParts = is_string($baseUrl) ? parse_url($baseUrl) : false;
+                $mailReady = is_string($fromEmail)
+                    && filter_var($fromEmail, FILTER_VALIDATE_EMAIL) !== false
+                    && is_string($baseUrl)
+                    && filter_var($baseUrl, FILTER_VALIDATE_URL) !== false
+                    && is_array($baseParts)
+                    && ($baseParts['scheme'] ?? '') === 'https'
+                    && !isset($baseParts['query'])
+                    && !isset($baseParts['fragment'])
+                    && !isset($baseParts['user'])
+                    && !isset($baseParts['pass']);
+
+                if (!$mailReady) {
+                    error_log('Armenië kaart API: password_reset.from_email en password_reset.base_url moeten geldig zijn.');
+                } else {
+                    $now = time();
+                    $token = bin2hex(random_bytes(32));
+                    $tokenHash = hash('sha256', $token);
+                    $saveToken = $pdo->prepare(
+                        'INSERT INTO password_reset_tokens (username, token_hash, expires_at, requested_at)
+                         VALUES (?, ?, ?, ?)
+                         ON DUPLICATE KEY UPDATE
+                             token_hash = IF(requested_at <= ?, VALUES(token_hash), token_hash),
+                             expires_at = IF(requested_at <= ?, VALUES(expires_at), expires_at),
+                             requested_at = IF(requested_at <= ?, VALUES(requested_at), requested_at)'
+                    );
+                    $cooldownBefore = $now - 900;
+                    $saveToken->execute([
+                        $account['username'],
+                        $tokenHash,
+                        $now + 3600,
+                        $now,
+                        $cooldownBefore,
+                        $cooldownBefore,
+                        $cooldownBefore,
+                    ]);
+                    $checkToken = $pdo->prepare('SELECT token_hash FROM password_reset_tokens WHERE username = ?');
+                    $checkToken->execute([$account['username']]);
+                    $storedTokenHash = $checkToken->fetchColumn();
+
+                    if (is_string($storedTokenHash) && hash_equals($storedTokenHash, $tokenHash)) {
+                        $resetUrl = rtrim($baseUrl, '/') . '/index.html?reset=' . rawurlencode($token);
+                        $message = "Er is een verzoek gedaan om het wachtwoord van je Armenië-reiskaartaccount te wijzigen.\n\n"
+                            . "Gebruik binnen één uur deze eenmalige link om een nieuw wachtwoord in te stellen:\n"
+                            . $resetUrl . "\n\n"
+                            . "Heb je dit niet aangevraagd? Dan kun je deze e-mail negeren.";
+                        $headers = "From: Armenie-reiskaart <{$fromEmail}>\r\n"
+                            . "Content-Type: text/plain; charset=UTF-8\r\n";
+                        if (!mail($email, 'Wachtwoord wijzigen - Armenië-reiskaart', $message, $headers)) {
+                            error_log('Armenië kaart API: wachtwoordherstel e-mail kon niet worden verzonden.');
+                        }
+                    }
+                }
+            }
+        }
+
+        respond(200, [
+            'message' => 'Als dit e-mailadres bij een account hoort, ontvang je instructies om het wachtwoord te wijzigen.',
+        ]);
+    }
+
+    if ($action === 'password-reset-complete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $token = $input['token'] ?? null;
+        $password = $input['password'] ?? null;
+        if (
+            !is_string($token) ||
+            !preg_match('/^[a-f0-9]{64}$/', $token) ||
+            !is_string($password) ||
+            mb_strlen($password) < 12 ||
+            strlen($password) > 72
+        ) {
+            respond(400, ['error' => 'De resetlink of het nieuwe wachtwoord is ongeldig. Wachtwoorden moeten minimaal 12 tekens en maximaal 72 bytes bevatten.']);
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $findToken = $pdo->prepare(
+                'SELECT username FROM password_reset_tokens WHERE token_hash = ? AND expires_at >= ? FOR UPDATE'
+            );
+            $findToken->execute([hash('sha256', $token), time()]);
+            $account = $findToken->fetch();
+            if (!$account) {
+                $pdo->rollBack();
+                respond(400, ['error' => 'Deze resetlink is ongeldig of verlopen. Vraag een nieuwe link aan.']);
+            }
+
+            $savePassword = $pdo->prepare(
+                'INSERT INTO password_overrides (username, password_hash) VALUES (?, ?)
+                 ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash)'
+            );
+            $savePassword->execute([$account['username'], password_hash($password, PASSWORD_DEFAULT)]);
+            $deleteTokens = $pdo->prepare('DELETE FROM password_reset_tokens WHERE username = ?');
+            $deleteTokens->execute([$account['username']]);
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
+        }
+
+        respond(200, ['passwordChanged' => true]);
+    }
+
     if ($action === 'logout' && $method === 'POST') {
-        requireAuthentication();
+        requireAuthentication($users);
         requireCsrfToken();
         $_SESSION = [];
         session_destroy();
@@ -353,11 +517,11 @@ try {
     }
 
     if ($method === 'POST') {
-        requireAuthentication();
+        requireAuthentication($users);
     }
 
     if ($action === 'helpful-links' && $method === 'GET') {
-        requireAuthentication();
+        requireAuthentication($users);
         $links = $pdo->query(
             'SELECT id, title, url FROM helpful_links ORDER BY created_at, title'
         )->fetchAll();
@@ -446,7 +610,7 @@ try {
     }
 
     if ($action === 'roadtrip' && $method === 'GET') {
-        requireAuthentication();
+        requireAuthentication($users);
         $routeStops = [
             [
                 'id' => 'route-yerevan',
@@ -714,7 +878,7 @@ try {
                 'legacy' => true,
             ];
         }
-        if (!isAuthenticatedSession()) {
+        if (!isAuthenticatedSession($users)) {
             foreach ($days as &$day) {
                 $day['plan'] = '';
                 $day['report'] = '';
@@ -1234,7 +1398,7 @@ try {
             }
         }
 
-        $highlightQuery = isAuthenticatedSession()
+        $highlightQuery = isAuthenticatedSession($users)
             ? "SELECT id, name, address, description, color, lat, lng
                FROM highlights ORDER BY name"
             : "SELECT id, name, address, description, color, lat, lng
@@ -1248,7 +1412,7 @@ try {
                )
                ORDER BY name";
         $rows = $pdo->query($highlightQuery)->fetchAll();
-        if (isAuthenticatedSession()) {
+        if (isAuthenticatedSession($users)) {
             $rows = attachHighlightComments($pdo, $rows);
         } else {
             foreach ($rows as &$row) {
