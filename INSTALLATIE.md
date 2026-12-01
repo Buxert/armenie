@@ -19,7 +19,7 @@ Elke reisdag begint met de status **Planning**. Ingelogde gebruikers kunnen een 
 
 Bij een gekozen overnachtingsplek toont de planning de Open-Meteo-dagverwachting voor de coördinaten van die plek, met minimum- en maximumtemperatuur en een weersituatie. De gegevens worden via de server opgehaald en 30 minuten per locatie gecachet. De verwachting gaat maximaal 16 dagen vooruit; voor latere datums meldt de planning dat er nog geen verwachting beschikbaar is. Voor dit persoonlijke, niet-commerciële gebruik is geen API-sleutel of extra serverinstelling nodig. De PHP-cURL-extensie moet wel beschikbaar zijn (die is al vereist voor de app). Open-Meteo vereist bronvermelding onder CC BY 4.0; de weerkaart linkt daarom naar Open-Meteo.
 
-Dagfoto’s worden als proportionele thumbnails getoond en openen op klik in groter formaat. Ingelogde gebruikers kunnen met **Foto invoegen** een foto bij de planning of het dagverslag plaatsen; de foto wordt samen met de dag opgeslagen. De database maakt de benodigde thumbnail-kolom automatisch aan.
+Dagfoto’s worden als proportionele thumbnails getoond en openen op klik in groter formaat. Ingelogde gebruikers kunnen met **Foto invoegen** een foto bij de planning of het dagverslag plaatsen; de foto wordt samen met de dag opgeslagen. Een foto kan met de verwijderknop op de miniatuur worden verwijderd. De database maakt de benodigde thumbnail-kolom automatisch aan.
 
 ## Automatisch deployen vanuit GitHub
 

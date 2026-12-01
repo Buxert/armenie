@@ -1009,7 +1009,7 @@ try {
              ORDER BY created_at"
         )->fetchAll();
         $legacyPhotos = $pdo->query(
-            "SELECT photo.id, DATE_FORMAT(post.post_date, '%Y-%m-%d') AS day_date
+            "SELECT photo.id, DATE_FORMAT(post.post_date, '%Y-%m-%d') AS day_date, post.author
              FROM travel_photos photo
              JOIN travel_posts post ON post.id = photo.post_id
              WHERE post.post_date BETWEEN '2026-12-04' AND '2026-12-14'
@@ -1029,6 +1029,7 @@ try {
             $days[$dayIndexes[$photo['day_date']]]['photos'][] = [
                 'id' => $photo['id'],
                 'legacy' => true,
+                'author' => $photo['author'],
             ];
         }
         if (!isAuthenticatedSession($users)) {
@@ -1374,6 +1375,66 @@ try {
         $statement->bindValue(5, $thumbnailData, $thumbnailData === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
         $statement->execute();
         respond(201, ['id' => $photoId]);
+    }
+
+    if ($action === 'timeline-photo-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $photoId = $input['id'] ?? '';
+        $isLegacyPhoto = $input['legacy'] ?? false;
+        if (
+            !is_string($photoId)
+            || !preg_match('/^[a-f0-9]{32}$/', $photoId)
+            || !is_bool($isLegacyPhoto)
+        ) {
+            respond(400, ['error' => 'Ongeldige foto-ID.']);
+        }
+
+        if ($isLegacyPhoto) {
+            $findPhoto = $pdo->prepare(
+                'SELECT post.post_date, post.author
+                 FROM travel_photos photo
+                 JOIN travel_posts post ON post.id = photo.post_id
+                 WHERE photo.id = ?'
+            );
+            $findPhoto->execute([$photoId]);
+            $photo = $findPhoto->fetch();
+            if (!$photo) {
+                respond(404, ['error' => 'Foto niet gevonden.']);
+            }
+            if ($photo['author'] !== $_SESSION['user']) {
+                respond(403, ['error' => 'Je kunt alleen je eigen dagverslagfoto’s verwijderen.']);
+            }
+            $date = $photo['post_date'];
+            $deletePhoto = $pdo->prepare('DELETE FROM travel_photos WHERE id = ?');
+        } else {
+            $findPhoto = $pdo->prepare('SELECT day_date FROM travel_day_photos WHERE id = ?');
+            $findPhoto->execute([$photoId]);
+            $date = $findPhoto->fetchColumn();
+            if ($date === false) {
+                respond(404, ['error' => 'Foto niet gevonden.']);
+            }
+            $deletePhoto = $pdo->prepare('DELETE FROM travel_day_photos WHERE id = ?');
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $deletePhoto->execute([$photoId]);
+            $marker = '[[photo:' . $photoId . ']]';
+            $removeInlineReference = $pdo->prepare(
+                'UPDATE travel_days
+                 SET plan = REPLACE(plan, ?, \'\'), report = REPLACE(report, ?, \'\')
+                 WHERE day_date = ?'
+            );
+            $removeInlineReference->execute([$marker, $marker, $date]);
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
+        }
+        respond(200, ['deleted' => true, 'date' => $date]);
     }
 
     if ($action === 'timeline-photo' && $method === 'GET') {
