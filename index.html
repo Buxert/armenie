@@ -487,6 +487,12 @@
       .timeline-form textarea[name="report"] { min-height: 115px; }
       .timeline-form select { width: 100%; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; }
       .timeline-form select:disabled { background: #f7f5ef; }
+      .overnight-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+      .overnight-controls select:disabled { color: #354a38; background: #e9eee2; border-color: #cbd6bd; opacity: 1; }
+      .overnight-edit-button { min-height: 36px; padding: 0 10px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 6px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; }
+      .overnight-edit-button:hover { background: #e9eee2; }
+      .overnight-edit-button[hidden] { display: none; }
+      .overnight-edit-button:disabled { cursor: wait; opacity: .6; }
       .overnight-map-link { justify-self: start; padding: 0; color: #496044; background: transparent; border: 0; cursor: pointer; font: inherit; font-size: 12px; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
       .overnight-map-link[hidden] { display: none; }
       .activity-picker { position: relative; }
@@ -1877,8 +1883,7 @@
           const overnightLabel = document.createElement("label");
           overnightLabel.textContent = "Overnachtingsplek";
           const overnightSelect = document.createElement("select");
-          overnightSelect.name = "overnight_id";
-          overnightSelect.disabled = !authenticated;
+          let overnightEditing = !day.overnight_id;
           const noOvernightOption = document.createElement("option");
           noOvernightOption.value = "";
           noOvernightOption.textContent = "Geen overnachting gekozen";
@@ -1893,6 +1898,34 @@
               overnightSelect.append(option);
             });
           overnightSelect.value = day.overnight_id || "";
+          const overnightValue = document.createElement("input");
+          overnightValue.type = "hidden";
+          overnightValue.name = "overnight_id";
+          overnightValue.value = overnightSelect.value;
+          const overnightEditButton = document.createElement("button");
+          overnightEditButton.className = "overnight-edit-button";
+          overnightEditButton.type = "button";
+          overnightEditButton.hidden = !authenticated || !day.overnight_id;
+          const updateOvernightControls = () => {
+            overnightSelect.disabled = !authenticated || (!!day.overnight_id && !overnightEditing);
+            overnightEditButton.hidden = !authenticated || !day.overnight_id;
+            overnightEditButton.textContent = overnightEditing ? "Gereed" : "✎ Bewerken";
+            overnightEditButton.setAttribute(
+              "aria-label",
+              overnightEditing ? "Overnachtingsplek bewerken afronden" : "Overnachtingsplek bewerken"
+            );
+          };
+          updateOvernightControls();
+          overnightEditButton.addEventListener("click", () => {
+            if (!authenticated || !day.overnight_id) return;
+            overnightEditing = !overnightEditing;
+            updateOvernightControls();
+            if (overnightEditing) overnightSelect.focus();
+          });
+          const overnightControls = document.createElement("div");
+          overnightControls.className = "overnight-controls";
+          overnightLabel.append(overnightSelect);
+          overnightControls.append(overnightLabel, overnightEditButton, overnightValue);
           const overnightMapLink = document.createElement("button");
           overnightMapLink.className = "overnight-map-link";
           overnightMapLink.type = "button";
@@ -1911,6 +1944,7 @@
             const previousId = day.overnight_id || "";
             const selectedId = overnightSelect.value;
             overnightSelect.disabled = true;
+            overnightEditButton.disabled = true;
             try {
               await apiRequest("timeline-overnight-save", {
                 method: "POST",
@@ -1920,20 +1954,24 @@
                 })
               });
               day.overnight_id = selectedId || null;
+              overnightValue.value = selectedId;
+              overnightEditing = !selectedId;
               const highlight = highlights.find((item) => item.id === selectedId);
               overnightMapLink.hidden = !highlight;
               overnightMapLink.dataset.openOvernightHighlight = highlight?.id || "";
               overnightMapLink.textContent = highlight ? `Toon ${highlight.name} op de kaart` : "";
+              updateOvernightControls();
               setTimelineStatus(selectedId ? "Overnachtingsplek opgeslagen." : "Overnachtingsplek verwijderd.");
             } catch (error) {
               overnightSelect.value = previousId;
+              updateOvernightControls();
               setTimelineStatus(error.message, true);
             } finally {
-              overnightSelect.disabled = !authenticated;
+              overnightEditButton.disabled = false;
+              updateOvernightControls();
             }
           });
-          overnightLabel.append(overnightSelect);
-          form.append(overnightLabel, overnightMapLink);
+          form.append(overnightControls, overnightMapLink);
 
           const activityLabel = document.createElement("div");
           activityLabel.className = "activity-field";
@@ -2819,6 +2857,9 @@
 
       map.on("popupopen", (event) => {
         const popup = event.popup.getElement();
+        if (popup.classList.contains("highlight-detail-popup")) {
+          map.getContainer().append(popup);
+        }
         if (popup.classList.contains("highlight-detail-popup")) {
           const content = popup.querySelector(".leaflet-popup-content");
           content.style.maxWidth = `${Math.max(180, map.getSize().x - 64)}px`;
