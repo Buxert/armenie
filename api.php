@@ -1032,17 +1032,6 @@ try {
                 'author' => $photo['author'],
             ];
         }
-        if (!isAuthenticatedSession($users)) {
-            foreach ($days as &$day) {
-                $day['plan'] = '';
-                $day['report'] = '';
-                $day['plan_author'] = null;
-                $day['report_author'] = null;
-                $day['comments'] = [];
-                $day['photos'] = [];
-            }
-            unset($day);
-        }
         respond(200, ['days' => $days]);
     }
 

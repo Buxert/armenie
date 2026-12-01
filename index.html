@@ -1825,10 +1825,14 @@
       function commentMarkup(comment, kind) {
         const id = escapeHtml(comment.id);
         const content = escapeHtml(comment.content);
-        const controls = comment.author === currentUser
+        const canManageComment = authenticated && comment.author === currentUser;
+        const controls = canManageComment
           ? `<span class="comment-actions"><button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button><button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button></span>`
           : "";
-        return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}</span>${controls}</p><form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form></div>`;
+        const editForm = authenticated
+          ? `<form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form>`
+          : "";
+        return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}</span>${controls}</p>${editForm}</div>`;
       }
 
       function popupContent(highlight) {
@@ -2241,37 +2245,7 @@
             header.append(weatherCard);
           }
 
-          if (!authenticated) {
-            const publicHighlights = document.createElement("div");
-            publicHighlights.className = "timeline-public-highlights";
-            const dayHighlightIds = [...new Set([day.overnight_id, ...(day.activity_ids || [])].filter(Boolean))];
-            dayHighlightIds.forEach((highlightId) => {
-              const highlight = highlights.find((item) => item.id === highlightId);
-              if (!highlight) return;
-              const link = document.createElement("button");
-              link.className = "timeline-public-highlight";
-              link.type = "button";
-              link.setAttribute("aria-label", `Toon ${highlight.name} op de kaart`);
-              const name = document.createElement("span");
-              name.textContent = highlight.name;
-              const category = document.createElement("small");
-              category.textContent = categoryLabel(highlight.color);
-              link.append(name, category);
-              link.addEventListener("click", () => openHighlightOnMap(highlight.id));
-              publicHighlights.append(link);
-            });
-            if (!publicHighlights.childElementCount) {
-              const empty = document.createElement("p");
-              empty.className = "timeline-public-empty";
-              empty.textContent = "Voor deze dag zijn nog geen highlights gepland.";
-              publicHighlights.append(empty);
-            }
-            article.append(header, publicHighlights);
-            timelineContainer.append(article);
-            return;
-          }
-
-          const form = document.createElement("form");
+          const form = document.createElement(authenticated ? "form" : "div");
           form.className = "timeline-form";
           form.dataset.date = day.day_date;
           form.dataset.dayStatus = day.day_status || "planning";
@@ -2393,7 +2367,35 @@
               updateOvernightControls();
             }
           });
-          form.append(overnightControls, overnightMapLink);
+          if (authenticated) {
+            form.append(overnightControls, overnightMapLink);
+          } else {
+            const publicOvernight = document.createElement("div");
+            publicOvernight.className = "activity-field";
+            const publicOvernightHeading = document.createElement("span");
+            publicOvernightHeading.className = "activity-field-heading";
+            publicOvernightHeading.textContent = "Overnachtingsplek";
+            publicOvernight.append(publicOvernightHeading);
+            if (selectedOvernight) {
+              const link = document.createElement("button");
+              link.className = "timeline-public-highlight";
+              link.type = "button";
+              link.setAttribute("aria-label", `Toon ${selectedOvernight.name} op de kaart`);
+              const name = document.createElement("span");
+              name.textContent = selectedOvernight.name;
+              const category = document.createElement("small");
+              category.textContent = "Overnachting";
+              link.append(name, category);
+              link.addEventListener("click", () => openHighlightOnMap(selectedOvernight.id));
+              publicOvernight.append(link);
+            } else {
+              const empty = document.createElement("p");
+              empty.className = "timeline-public-empty";
+              empty.textContent = "Geen overnachtingsplek gekozen.";
+              publicOvernight.append(empty);
+            }
+            form.append(publicOvernight);
+          }
 
           const activityLabel = document.createElement("div");
           activityLabel.className = "activity-field";
@@ -2462,8 +2464,37 @@
             activityOptions.hidden = !isOpening;
             activityToggle.setAttribute("aria-expanded", String(isOpening));
           });
-          activityPicker.append(activityToggle, activityOptions);
-          activityLabel.append(activityHeading, activityPicker);
+          activityLabel.append(activityHeading);
+          if (authenticated) {
+            activityPicker.append(activityToggle, activityOptions);
+            activityLabel.append(activityPicker);
+          } else {
+            const publicActivities = document.createElement("div");
+            publicActivities.className = "timeline-public-highlights";
+            const selectedActivities = (day.activity_ids || [])
+              .map((id) => highlights.find((highlight) => highlight.id === id))
+              .filter(Boolean);
+            selectedActivities.forEach((highlight) => {
+              const link = document.createElement("button");
+              link.className = "timeline-public-highlight";
+              link.type = "button";
+              link.setAttribute("aria-label", `Toon ${highlight.name} op de kaart`);
+              const name = document.createElement("span");
+              name.textContent = highlight.name;
+              const category = document.createElement("small");
+              category.textContent = categoryLabel(highlight.color);
+              link.append(name, category);
+              link.addEventListener("click", () => openHighlightOnMap(highlight.id));
+              publicActivities.append(link);
+            });
+            if (!selectedActivities.length) {
+              const empty = document.createElement("p");
+              empty.className = "timeline-public-empty";
+              empty.textContent = "Geen activiteiten of bezienswaardigheden gepland.";
+              publicActivities.append(empty);
+            }
+            activityLabel.append(publicActivities);
+          }
           form.append(activityLabel);
           if (day.plan_author) {
             const planAuthor = document.createElement("p");
@@ -2472,7 +2503,7 @@
             form.append(planAuthor);
           }
 
-          if (completed) {
+          if (completed || (day.report || "").trim()) {
             const reportLabel = document.createElement("label");
             reportLabel.textContent = "Dagverslag van deze dag";
             if (authenticated) {
