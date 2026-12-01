@@ -1961,7 +1961,10 @@
         const addressParts = typeof overnight.address === "string"
           ? overnight.address.split(",").map((part) => part.trim()).filter(Boolean)
           : [];
-        const countryIndex = addressParts.findIndex((part) => /^(armenia|հայաստան)$/i.test(part));
+        const countryIndex = addressParts.findIndex((part) => {
+          const normalized = part.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("nl");
+          return /^(armenia|armenie|arménie|hayastan|republic of armenia|հայաստան)$/.test(normalized);
+        });
         const placeParts = countryIndex >= 0 ? addressParts.slice(0, countryIndex) : addressParts;
         return placeParts.at(-1) || overnight.name;
       }
