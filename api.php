@@ -3,12 +3,10 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
 
-$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 session_set_cookie_params([
     'httponly' => true,
-    'secure' => $isHttps,
+    'secure' => true,
     'samesite' => 'Strict',
 ]);
 session_start();
@@ -106,6 +104,14 @@ try {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS login_rate_limits (
+            ip_hash CHAR(64) NOT NULL PRIMARY KEY,
+            window_started_at INT UNSIGNED NOT NULL,
+            attempts SMALLINT UNSIGNED NOT NULL,
+            INDEX login_rate_limits_window (window_started_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS highlights (
             id VARCHAR(80) NOT NULL PRIMARY KEY,
@@ -282,12 +288,39 @@ try {
     if ($action === 'login' && $method === 'POST') {
         requireCsrfToken();
         $now = time();
-        if (($now - (int)($_SESSION['login_window'] ?? 0)) > 900) {
-            $_SESSION['login_window'] = $now;
-            $_SESSION['login_attempts'] = 0;
+        $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+        if (!is_string($remoteAddress) || filter_var($remoteAddress, FILTER_VALIDATE_IP) === false) {
+            respond(503, ['error' => 'Het serveradres voor de inlogbeveiliging kon niet worden bepaald.']);
         }
-        if ((int)($_SESSION['login_attempts'] ?? 0) >= 10) {
-            respond(429, ['error' => 'Te veel inlogpogingen. Wacht 15 minuten en probeer opnieuw.']);
+        $ipHash = hash_hmac(
+            'sha256',
+            $remoteAddress,
+            $dbConfig['password'] . $users['Joeri'] . $users['Benoit']
+        );
+        $rateLimit = $pdo->prepare(
+            'INSERT INTO login_rate_limits (ip_hash, window_started_at, attempts)
+             VALUES (?, ?, 1)
+             ON DUPLICATE KEY UPDATE
+                 attempts = IF(window_started_at <= ?, 1, attempts + 1),
+                 window_started_at = IF(window_started_at <= ?, ?, window_started_at)'
+        );
+        $rateLimit->execute([$ipHash, $now, $now - 900, $now - 900, $now]);
+        $rateLimitStatus = $pdo->prepare(
+            'SELECT window_started_at, attempts FROM login_rate_limits WHERE ip_hash = ?'
+        );
+        $rateLimitStatus->execute([$ipHash]);
+        $rate = $rateLimitStatus->fetch();
+        if (!$rate) {
+            throw new RuntimeException('Login rate limit kon niet worden opgeslagen.');
+        }
+        if ((int)$rate['attempts'] > 10) {
+            $retryAfter = max(1, (int)$rate['window_started_at'] + 900 - $now);
+            header('Retry-After: ' . $retryAfter);
+            respond(429, ['error' => 'Te veel inlogpogingen vanaf dit netwerk. Probeer het na de aangegeven wachttijd opnieuw.']);
+        }
+        if (random_int(1, 100) === 1) {
+            $cleanup = $pdo->prepare('DELETE FROM login_rate_limits WHERE window_started_at < ?');
+            $cleanup->execute([$now - 86400]);
         }
 
         $input = requestData();
@@ -299,15 +332,15 @@ try {
             !is_string($password) ||
             !password_verify($password, $users[$username])
         ) {
-            $_SESSION['login_attempts'] = (int)($_SESSION['login_attempts'] ?? 0) + 1;
             respond(401, ['error' => 'Gebruikersnaam of wachtwoord klopt niet.']);
         }
 
+        $clearRateLimit = $pdo->prepare('DELETE FROM login_rate_limits WHERE ip_hash = ?');
+        $clearRateLimit->execute([$ipHash]);
         session_regenerate_id(true);
         $_SESSION['authenticated'] = true;
         $_SESSION['user'] = $username;
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        unset($_SESSION['login_attempts'], $_SESSION['login_window']);
         respond(200, ['authenticated' => true, 'user' => $username, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 

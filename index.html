@@ -170,7 +170,7 @@
         font: inherit;
         font-size: 13px;
       }
-      .login-form select {
+      .login-form input[type="text"], .login-form select {
         min-height: 38px;
         padding: 8px 10px;
         color: #25291f;
@@ -803,10 +803,7 @@
       </div>
       <form class="login-form" id="login-form" hidden>
         <label class="login-label" for="login-username">Gebruiker</label>
-        <select id="login-username" name="username" autocomplete="username">
-          <option value="Joeri">Joeri</option>
-          <option value="Benoit">Benoit</option>
-        </select>
+        <input id="login-username" name="username" type="text" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam" required>
         <label class="login-label" for="shared-password">Wachtwoord</label>
         <div class="login-row">
           <input id="shared-password" type="password" name="password" autocomplete="current-password" required>
