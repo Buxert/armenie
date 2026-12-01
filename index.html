@@ -401,6 +401,111 @@
       .map-filters { display: grid; gap: 9px; }
       .filter-heading { margin: 0; color: #626657; font-size: 12px; font-weight: 750; }
       .filter-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .base-map-picker {
+        position: absolute;
+        z-index: 500;
+        left: 18px;
+        bottom: 18px;
+      }
+      .base-map-toggle {
+        display: grid;
+        width: 82px;
+        margin: 0;
+        padding: 5px;
+        color: #45483d;
+        background: white;
+        border: 1px solid rgba(53, 74, 56, .18);
+        border-radius: 9px;
+        box-shadow: 0 4px 16px rgba(37, 41, 31, .18);
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+      }
+      .base-map-toggle-preview {
+        width: 70px;
+        height: 45px;
+        background-position: center;
+        background-size: cover;
+        border-radius: 5px;
+      }
+      .base-map-toggle[data-base-map="map"] .base-map-toggle-preview {
+        background-image: url("https://tile.openstreetmap.de/8/160/97.png");
+      }
+      .base-map-toggle[data-base-map="satellite"] .base-map-toggle-preview {
+        background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/8/97/160");
+      }
+      .base-map-toggle[data-base-map="terrain"] .base-map-toggle-preview {
+        background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/8/97/160");
+      }
+      .base-map-toggle[data-base-map="elevation"] .base-map-toggle-preview {
+        background-image: url("https://tile.opentopomap.org/8/160/97.png");
+      }
+      .base-map-toggle-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 2px 1px;
+        font-size: 11px;
+        font-weight: 750;
+      }
+      .base-map-toggle-label::after {
+        content: "▴";
+        color: #70766b;
+        font-size: 9px;
+      }
+      .base-map-picker.open .base-map-toggle-label::after { content: "▾"; }
+      .base-map-options {
+        position: absolute;
+        left: 0;
+        bottom: 72px;
+        display: none;
+        grid-template-columns: repeat(2, 82px);
+        gap: 8px;
+        padding: 8px;
+        background: white;
+        border: 1px solid rgba(53, 74, 56, .18);
+        border-radius: 10px;
+        box-shadow: 0 6px 20px rgba(37, 41, 31, .18);
+      }
+      .base-map-picker.open .base-map-options { display: grid; }
+      .base-map-option {
+        display: grid;
+        gap: 5px;
+        margin: 0;
+        color: #45483d;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .base-map-option input { position: absolute; opacity: 0; pointer-events: none; }
+      .base-map-option-preview {
+        width: 82px;
+        height: 58px;
+        background-position: center;
+        background-size: cover;
+        border: 2px solid transparent;
+        border-radius: 7px;
+      }
+      .base-map-option-preview.map-preview {
+        background-image: url("https://tile.openstreetmap.de/8/160/97.png");
+      }
+      .base-map-option-preview.satellite-preview {
+        background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/8/97/160");
+      }
+      .base-map-option-preview.terrain-preview {
+        background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/8/97/160");
+      }
+      .base-map-option-preview.elevation-preview {
+        background-image: url("https://tile.opentopomap.org/8/160/97.png");
+      }
+      .base-map-option:has(input:checked) .base-map-option-preview {
+        border-color: #526443;
+        box-shadow: 0 0 0 2px white, 0 0 0 3px #526443;
+      }
+      .base-map-option:has(input:focus-visible) .base-map-option-preview {
+        outline: 2px solid #29352d;
+        outline-offset: 3px;
+      }
       .map-filter {
         display: flex;
         align-items: center;
@@ -893,9 +998,37 @@
     </dialog>
     <main class="app guest-mode" id="app">
       <section class="main-content">
-        <section class="map-wrap" aria-label="OpenStreetMap van Armenië">
+        <section class="map-wrap" aria-label="Kaart van Armenië met verschillende kaartlagen">
           <div id="map"></div>
-          <div class="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP<small>Ctrl + scroll om in te zoomen</small></div>
+          <div class="map-label" id="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP<small>Ctrl + scroll om in te zoomen</small></div>
+          <div class="base-map-picker" id="base-map-picker">
+            <div class="base-map-options" id="base-map-options" role="radiogroup" aria-label="Kaartlagen">
+              <label class="base-map-option">
+                <input type="radio" name="base-map" value="map" checked>
+                <span class="base-map-option-preview map-preview" aria-hidden="true"></span>
+                <span>Kaart</span>
+              </label>
+              <label class="base-map-option">
+                <input type="radio" name="base-map" value="satellite">
+                <span class="base-map-option-preview satellite-preview" aria-hidden="true"></span>
+                <span>Satelliet</span>
+              </label>
+              <label class="base-map-option">
+                <input type="radio" name="base-map" value="terrain">
+                <span class="base-map-option-preview terrain-preview" aria-hidden="true"></span>
+                <span>Terrein</span>
+              </label>
+              <label class="base-map-option">
+                <input type="radio" name="base-map" value="elevation">
+                <span class="base-map-option-preview elevation-preview" aria-hidden="true"></span>
+                <span>Hoogtemeters</span>
+              </label>
+            </div>
+            <button class="base-map-toggle" id="base-map-toggle" type="button" data-base-map="map" aria-expanded="false" aria-controls="base-map-options">
+              <span class="base-map-toggle-preview" aria-hidden="true"></span>
+              <span class="base-map-toggle-label">Kaart</span>
+            </button>
+          </div>
         </section>
         <div class="below-map">
           <section class="timeline-section" id="trip-timeline" aria-labelledby="timeline-heading">
@@ -1059,10 +1192,26 @@
         map.setZoomAround(map.mouseEventToContainerPoint(event), zoom);
       }, { passive: false });
       L.control.zoom({ position: "bottomright" }).addTo(map);
-      L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+      const mapTileLayer = L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'
-      }).addTo(map);
+      });
+      const satelliteTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: 'Kaartbeeld © Esri &mdash; bron: Maxar, Earthstar Geographics'
+      });
+      const terrainTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        maxNativeZoom: 13,
+        attribution: 'Terreinbeeld &copy; <a href="https://www.esri.com/">Esri</a>; hoogtegegevens: USGS, SRTM'
+      });
+      const elevationTileLayer = L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        maxNativeZoom: 17,
+        attribution: 'Kaartstijl &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA); kaartgegevens &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers, SRTM'
+      });
+      mapTileLayer.addTo(map);
+      let activeBaseLayer = mapTileLayer;
 
       const markerLayer = L.featureGroup().addTo(map);
       const roadtripLayer = L.featureGroup().addTo(map);
@@ -1112,6 +1261,10 @@
       const roadtripStatus = document.getElementById("roadtrip-status");
       const roadtripFilter = document.getElementById("roadtrip-filter");
       const categoryFilters = [...document.querySelectorAll("[data-category-filter]")];
+      const baseMapInputs = [...document.querySelectorAll('input[name="base-map"]')];
+      const mapLabel = document.getElementById("map-label");
+      const baseMapPicker = document.getElementById("base-map-picker");
+      const baseMapToggle = document.getElementById("base-map-toggle");
       const timelineNavigation = document.getElementById("timeline-navigation");
       const timelineContainer = document.getElementById("timeline-days");
       const timelineStatus = document.getElementById("timeline-status");
@@ -2864,6 +3017,37 @@
       }
 
       roadtripFilter.addEventListener("change", () => setRoadtripVisibility(roadtripFilter.checked));
+      baseMapToggle.addEventListener("click", () => {
+        const open = baseMapPicker.classList.toggle("open");
+        baseMapToggle.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("click", (event) => {
+        if (!baseMapPicker.contains(event.target)) {
+          baseMapPicker.classList.remove("open");
+          baseMapToggle.setAttribute("aria-expanded", "false");
+        }
+      });
+      baseMapInputs.forEach((input) => {
+        input.addEventListener("change", () => {
+          if (!input.checked) return;
+          const layers = {
+            map: { layer: mapTileLayer, name: "Kaart", title: "OPENSTREETMAP" },
+            satellite: { layer: satelliteTileLayer, name: "Satelliet", title: "SATELLIET" },
+            terrain: { layer: terrainTileLayer, name: "Terrein", title: "TERREIN" },
+            elevation: { layer: elevationTileLayer, name: "Hoogtemeters", title: "HOOGTELIJNEN" }
+          };
+          const selected = layers[input.value];
+          if (!selected) return;
+          map.removeLayer(activeBaseLayer);
+          activeBaseLayer = selected.layer;
+          activeBaseLayer.addTo(map);
+          baseMapToggle.dataset.baseMap = input.value;
+          baseMapToggle.querySelector(".base-map-toggle-label").textContent = selected.name;
+          mapLabel.innerHTML = `ARMENIË <span aria-hidden="true">·</span> ${selected.title}<small>Ctrl + scroll om in te zoomen</small>`;
+          baseMapPicker.classList.remove("open");
+          baseMapToggle.setAttribute("aria-expanded", "false");
+        });
+      });
       categoryFilters.forEach((input) => {
         input.addEventListener("change", () => {
           if (input.checked) visibleCategories.add(input.dataset.categoryFilter);
