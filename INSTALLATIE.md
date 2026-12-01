@@ -1,6 +1,6 @@
 # Armenië-reiskaart op SiteGround
 
-De gedeelde kaart gebruikt PHP 8.1 of nieuwer en MySQL/MariaDB op dezelfde SiteGround-hosting. De API maakt de tabellen en de twee start-highlights automatisch aan.
+De gedeelde kaart gebruikt PHP 8.1 of nieuwer, de PHP-cURL-extensie en MySQL/MariaDB op dezelfde SiteGround-hosting. De API maakt de tabellen en de twee start-highlights automatisch aan.
 
 1. Kies in SiteGround Site Tools een PHP-versie van 8.1 of nieuwer. Maak daar ook een MySQL-database en databasegebruiker aan, en geef die gebruiker toegang tot de database.
 2. Kopieer `config.example.php` naar `config.php` en vul daarin de databasehost, databasenaam, databasegebruiker en het databasewachtwoord in. Stel ook voor Joeri en Benoit elk een persoonlijk wachtwoord in als hash. De e-mailadressen zijn vooraf ingevuld. Vervang bij `password_reset.from_email` de placeholder door een bestaand e-mailadres op je domein en stel bij `password_reset.base_url` de volledige HTTPS-basis-URL van de website in (zonder `/index.html`). Commit of push `config.php` nooit naar GitHub.
@@ -16,6 +16,8 @@ De kaart gebruikt persoonlijke accounts voor Joeri en Benoit. Inloggen is beperk
 Wachtwoordherstel stuurt een eenmalige link per e-mail. De link verloopt na één uur en per account kan maximaal één link per 15 minuten worden aangevraagd. De e-mail wordt via PHP `mail()` verzonden; zorg dat SiteGround e-mailverzending toestaat en dat het ingestelde afzenderadres bestaat. Bij de eerste API-aanvraag worden de e-mailadressen uit `config.php` in de database gezet. De automatische deploy overschrijft `config.php` niet: voeg de `emails`- en `password_reset`-instellingen ook handmatig toe aan het bestaande serverbestand. Nieuwe wachtwoord-hashes worden in de database opgeslagen.
 
 Elke reisdag begint met de status **Planning**. Ingelogde gebruikers kunnen een dag handmatig omzetten naar **Dagverslag** of terugzetten naar planning. De status verandert niet automatisch op basis van de datum.
+
+Bij een gekozen overnachtingsplek toont de planning de weersverwachting van het dichtstbijzijnde beschikbare meetpunt van [Meteomonitoring Armenia](https://new.meteomonitoring.am/en/web/meteorology/5). De weerdata wordt via de server opgehaald en 30 minuten in de database gecachet. De bron publiceert maar een beperkt aantal dagen vooruit; voor latere dagen blijft de temperatuur leeg en wordt gemeld dat er nog geen verwachting is.
 
 ## Automatisch deployen vanuit GitHub
 

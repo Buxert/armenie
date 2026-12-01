@@ -316,6 +316,127 @@ try {
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+    if ($action === 'weather' && $method === 'GET') {
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS weather_forecast_cache (
+                id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+                fetched_at INT UNSIGNED NOT NULL,
+                payload MEDIUMTEXT NOT NULL
+            ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+        );
+        $cachedWeather = $pdo->query(
+            'SELECT fetched_at, payload FROM weather_forecast_cache WHERE id = 1'
+        )->fetch();
+        $cachedForecast = is_array($cachedWeather)
+            ? json_decode($cachedWeather['payload'], true)
+            : null;
+        if (
+            is_array($cachedForecast)
+            && (int)$cachedWeather['fetched_at'] >= time() - 1800
+        ) {
+            respond(200, [
+                'forecast' => $cachedForecast,
+                'fetchedAt' => (int)$cachedWeather['fetched_at'],
+                'stale' => false,
+            ]);
+        }
+
+        if (!function_exists('curl_multi_init')) {
+            if (is_array($cachedForecast)) {
+                respond(200, [
+                    'forecast' => $cachedForecast,
+                    'fetchedAt' => (int)$cachedWeather['fetched_at'],
+                    'stale' => true,
+                ]);
+            }
+            respond(503, ['error' => 'De weerdata kan niet worden opgehaald omdat cURL niet beschikbaar is op de server.']);
+        }
+
+        $multiHandle = curl_multi_init();
+        $weatherHandles = [];
+        for ($regionId = 1; $regionId <= 11; $regionId++) {
+            $handle = curl_init("https://new.meteomonitoring.am/api/weather/en/{$regionId}");
+            curl_setopt_array($handle, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 8,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_ENCODING => '',
+                CURLOPT_USERAGENT => 'Armenie-reiskaart/1.0',
+            ]);
+            curl_multi_add_handle($multiHandle, $handle);
+            $weatherHandles[] = $handle;
+        }
+        do {
+            $multiStatus = curl_multi_exec($multiHandle, $running);
+            if ($running > 0) {
+                $selected = curl_multi_select($multiHandle, 1.0);
+                if ($selected === -1) {
+                    usleep(100000);
+                }
+            }
+        } while ($running > 0 && $multiStatus === CURLM_OK);
+
+        $forecast = [];
+        foreach ($weatherHandles as $handle) {
+            if (curl_getinfo($handle, CURLINFO_HTTP_CODE) === 200) {
+                $regionForecast = json_decode(curl_multi_getcontent($handle), true);
+                if (is_array($regionForecast)) {
+                    foreach ($regionForecast as $date => $observations) {
+                        if (
+                            preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$date)
+                            && is_array($observations)
+                        ) {
+                            if (isset($observations['latlngs'])) {
+                                $observations = [$observations];
+                            }
+                            foreach ($observations as $observation) {
+                                if (
+                                    is_array($observation)
+                                    && isset($observation['latlngs']['lat'], $observation['latlngs']['lng'])
+                                ) {
+                                    $forecast[$date][] = $observation;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            curl_multi_remove_handle($multiHandle, $handle);
+            curl_close($handle);
+        }
+        curl_multi_close($multiHandle);
+
+        if ($forecast === []) {
+            if (is_array($cachedForecast)) {
+                respond(200, [
+                    'forecast' => $cachedForecast,
+                    'fetchedAt' => (int)$cachedWeather['fetched_at'],
+                    'stale' => true,
+                ]);
+            }
+            respond(502, ['error' => 'De weerbron is tijdelijk niet bereikbaar.']);
+        }
+
+        ksort($forecast);
+        $fetchedAt = time();
+        $forecastJson = json_encode($forecast, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        if (!is_string($forecastJson)) {
+            throw new RuntimeException('Weerdata kon niet worden gecodeerd.');
+        }
+        $saveWeather = $pdo->prepare(
+            'INSERT INTO weather_forecast_cache (id, fetched_at, payload)
+             VALUES (1, ?, ?)
+             ON DUPLICATE KEY UPDATE fetched_at = VALUES(fetched_at), payload = VALUES(payload)'
+        );
+        $saveWeather->execute([$fetchedAt, $forecastJson]);
+        respond(200, [
+            'forecast' => $forecast,
+            'fetchedAt' => $fetchedAt,
+            'stale' => false,
+        ]);
+    }
+
     if ($action === 'session' && $method === 'GET') {
         $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
         $authenticated = isAuthenticatedSession($users);

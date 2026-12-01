@@ -476,6 +476,16 @@
       .timeline-public-highlight:hover { background: #e9eee2; border-color: #cbd6bd; }
       .timeline-public-highlight small { color: var(--muted); font-size: 10px; font-weight: 500; }
       .timeline-public-empty { margin: 0; color: var(--muted); font-size: 12px; }
+      .timeline-weather { display: grid; gap: 10px; padding: 12px; background: #edf2e8; border: 1px solid #d6dfcb; border-radius: 9px; }
+      .timeline-weather-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .timeline-weather-heading h4 { margin: 0; color: var(--forest-deep); font-size: 13px; font-weight: 700; }
+      .timeline-weather-location, .timeline-weather-note { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+      .timeline-weather-source { flex: 0 0 auto; color: var(--forest); font-size: 10px; text-underline-offset: 2px; }
+      .timeline-weather-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 7px; }
+      .timeline-weather-period { display: grid; gap: 4px; padding: 9px; background: rgba(255, 253, 248, .8); border: 1px solid rgba(203, 214, 189, .8); border-radius: 7px; }
+      .timeline-weather-period span { color: var(--muted); font-size: 10px; }
+      .timeline-weather-period strong { color: var(--forest-deep); font-size: 14px; font-weight: 700; }
+      .timeline-weather-message { margin: 0; color: #56594e; font-size: 11px; line-height: 1.5; }
       .timeline-status-toggle { padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-status-toggle:hover { background: #e9eee2; }
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
@@ -1093,6 +1103,11 @@
       let currentUser = "";
       let timelineDays = [];
       let activeTimelineDate = null;
+      let weatherForecast = null;
+      let weatherForecastError = "";
+      let weatherForecastStale = false;
+      let weatherFetchedAt = 0;
+      let weatherLoading = false;
       let csrfToken = "";
       const currentUrlParameters = new URLSearchParams(window.location.search);
       let resetToken = currentUrlParameters.get("reset") || "";
@@ -1454,6 +1469,9 @@
           if (!timelineContainer.contains(document.activeElement)) {
             await loadTimeline();
           }
+          if (timelineDays.some((day) => day.overnight_id)) {
+            await loadWeatherForecast();
+          }
           if (authenticated) await loadHelpfulLinks();
         } catch (error) {
           console.error("De gedeelde gegevens konden niet worden ververst.", error);
@@ -1754,9 +1772,189 @@
         timelineDays = result.days;
         render();
         renderTimeline();
+        if (timelineDays.some((day) => day.overnight_id)) {
+          void loadWeatherForecast();
+        }
         setTimelineStatus(authenticated
           ? "De planning wordt gedeeld tussen Joeri en Benoit."
           : "Openbare reisplanning met geplande en bezochte highlights.");
+      }
+
+      function distanceBetweenKilometers(firstLat, firstLng, secondLat, secondLng) {
+        const toRadians = (degrees) => degrees * Math.PI / 180;
+        const latitudeDifference = toRadians(secondLat - firstLat);
+        const longitudeDifference = toRadians(secondLng - firstLng);
+        const value = Math.sin(latitudeDifference / 2) ** 2
+          + Math.cos(toRadians(firstLat))
+          * Math.cos(toRadians(secondLat))
+          * Math.sin(longitudeDifference / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+      }
+
+      function timelineWeatherCard(day) {
+        if (!day.overnight_id) return null;
+        const card = document.createElement("section");
+        card.className = "timeline-weather";
+        const heading = document.createElement("div");
+        heading.className = "timeline-weather-heading";
+        const headingText = document.createElement("div");
+        const title = document.createElement("h4");
+        title.textContent = "Weer bij overnachtingsplek";
+        const location = document.createElement("p");
+        location.className = "timeline-weather-location";
+        const source = document.createElement("a");
+        source.className = "timeline-weather-source";
+        source.href = "https://new.meteomonitoring.am/en/web/meteorology/5";
+        source.target = "_blank";
+        source.rel = "noopener noreferrer";
+        source.textContent = "Bron ↗";
+        headingText.append(title, location);
+        heading.append(headingText, source);
+        card.append(heading);
+
+        const overnight = highlights.find((highlight) => highlight.id === day.overnight_id);
+        if (!overnight) {
+          location.textContent = "De opgeslagen overnachtingsplek is niet beschikbaar.";
+          return card;
+        }
+        title.textContent = `Weer in ${overnight.name}`;
+        const latitude = Number(overnight.lat);
+        const longitude = Number(overnight.lng);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          location.textContent = "Voor deze overnachtingsplek zijn geen kaartcoördinaten beschikbaar.";
+          return card;
+        }
+        if (!weatherForecast) {
+          location.textContent = "";
+          const message = document.createElement("p");
+          message.className = "timeline-weather-message";
+          message.textContent = weatherForecastError
+            ? `De weersverwachting is niet beschikbaar: ${weatherForecastError}`
+            : "Weersverwachting laden…";
+          card.append(message);
+          return card;
+        }
+
+        const observations = weatherForecast[day.day_date];
+        const nearest = Array.isArray(observations)
+          ? observations
+            .filter((observation) =>
+              observation?.latlngs?.lat !== null
+              && observation?.latlngs?.lat !== ""
+              && observation?.latlngs?.lng !== null
+              && observation?.latlngs?.lng !== ""
+              && Number.isFinite(Number(observation?.latlngs?.lat))
+              && Number.isFinite(Number(observation?.latlngs?.lng))
+            )
+            .map((observation) => ({
+              observation,
+              distance: distanceBetweenKilometers(
+                latitude,
+                longitude,
+                Number(observation.latlngs.lat),
+                Number(observation.latlngs.lng)
+              )
+            }))
+            .sort((first, second) => first.distance - second.distance)[0]
+          : null;
+        if (!nearest) {
+          location.textContent = "";
+          const message = document.createElement("p");
+          message.className = "timeline-weather-message";
+          message.textContent = weatherForecastError
+            ? `De weersverwachting is niet beschikbaar: ${weatherForecastError}`
+            : "De weerbron heeft voor deze datum nog geen verwachting beschikbaar.";
+          card.append(message);
+          return card;
+        }
+
+        const observation = nearest.observation;
+        source.href = `https://new.meteomonitoring.am/en/web/meteorology/${encodeURIComponent(observation.region_id)}`;
+        const distance = nearest.distance < 1
+          ? "minder dan 1 km"
+          : `${Math.round(nearest.distance)} km`;
+        location.textContent = `Dichtstbijzijnde punt: ${observation.region_name} · ${observation.type} (${distance})`;
+        const periods = document.createElement("div");
+        periods.className = "timeline-weather-periods";
+        [
+          { label: "Nacht", values: observation.temperature_night },
+          { label: "Overdag", values: observation.temperature_afternoon },
+          { label: "Avond", values: observation.temperature_evening }
+        ].forEach(({ label, values }) => {
+          if (!Array.isArray(values) || values.length === 0) return;
+          const temperatures = values
+            .map((value) => (
+              typeof value === "number"
+              || (typeof value === "string" && value.trim() !== "")
+            ) ? Number(value) : Number.NaN)
+            .filter(Number.isFinite)
+            .sort((first, second) => first - second);
+          if (temperatures.length === 0) return;
+          const period = document.createElement("div");
+          period.className = "timeline-weather-period";
+          const periodLabel = document.createElement("span");
+          periodLabel.textContent = label;
+          const range = document.createElement("strong");
+          range.textContent = temperatures.length > 1
+            ? `${temperatures[0]}° – ${temperatures[temperatures.length - 1]}°C`
+            : `${temperatures[0]}°C`;
+          period.append(periodLabel, range);
+          periods.append(period);
+        });
+        if (periods.childElementCount > 0) {
+          card.append(periods);
+        } else {
+          const message = document.createElement("p");
+          message.className = "timeline-weather-message";
+          message.textContent = "Voor deze dag zijn nog geen temperaturen gepubliceerd.";
+          card.append(message);
+        }
+        if (weatherForecastStale) {
+          const note = document.createElement("p");
+          note.className = "timeline-weather-note";
+          note.textContent = "De weerbron is tijdelijk niet bereikbaar; dit is de laatst opgehaalde verwachting.";
+          card.append(note);
+        }
+        return card;
+      }
+
+      function updateTimelineWeatherCard(container, day, before = null) {
+        const previous = container.querySelector(".timeline-weather");
+        const next = timelineWeatherCard(day);
+        if (previous && next) {
+          previous.replaceWith(next);
+        } else if (previous) {
+          previous.remove();
+        } else if (next) {
+          container.insertBefore(next, before);
+        }
+      }
+
+      async function loadWeatherForecast() {
+        if (weatherLoading || Date.now() - weatherFetchedAt < 900000) return;
+        weatherLoading = true;
+        try {
+          const result = await apiRequest("weather");
+          if (
+            !result.forecast
+            || typeof result.forecast !== "object"
+            || Array.isArray(result.forecast)
+            || typeof result.fetchedAt !== "number"
+          ) {
+            throw new Error("De weersverwachting heeft een ongeldig formaat.");
+          }
+          weatherForecast = result.forecast;
+          weatherForecastStale = result.stale === true;
+          weatherForecastError = "";
+        } catch (error) {
+          weatherForecastError = error.message;
+          weatherForecastStale = weatherForecast !== null;
+          console.error("De weersverwachting kon niet worden geladen.", error);
+        } finally {
+          weatherFetchedAt = Date.now();
+          weatherLoading = false;
+          if (timelineDays.length > 0) renderTimeline();
+        }
       }
 
       function renderTimeline() {
@@ -1858,6 +2056,8 @@
               publicHighlights.append(empty);
             }
             article.append(header, publicHighlights);
+            const weatherCard = timelineWeatherCard(day);
+            if (weatherCard) article.append(weatherCard);
             timelineContainer.append(article);
             return;
           }
@@ -1959,6 +2159,8 @@
               day.overnight_id = selectedId || null;
               overnightValue.value = selectedId;
               overnightEditing = !selectedId;
+              updateTimelineWeatherCard(form, day, activityLabel);
+              if (selectedId) void loadWeatherForecast();
               const highlight = highlights.find((item) => item.id === selectedId);
               overnightMapLink.hidden = !highlight;
               overnightMapLink.dataset.openOvernightHighlight = highlight?.id || "";
@@ -1975,6 +2177,8 @@
             }
           });
           form.append(overnightControls, overnightMapLink);
+          const weatherCard = timelineWeatherCard(day);
+          if (weatherCard) form.append(weatherCard);
 
           const activityLabel = document.createElement("div");
           activityLabel.className = "activity-field";
