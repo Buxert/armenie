@@ -113,6 +113,7 @@
       .post-author { margin: 5px 0 0; color: #737766; font-size: 11px; }
       .post h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; }
       .post-content { margin: 0; color: #4e5147; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .post-content a, .post h3 a { color: #496044; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
       .delete-button {
         flex: 0 0 auto;
         padding: 6px;
@@ -213,6 +214,36 @@
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       }
 
+      function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;"
+        })[character]);
+      }
+
+      function linkifyText(value) {
+        const pattern = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+        let output = "";
+        let lastIndex = 0;
+        for (const match of value.matchAll(pattern)) {
+          let url = match[0];
+          let trailing = "";
+          while (/[.,!?;:)]$/.test(url)) {
+            trailing = url.slice(-1) + trailing;
+            url = url.slice(0, -1);
+          }
+          if (!url) continue;
+          output += escapeHtml(value.slice(lastIndex, match.index));
+          const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+          output += `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>${escapeHtml(trailing)}`;
+          lastIndex = match.index + match[0].length;
+        }
+        return output + escapeHtml(value.slice(lastIndex));
+      }
+
       function setStatus(message, kind = "") {
         statusMessage.textContent = message;
         statusMessage.className = `status ${kind}`;
@@ -287,7 +318,7 @@
           date.className = "post-date";
           date.textContent = formatDate(post.post_date);
           const title = document.createElement("h3");
-          title.textContent = post.title;
+          title.innerHTML = linkifyText(post.title);
           const author = document.createElement("p");
           author.className = "post-author";
           author.textContent = post.author ? `Geschreven door ${post.author}` : "Oorspronkelijk gedeeld reisverslag";
@@ -304,7 +335,7 @@
           }
           const content = document.createElement("p");
           content.className = "post-content";
-          content.textContent = post.content;
+          content.innerHTML = linkifyText(post.content);
           article.append(head, content);
           if (post.photos.length) {
             const gallery = document.createElement("div");

@@ -199,6 +199,56 @@ try {
                 REFERENCES travel_days (day_date) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_day_overnights (
+            day_date DATE NOT NULL PRIMARY KEY,
+            highlight_id VARCHAR(80) NOT NULL,
+            INDEX travel_day_overnights_highlight (highlight_id),
+            CONSTRAINT travel_day_overnights_day_fk FOREIGN KEY (day_date)
+                REFERENCES travel_days (day_date) ON DELETE CASCADE,
+            CONSTRAINT travel_day_overnights_highlight_fk FOREIGN KEY (highlight_id)
+                REFERENCES highlights (id) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_day_activities (
+            day_date DATE NOT NULL,
+            highlight_id VARCHAR(80) NOT NULL,
+            PRIMARY KEY (day_date, highlight_id),
+            INDEX travel_day_activities_highlight (highlight_id),
+            CONSTRAINT travel_day_activities_day_fk FOREIGN KEY (day_date)
+                REFERENCES travel_days (day_date) ON DELETE CASCADE,
+            CONSTRAINT travel_day_activities_highlight_fk FOREIGN KEY (highlight_id)
+                REFERENCES highlights (id) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS helpful_links (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            title VARCHAR(120) NOT NULL,
+            url VARCHAR(2048) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $helpfulLinksSeeded = $pdo->query(
+        "SELECT setting_value FROM map_settings WHERE setting_key = 'helpful_links_seeded'"
+    )->fetchColumn();
+    if ($helpfulLinksSeeded === false) {
+        $seedHelpfulLink = $pdo->prepare(
+            'INSERT IGNORE INTO helpful_links (id, title, url) VALUES (?, ?, ?)'
+        );
+        foreach ([
+            ['e12f4152996e4a77b9312d97b9d18001', 'Weersverwachting Armenië', 'https://new.meteomonitoring.am/en/web/meteorology/weather-forecast-in-armenia'],
+            ['e12f4152996e4a77b9312d97b9d18002', 'Wild winter ice skating', 'https://aranortravel.com/en/wild-winter-ice-skating-armenia'],
+            ['e12f4152996e4a77b9312d97b9d18003', 'ArmCompass — skating tours', 'https://armcompass.am/en/skating-tours/'],
+            ['e12f4152996e4a77b9312d97b9d18004', 'Scream of Soul ice skating', 'https://armenia.travel/experiences/scream-of-soul-iceskating/'],
+        ] as [$id, $title, $url]) {
+            $seedHelpfulLink->execute([$id, $title, $url]);
+        }
+        $pdo->exec(
+            "INSERT IGNORE INTO map_settings (setting_key, setting_value) VALUES ('helpful_links_seeded', 'yes')"
+        );
+    }
 
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -256,6 +306,55 @@ try {
 
     if ($method === 'POST') {
         requireAuthentication();
+    }
+
+    if ($action === 'helpful-links' && $method === 'GET') {
+        $links = $pdo->query(
+            'SELECT id, title, url FROM helpful_links ORDER BY created_at, title'
+        )->fetchAll();
+        respond(200, ['links' => $links]);
+    }
+
+    if ($action === 'helpful-link-save' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $title = $input['title'] ?? null;
+        $url = $input['url'] ?? null;
+        if (!is_string($title) || !is_string($url)) {
+            respond(400, ['error' => 'Vul een titel en website in.']);
+        }
+        $title = trim($title);
+        $url = trim($url);
+        $parsedUrl = filter_var($url, FILTER_VALIDATE_URL) !== false ? parse_url($url) : false;
+        if (
+            $title === '' ||
+            mb_strlen($title) > 120 ||
+            strlen($url) > 2048 ||
+            !is_array($parsedUrl) ||
+            !in_array(strtolower($parsedUrl['scheme'] ?? ''), ['http', 'https'], true) ||
+            empty($parsedUrl['host'])
+        ) {
+            respond(400, ['error' => 'Vul een titel en een geldige http- of https-website in.']);
+        }
+        $id = bin2hex(random_bytes(16));
+        $statement = $pdo->prepare('INSERT INTO helpful_links (id, title, url) VALUES (?, ?, ?)');
+        $statement->execute([$id, $title, $url]);
+        respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'helpful-link-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
+            respond(400, ['error' => 'Ongeldige link-ID.']);
+        }
+        $statement = $pdo->prepare('DELETE FROM helpful_links WHERE id = ?');
+        $statement->execute([$id]);
+        if ($statement->rowCount() === 0) {
+            respond(404, ['error' => 'Deze handige link bestaat niet meer.']);
+        }
+        respond(200, ['deleted' => true]);
     }
 
     if ($action === 'roadtrip' && $method === 'GET') {
@@ -441,6 +540,31 @@ try {
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
         )->fetchAll();
+        $dayIndexes = [];
+        foreach ($days as $index => &$day) {
+            $day['overnight_id'] = null;
+            $day['activity_ids'] = [];
+            $dayIndexes[$day['day_date']] = $index;
+        }
+        unset($day);
+        $overnights = $pdo->query(
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, highlight_id
+             FROM travel_day_overnights"
+        )->fetchAll();
+        foreach ($overnights as $overnight) {
+            if (isset($dayIndexes[$overnight['day_date']])) {
+                $days[$dayIndexes[$overnight['day_date']]]['overnight_id'] = $overnight['highlight_id'];
+            }
+        }
+        $activities = $pdo->query(
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, highlight_id
+             FROM travel_day_activities ORDER BY day_date, highlight_id"
+        )->fetchAll();
+        foreach ($activities as $activity) {
+            if (isset($dayIndexes[$activity['day_date']])) {
+                $days[$dayIndexes[$activity['day_date']]]['activity_ids'][] = $activity['highlight_id'];
+            }
+        }
         $legacyPosts = $pdo->query(
             "SELECT post_date, title, content, author
              FROM travel_posts WHERE post_date BETWEEN '2026-12-04' AND '2026-12-14'
@@ -498,12 +622,16 @@ try {
         $plan = $input['plan'] ?? null;
         $report = $input['report'] ?? null;
         $dayStatus = $input['day_status'] ?? null;
+        $overnightId = $input['overnight_id'] ?? null;
+        $activityIds = $input['activity_ids'] ?? [];
         if (
             !is_string($date) ||
             !is_string($plan) ||
             !is_string($report) ||
             !is_string($dayStatus) ||
-            !in_array($dayStatus, ['planning', 'report'], true)
+            !in_array($dayStatus, ['planning', 'report'], true) ||
+            ($overnightId !== null && !is_string($overnightId)) ||
+            !is_array($activityIds)
         ) {
             respond(400, ['error' => 'Datum, planning, reisverslag of dagstatus is ongeldig.']);
         }
@@ -519,22 +647,83 @@ try {
         if (mb_strlen($plan) > 5000 || mb_strlen($report) > 10000) {
             respond(400, ['error' => 'Planning mag maximaal 5.000 tekens zijn en een reisverslag maximaal 10.000 tekens.']);
         }
-        $statement = $pdo->prepare(
-            'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                 plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
-                 report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
-                 plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status)'
-        );
-        $statement->execute([
-            $date,
-            $plan,
-            $report,
-            $dayStatus,
-            $plan === '' ? null : $_SESSION['user'],
-            $report === '' ? null : $_SESSION['user'],
-        ]);
+        if (
+            ($overnightId !== null && !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $overnightId)) ||
+            count($activityIds) > 100
+        ) {
+            respond(400, ['error' => 'Kies geldige overnachtingsplekken en activiteiten.']);
+        }
+        foreach ($activityIds as $activityId) {
+            if (!is_string($activityId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $activityId)) {
+                respond(400, ['error' => 'Kies geldige overnachtingsplekken en activiteiten.']);
+            }
+        }
+        $activityIds = array_values(array_unique($activityIds));
+        $selectedIds = array_values(array_unique(array_filter(
+            [$overnightId, ...$activityIds],
+            static fn ($id): bool => $id !== null
+        )));
+        $selectedHighlights = [];
+        if ($selectedIds) {
+            $placeholders = implode(',', array_fill(0, count($selectedIds), '?'));
+            $highlightQuery = $pdo->prepare("SELECT id, color FROM highlights WHERE id IN ($placeholders)");
+            $highlightQuery->execute($selectedIds);
+            foreach ($highlightQuery->fetchAll() as $highlight) {
+                $selectedHighlights[$highlight['id']] = strtolower($highlight['color']);
+            }
+        }
+        if ($overnightId !== null && ($selectedHighlights[$overnightId] ?? null) !== '#7256a5') {
+            respond(400, ['error' => 'Kies een bestaande highlight met de categorie Overnachting.']);
+        }
+        foreach ($activityIds as $activityId) {
+            if (!isset($selectedHighlights[$activityId]) || $selectedHighlights[$activityId] === '#7256a5') {
+                respond(400, ['error' => 'Kies bestaande activiteiten of bezienswaardigheden, geen overnachtingsplek.']);
+            }
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $statement = $pdo->prepare(
+                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author)
+                 VALUES (?, ?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                     plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
+                     report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
+                     plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status)'
+            );
+            $statement->execute([
+                $date,
+                $plan,
+                $report,
+                $dayStatus,
+                $plan === '' ? null : $_SESSION['user'],
+                $report === '' ? null : $_SESSION['user'],
+            ]);
+            $deleteOvernight = $pdo->prepare('DELETE FROM travel_day_overnights WHERE day_date = ?');
+            $deleteOvernight->execute([$date]);
+            if ($overnightId !== null) {
+                $saveOvernight = $pdo->prepare(
+                    'INSERT INTO travel_day_overnights (day_date, highlight_id) VALUES (?, ?)'
+                );
+                $saveOvernight->execute([$date, $overnightId]);
+            }
+            $deleteActivities = $pdo->prepare('DELETE FROM travel_day_activities WHERE day_date = ?');
+            $deleteActivities->execute([$date]);
+            if ($activityIds) {
+                $saveActivity = $pdo->prepare(
+                    'INSERT INTO travel_day_activities (day_date, highlight_id) VALUES (?, ?)'
+                );
+                foreach ($activityIds as $activityId) {
+                    $saveActivity->execute([$date, $activityId]);
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
+        }
         respond(200, ['saved' => true]);
     }
 
