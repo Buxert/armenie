@@ -29,12 +29,15 @@ function requestData(): array
     return $data;
 }
 
+function isAuthenticatedSession(): bool
+{
+    return !empty($_SESSION['authenticated'])
+        && in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true);
+}
+
 function requireAuthentication(): void
 {
-    if (
-        empty($_SESSION['authenticated']) ||
-        !in_array($_SESSION['user'] ?? null, ['Joeri', 'Benoit'], true)
-    ) {
+    if (!isAuthenticatedSession()) {
         respond(401, ['error' => 'Log eerst in om de gedeelde reis-app te gebruiken.']);
     }
 }
@@ -321,6 +324,7 @@ try {
     }
 
     if ($action === 'helpful-links' && $method === 'GET') {
+        requireAuthentication();
         $links = $pdo->query(
             'SELECT id, title, url FROM helpful_links ORDER BY created_at, title'
         )->fetchAll();
@@ -409,6 +413,7 @@ try {
     }
 
     if ($action === 'roadtrip' && $method === 'GET') {
+        requireAuthentication();
         $routeStops = [
             [
                 'id' => 'route-yerevan',
@@ -675,6 +680,17 @@ try {
                 'id' => $photo['id'],
                 'legacy' => true,
             ];
+        }
+        if (!isAuthenticatedSession()) {
+            foreach ($days as &$day) {
+                $day['plan'] = '';
+                $day['report'] = '';
+                $day['plan_author'] = null;
+                $day['report_author'] = null;
+                $day['comments'] = [];
+                $day['photos'] = [];
+            }
+            unset($day);
         }
         respond(200, ['days' => $days]);
     }
@@ -1185,12 +1201,28 @@ try {
             }
         }
 
-        $rows = $pdo->query(
-            "SELECT id, name, address, description, color, lat, lng
-             FROM highlights ORDER BY name"
-        )
-            ->fetchAll();
-        $rows = attachHighlightComments($pdo, $rows);
+        $highlightQuery = isAuthenticatedSession()
+            ? "SELECT id, name, address, description, color, lat, lng
+               FROM highlights ORDER BY name"
+            : "SELECT id, name, address, description, color, lat, lng
+               FROM highlights
+               WHERE id IN (
+                   SELECT highlight_id FROM travel_day_overnights
+                   WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
+                   UNION
+                   SELECT highlight_id FROM travel_day_activities
+                   WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
+               )
+               ORDER BY name";
+        $rows = $pdo->query($highlightQuery)->fetchAll();
+        if (isAuthenticatedSession()) {
+            $rows = attachHighlightComments($pdo, $rows);
+        } else {
+            foreach ($rows as &$row) {
+                $row['comments'] = [];
+            }
+            unset($row);
+        }
         foreach ($rows as &$row) {
             $row['lat'] = (float)$row['lat'];
             $row['lng'] = (float)$row['lng'];

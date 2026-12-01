@@ -94,6 +94,9 @@
         background: var(--paper);
       }
 
+      .app.guest-mode { grid-template-columns: minmax(0, 1fr); }
+      .app.guest-mode .main-content { grid-column: 1; }
+      .app.guest-mode .sidebar { display: none; }
       .main-content { grid-column: 2; min-width: 0; }
 
       .sidebar {
@@ -190,6 +193,18 @@
       .login-row button:hover, .logout-button:hover { background: var(--forest-deep); }
       .logout-button { min-height: 34px; }
       .login-error { margin: 0; color: #9c4e3b; font-size: 12px; }
+      .auth-controls { position: fixed; top: 14px; right: max(14px, env(safe-area-inset-right, 0px)); z-index: 2000; display: flex; align-items: center; gap: 8px; }
+      .auth-controls .current-user { margin: 0; padding: 8px 11px; color: #fff6ee; background: rgba(31, 39, 31, .76); border-radius: 999px; font-size: 12px; }
+      .auth-button { min-height: 38px; padding: 0 15px; color: #fff; background: var(--forest); border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; box-shadow: 0 2px 10px rgba(20, 28, 20, .2); cursor: pointer; font-size: 12px; font-weight: 700; }
+      .auth-button:hover { background: var(--forest-deep); }
+      .auth-button:disabled { cursor: not-allowed; opacity: .6; }
+      .login-dialog { width: min(390px, calc(100vw - 28px)); padding: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 60px rgba(20, 28, 20, .28); }
+      .login-dialog::backdrop { background: rgba(25, 32, 25, .48); }
+      .login-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+      .login-dialog-heading h2 { margin: 0; color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: 22px; }
+      .login-dialog-close { width: 32px; height: 32px; color: var(--muted); background: #f2efe7; border: 0; border-radius: 50%; cursor: pointer; font-size: 20px; }
+      .login-dialog .login-row button { min-height: 38px; }
+      .auth-button:focus-visible, .login-dialog button:focus-visible, .login-dialog input:focus-visible, .login-dialog select:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 3px; }
 
       .add-button {
         display: flex;
@@ -440,6 +455,11 @@
       .timeline-day-date { margin: 0 0 4px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
       .timeline-badge { flex: 0 0 auto; padding: 5px 8px; color: #526443; background: #e9eee2; border-radius: 20px; font-size: 10px; font-weight: 700; }
       .timeline-day.completed .timeline-badge { color: #fff; background: #526443; }
+      .timeline-public-highlights { display: grid; gap: 8px; }
+      .timeline-public-highlight { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; color: var(--forest-deep); text-align: left; background: #f7f5ef; border: 1px solid #e8e4da; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 650; }
+      .timeline-public-highlight:hover { background: #e9eee2; border-color: #cbd6bd; }
+      .timeline-public-highlight small { color: var(--muted); font-size: 10px; font-weight: 500; }
+      .timeline-public-empty { margin: 0; color: var(--muted); font-size: 12px; }
       .timeline-status-toggle { padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-status-toggle:hover { background: #e9eee2; }
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
@@ -583,6 +603,27 @@
       .map-label small { display: block; margin-top: 3px; color: rgba(255, 255, 255, .76); font-size: 10px; font-weight: 500; }
 
       .leaflet-popup-content-wrapper { border-radius: 9px; }
+      .leaflet-popup.highlight-detail-popup {
+        z-index: 1000 !important;
+        top: 28px !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: 28px !important;
+        max-width: none !important;
+        margin: 0 !important;
+        transform: none !important;
+      }
+      .highlight-detail-popup .leaflet-popup-content-wrapper { border: 1px solid #dcd8cd; border-radius: 12px; box-shadow: 0 12px 36px rgba(37, 41, 31, .22); }
+      .highlight-detail-popup .leaflet-popup-content { overflow-y: auto; overflow-wrap: anywhere; padding: 2px 6px 4px 2px; }
+      .highlight-detail-popup .leaflet-popup-tip-container { display: none; }
+      .highlight-detail-popup .leaflet-popup-close-button { z-index: 1; }
+      .highlight-detail-popup .popup-title { margin: 0 34px 12px 0; color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: 23px; line-height: 1.15; }
+      .highlight-detail-popup .popup-note { margin-top: 10px; font-size: 14px; line-height: 1.6; }
+      .highlight-detail-popup .popup-comments { gap: 12px; margin-top: 18px; padding-top: 14px; }
+      .highlight-detail-popup .popup-comments h3 { font-size: 15px; }
+      .highlight-detail-popup .highlight-comment, .highlight-detail-popup .comment-body { font-size: 14px; line-height: 1.55; }
+      .highlight-detail-popup .highlight-comment-form textarea { min-height: 76px; }
+      .highlight-detail-popup .popup-actions { margin-top: 14px; }
       .popup-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
       .popup-note { display: block; margin-top: 6px; color: #66695e; font-size: 12px; line-height: 1.45; white-space: pre-line; }
       .popup-actions { display: flex; gap: 12px; margin-top: 8px; }
@@ -630,6 +671,9 @@
         .timeline-day-link-marker { flex-basis: 26px; width: 26px; height: 26px; font-size: 11px; }
         .timeline-navigation::before { left: 17px; }
         .timeline-day-link-date { font-size: 10px; }
+        .leaflet-popup.highlight-detail-popup { top: 14px !important; left: 14px !important; }
+        .highlight-detail-popup .leaflet-popup-content { padding-right: 4px; }
+        .highlight-detail-popup .popup-title { font-size: 20px; }
       }
     </style>
   </head>
@@ -747,7 +791,31 @@
         </div>
       </div>
     </header>
-    <main class="app">
+    <div class="auth-controls" aria-label="Account">
+      <button class="auth-button" id="login-open-button" type="button" aria-haspopup="dialog">Inloggen</button>
+      <p class="current-user" id="current-user" hidden></p>
+      <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
+    </div>
+    <dialog class="login-dialog" id="login-dialog" aria-labelledby="login-heading">
+      <div class="login-dialog-heading">
+        <h2 id="login-heading">Inloggen</h2>
+        <button class="login-dialog-close" id="login-close-button" type="button" aria-label="Inlogvenster sluiten">×</button>
+      </div>
+      <form class="login-form" id="login-form" hidden>
+        <label class="login-label" for="login-username">Gebruiker</label>
+        <select id="login-username" name="username" autocomplete="username">
+          <option value="Joeri">Joeri</option>
+          <option value="Benoit">Benoit</option>
+        </select>
+        <label class="login-label" for="shared-password">Wachtwoord</label>
+        <div class="login-row">
+          <input id="shared-password" type="password" name="password" autocomplete="current-password" required>
+          <button type="submit">Inloggen</button>
+        </div>
+        <p class="login-error" id="login-error" hidden></p>
+      </form>
+    </dialog>
+    <main class="app guest-mode" id="app">
       <section class="main-content">
         <section class="map-wrap" aria-label="OpenStreetMap van Armenië">
           <div id="map"></div>
@@ -758,7 +826,7 @@
             <div class="timeline-heading">
               <h2 id="timeline-heading">Onze reis · 4–14 december 2026</h2>
             </div>
-            <p class="timeline-intro">Bekijk hier de planning, reisverslagen en foto’s. Log in om inhoud toe te voegen of aan te passen.</p>
+            <p class="timeline-intro">Bekijk de geplande en bezochte plekken per dag. Log in voor de volledige planning en bewerking.</p>
             <p class="timeline-status" id="timeline-status" role="status">Laad de reisplanning…</p>
             <div class="timeline-layout">
               <nav class="timeline-navigation" id="timeline-navigation" aria-label="Kies een reisdag"></nav>
@@ -775,22 +843,6 @@
           <p class="intro">Bewaar plekken die jullie onderweg willen ontdekken.</p>
         </header>
         <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
-        <form class="login-form" id="login-form" hidden>
-          <label class="login-label" for="login-username">Gebruiker</label>
-          <select id="login-username" name="username" autocomplete="username">
-            <option value="Joeri">Joeri</option>
-            <option value="Benoit">Benoit</option>
-          </select>
-          <label class="login-label" for="shared-password">Wachtwoord</label>
-          <div class="login-row">
-            <input id="shared-password" type="password" name="password" autocomplete="current-password" required>
-            <button type="submit">Inloggen</button>
-          </div>
-          <p class="login-error" id="login-error" hidden></p>
-        </form>
-        <p class="sync-status" id="current-user" hidden></p>
-        <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
-
         <button class="add-button" id="add-button" type="button">
           <span class="plus" aria-hidden="true">+</span>
           Highlight toevoegen
@@ -976,6 +1028,10 @@
       const timelineNavigation = document.getElementById("timeline-navigation");
       const timelineContainer = document.getElementById("timeline-days");
       const timelineStatus = document.getElementById("timeline-status");
+      const app = document.getElementById("app");
+      const loginDialog = document.getElementById("login-dialog");
+      const loginOpenButton = document.getElementById("login-open-button");
+      const loginCloseButton = document.getElementById("login-close-button");
       let placementMode = null;
       let editingId = null;
       let pendingLocation = null;
@@ -1148,19 +1204,37 @@
 
       function updateAuthenticationUI() {
         loginForm.hidden = !serverAvailable || authenticated;
+        loginOpenButton.hidden = authenticated;
+        loginOpenButton.disabled = !serverAvailable;
+        loginOpenButton.title = serverAvailable ? "" : "Inloggen is niet beschikbaar zolang de database niet bereikbaar is.";
         logoutButton.hidden = !authenticated;
         currentUserLabel.hidden = !authenticated;
         currentUserLabel.textContent = authenticated ? `Ingelogd als ${currentUser}.` : "";
+        const wasGuestMode = app.classList.contains("guest-mode");
+        app.classList.toggle("guest-mode", !authenticated);
+        if (wasGuestMode !== !authenticated) {
+          window.requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+        }
         addButton.disabled = !authenticated;
         if (!authenticated) {
-          roadtripStatus.textContent = "De gedeelde route en highlights zijn openbaar.";
-          setTimelineStatus("De planning, reisverslagen en foto’s zijn openbaar. Log in om wijzigingen aan te brengen.");
+          roadtripStatus.textContent = "Log in om de volledige kaart en route te beheren.";
+          setTimelineStatus("Openbare reisplanning met geplande en bezochte highlights.");
+          setRoadtripVisibility(false);
         }
         document.querySelectorAll(".highlight-actions, .popup-actions, .highlight-comment-form").forEach((actions) => {
           actions.hidden = !authenticated;
         });
+        if (authenticated && loginDialog.open) loginDialog.close();
         renderHelpfulLinks();
       }
+
+      loginOpenButton.addEventListener("click", () => {
+        if (!serverAvailable || authenticated) return;
+        loginDialog.showModal();
+        usernameInput.focus();
+      });
+
+      loginCloseButton.addEventListener("click", () => loginDialog.close());
 
       function renderHelpfulLinks() {
         helpfulLinksList.replaceChildren();
@@ -1241,7 +1315,7 @@
           if (!timelineContainer.contains(document.activeElement)) {
             await loadTimeline();
           }
-          await loadHelpfulLinks();
+          if (authenticated) await loadHelpfulLinks();
         } catch (error) {
           console.error("De gedeelde gegevens konden niet worden ververst.", error);
           if (error.status === 401) {
@@ -1321,13 +1395,13 @@
           if (authenticated) {
             await migrateLocalHighlightsIfNeeded(result);
           }
-          await loadRoadtripRoute();
+          if (authenticated) await loadRoadtripRoute();
           await loadTimeline();
-          await loadHelpfulLinks();
+          if (authenticated) await loadHelpfulLinks();
           setSyncStatus(
             authenticated
               ? "Verbonden met de gedeelde kaart."
-              : "Openbare kaart. Log in om wijzigingen aan te brengen.",
+              : "Openbare kaart: alleen highlights die aan reisdagen zijn gekoppeld.",
             "shared"
           );
         } catch (error) {
@@ -1379,7 +1453,14 @@
         updateAuthenticationUI();
         if (timelineDays.length > 0) renderTimeline();
         render();
-        setSyncStatus("Uitgelogd. De kaart is openbaar; log in om wijzigingen aan te brengen.");
+        helpfulLinks = [];
+        renderHelpfulLinks();
+        try {
+          await Promise.all([refreshSharedHighlights(), loadTimeline()]);
+          setSyncStatus("Uitgelogd. Je ziet alleen highlights die aan een reisdag zijn gekoppeld.", "shared");
+        } catch (error) {
+          setSyncStatus(`De openbare reisplanning kon niet worden ververst: ${error.message}`, "error");
+        }
       });
 
       function escapeHtml(value) {
@@ -1446,12 +1527,18 @@
         const description = highlight.description
           ? `<span class="popup-note">${linkifyText(highlight.description)}</span>`
           : "";
-        const comments = (highlight.comments || []).map((comment) => commentMarkup(comment, "highlight")).join("");
+        const comments = authenticated
+          ? (highlight.comments || []).map((comment) => commentMarkup(comment, "highlight")).join("")
+          : "";
         const commentForm = authenticated
           ? `<form class="highlight-comment-form" data-comment-form="${escapeHtml(highlight.id)}"><textarea name="content" maxlength="1000" aria-label="Opmerking over ${title}" placeholder="Voeg een opmerking toe…" required></textarea><button type="submit">Opmerking plaatsen</button></form>`
           : "";
-        const commentSection = `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`;
-        const actions = `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`;
+        const commentSection = authenticated
+          ? `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`
+          : "";
+        const actions = authenticated
+          ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`
+          : "";
         return `<p class="popup-title">${title}</p>${category}${address}${description}${commentSection}${actions}`;
       }
 
@@ -1492,16 +1579,28 @@
         marker.openPopup();
       }
 
+      function scheduledHighlightIds() {
+        const ids = new Set();
+        timelineDays.forEach((day) => {
+          if (typeof day.overnight_id === "string" && day.overnight_id) ids.add(day.overnight_id);
+          (day.activity_ids || []).forEach((id) => {
+            if (typeof id === "string" && id) ids.add(id);
+          });
+        });
+        return ids;
+      }
+
       async function loadTimeline() {
         const result = await apiRequest("timeline");
         if (!Array.isArray(result.days) || result.days.length !== 11) {
           throw new Error("De reisplanning heeft een ongeldig formaat.");
         }
         timelineDays = result.days;
+        render();
         renderTimeline();
         setTimelineStatus(authenticated
           ? "De planning wordt gedeeld tussen Joeri en Benoit."
-          : "De planning, reisverslagen en foto’s zijn openbaar. Log in om wijzigingen aan te brengen.");
+          : "Openbare reisplanning met geplande en bezochte highlights.");
       }
 
       function renderTimeline() {
@@ -1557,9 +1656,9 @@
             month: "long"
           }).format(date);
           const title = document.createElement("h3");
-          title.textContent = day.day_date === "2026-12-04"
+          title.textContent = authenticated && day.day_date === "2026-12-04"
             ? "Eindhoven → Yerevan"
-            : day.day_date === "2026-12-14"
+            : authenticated && day.day_date === "2026-12-14"
               ? "Yerevan → Eindhoven"
               : `Dag ${index + 1}`;
           titleGroup.append(dateLabel, title);
@@ -1576,6 +1675,36 @@
           badge.className = "timeline-badge";
           badge.textContent = completed ? "Dagverslag" : "Planning";
           header.append(heading, badge);
+
+          if (!authenticated) {
+            const publicHighlights = document.createElement("div");
+            publicHighlights.className = "timeline-public-highlights";
+            const dayHighlightIds = [...new Set([day.overnight_id, ...(day.activity_ids || [])].filter(Boolean))];
+            dayHighlightIds.forEach((highlightId) => {
+              const highlight = highlights.find((item) => item.id === highlightId);
+              if (!highlight) return;
+              const link = document.createElement("button");
+              link.className = "timeline-public-highlight";
+              link.type = "button";
+              link.setAttribute("aria-label", `Toon ${highlight.name} op de kaart`);
+              const name = document.createElement("span");
+              name.textContent = highlight.name;
+              const category = document.createElement("small");
+              category.textContent = categoryLabel(highlight.color);
+              link.append(name, category);
+              link.addEventListener("click", () => openHighlightOnMap(highlight.id));
+              publicHighlights.append(link);
+            });
+            if (!publicHighlights.childElementCount) {
+              const empty = document.createElement("p");
+              empty.className = "timeline-public-empty";
+              empty.textContent = "Voor deze dag zijn nog geen highlights gepland.";
+              publicHighlights.append(empty);
+            }
+            article.append(header, publicHighlights);
+            timelineContainer.append(article);
+            return;
+          }
 
           const form = document.createElement("form");
           form.className = "timeline-form";
@@ -1915,12 +2044,18 @@
       }
 
       function setRoadtripVisibility(visible) {
-        roadtripVisible = visible;
-        if (visible) roadtripLayer.addTo(map);
+        roadtripVisible = visible && authenticated;
+        if (roadtripVisible) roadtripLayer.addTo(map);
         else map.removeLayer(roadtripLayer);
       }
 
       async function loadRoadtripRoute() {
+        if (!authenticated) {
+          roadtripLayer.clearLayers();
+          roadtripStops.clear();
+          setRoadtripVisibility(false);
+          return;
+        }
         roadtripStatus.textContent = "Routepunten laden…";
         try {
           const result = await apiRequest("roadtrip");
@@ -1999,13 +2134,17 @@
         highlightMarkers.clear();
         list.replaceChildren();
         const searchTerm = highlightSearch.value.trim().toLocaleLowerCase("nl");
-        const filteredHighlights = highlights.filter((highlight) =>
-          visibleCategories.has(highlight.color) &&
+        const scheduledIds = authenticated ? null : scheduledHighlightIds();
+        const eligibleHighlights = highlights.filter((highlight) =>
+          (authenticated || scheduledIds.has(highlight.id)) &&
+          (!authenticated || visibleCategories.has(highlight.color))
+        );
+        const filteredHighlights = eligibleHighlights.filter((highlight) =>
           `${highlight.name} ${highlight.address} ${highlight.description} ${categoryLabel(highlight.color)}`
             .toLocaleLowerCase("nl")
             .includes(searchTerm)
         );
-        const visibleHighlights = highlights.filter((highlight) => visibleCategories.has(highlight.color));
+        const visibleHighlights = eligibleHighlights;
         const filteredIds = new Set(filteredHighlights.map((highlight) => highlight.id));
         count.textContent = `${filteredHighlights.length}/${visibleHighlights.length}`;
         emptyMessage.hidden = filteredHighlights.length > 0;
@@ -2013,7 +2152,9 @@
           ? "Geen highlights binnen deze filters."
           : searchTerm
             ? "Geen highlights gevonden voor deze zoekopdracht."
-            : "Er staan nog geen plekken op je lijst.";
+            : authenticated
+              ? "Er staan nog geen plekken op je lijst."
+              : "Er zijn nog geen highlights aan de dagen gekoppeld.";
 
         visibleHighlights.forEach((highlight) => {
           const icon = L.divIcon({
@@ -2025,7 +2166,13 @@
           });
           const marker = L.marker([highlight.lat, highlight.lng], { icon }).addTo(markerLayer);
           highlightMarkers.set(highlight.id, marker);
-          marker.bindPopup(popupContent(highlight));
+          const popupWidth = Math.max(180, map.getSize().x - 64);
+          marker.bindPopup(popupContent(highlight), {
+            autoPan: false,
+            minWidth: Math.min(300, popupWidth),
+            maxWidth: Math.min(520, popupWidth),
+            className: "highlight-detail-popup"
+          });
           if (!filteredIds.has(highlight.id)) return;
 
           const row = document.createElement("div");
@@ -2057,10 +2204,12 @@
             item.append(extra);
           }
           row.append(item);
-          const actions = document.createElement("div");
-          actions.className = "highlight-actions";
-          actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="Bewerk ${escapeHtml(highlight.name)}">Bewerk</button><button class="action-button delete" type="button" data-remove="${escapeHtml(highlight.id)}" aria-label="Verwijder ${escapeHtml(highlight.name)}">×</button>`;
-          row.append(actions);
+          if (authenticated) {
+            const actions = document.createElement("div");
+            actions.className = "highlight-actions";
+            actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="Bewerk ${escapeHtml(highlight.name)}">Bewerk</button><button class="action-button delete" type="button" data-remove="${escapeHtml(highlight.id)}" aria-label="Verwijder ${escapeHtml(highlight.name)}">×</button>`;
+            row.append(actions);
+          }
           list.append(row);
         });
         updateAuthenticationUI();
@@ -2523,6 +2672,11 @@
 
       map.on("popupopen", (event) => {
         const popup = event.popup.getElement();
+        if (popup.classList.contains("highlight-detail-popup")) {
+          const content = popup.querySelector(".leaflet-popup-content");
+          content.style.maxWidth = `${Math.max(180, map.getSize().x - 64)}px`;
+          content.style.maxHeight = `${Math.max(120, map.getSize().y - 80)}px`;
+        }
         const popupActions = popup.querySelector(".popup-actions");
         const editButton = popup.querySelector("[data-edit]");
         const removeButton = popup.querySelector("[data-remove]");
@@ -2564,6 +2718,12 @@
               submitButton.disabled = false;
             }
           });
+        });
+        map.on("resize", () => {
+          const content = map.getContainer().querySelector(".highlight-detail-popup .leaflet-popup-content");
+          if (!content) return;
+          content.style.maxWidth = `${Math.max(180, map.getSize().x - 64)}px`;
+          content.style.maxHeight = `${Math.max(120, map.getSize().y - 80)}px`;
         });
       });
 
