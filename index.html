@@ -477,6 +477,9 @@
       .timeline-public-highlight:hover { background: #e9eee2; border-color: #cbd6bd; }
       .timeline-public-highlight small { color: var(--muted); font-size: 10px; font-weight: 500; }
       .timeline-public-empty { margin: 0; color: var(--muted); font-size: 12px; }
+      .timeline-flight { display: grid; gap: 8px; }
+      .timeline-flight h4 { margin: 0; color: #45483d; font-size: 12px; }
+      .timeline-flight iframe { display: block; width: 100%; height: 410px; border: 0; border-radius: 8px; background: #f8f9fa; }
       .timeline-weather { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 10px; background: linear-gradient(145deg, #f1f5eb, #e5eddc); border: 1px solid #d6dfcb; border-radius: 10px; box-shadow: 0 3px 10px rgba(37, 41, 31, .06); }
       .timeline-weather-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
       .timeline-weather-heading h4 { margin: 0; color: var(--forest-deep); font-size: 13px; font-weight: 750; }
@@ -534,18 +537,18 @@
       .timeline-comment-form textarea { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
       .timeline-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
       .timeline-photo-button { display: flex; width: 100%; height: 180px; align-items: center; justify-content: center; overflow: hidden; padding: 5px; background: #efede5; border: 1px solid #e3dfd4; border-radius: 7px; cursor: zoom-in; }
-      .timeline-photo-button img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .timeline-photo-button img { display: block; width: auto; height: auto; max-width: 100%; max-height: 168px; object-fit: contain; }
       .timeline-photo-button:hover { border-color: #9baa8d; }
       .timeline-inline-photo { margin: 12px 0; }
       .timeline-inline-photo .timeline-photo-button { height: auto; max-height: 390px; padding: 4px; }
-      .timeline-inline-photo .timeline-photo-button img { max-height: 380px; }
+      .timeline-inline-photo .timeline-photo-button img { width: auto; height: auto; max-width: 100%; max-height: 380px; }
       .timeline-inline-controls { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
       .timeline-inline-photo-button { padding: 6px 9px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 6px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; }
       .timeline-inline-photo-button:hover { background: #e9eee2; }
       .timeline-inline-photo-input { display: none !important; }
       .timeline-photo-lightbox { width: min(96vw, 1200px); max-width: 96vw; max-height: 94vh; padding: 42px 12px 12px; color: #fff; background: #171914; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; }
       .timeline-photo-lightbox::backdrop { background: rgba(15, 17, 14, .88); }
-      .timeline-photo-lightbox img { display: block; width: 100%; max-height: calc(94vh - 60px); object-fit: contain; }
+      .timeline-photo-lightbox img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(94vh - 60px); object-fit: contain; }
       .timeline-photo-lightbox-close { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; color: #fff; background: transparent; border: 0; border-radius: 50%; cursor: pointer; font-size: 24px; line-height: 1; }
       .timeline-photo-lightbox-close:hover { background: rgba(255,255,255,.15); }
       .timeline-save { justify-self: start; min-height: 38px; padding: 0 13px; color: white; background: #526443; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
@@ -718,6 +721,7 @@
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
         .below-map { gap: 18px; padding: 24px 20px 32px; }
+        .timeline-flight iframe { height: 450px; }
         .timeline-layout { grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
         .timeline-day { padding: 14px; }
         .timeline-navigation { gap: 5px; }
@@ -1980,7 +1984,8 @@
           const normalized = part.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("nl");
           return /^(armenia|armenie|arménie|hayastan|republic of armenia|հայաստան)$/.test(normalized);
         });
-        const placeParts = countryIndex >= 0 ? addressParts.slice(0, countryIndex) : addressParts;
+        const placeParts = (countryIndex >= 0 ? addressParts.slice(0, countryIndex) : addressParts)
+          .filter((part) => !/^\d{4,6}$/.test(part));
         return placeParts.at(-1) || overnight.name;
       }
 
@@ -2274,6 +2279,18 @@
             appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
           }
           form.append(planLabel);
+          if (day.day_date === "2026-12-04") {
+            const flightSection = document.createElement("section");
+            flightSection.className = "timeline-flight";
+            const flightHeading = document.createElement("h4");
+            flightHeading.textContent = "Heenvlucht Eindhoven → Yerevan";
+            const flightFrame = document.createElement("iframe");
+            flightFrame.src = "vlucht.html";
+            flightFrame.title = "Vluchtinformatie Eindhoven naar Yerevan";
+            flightFrame.loading = "lazy";
+            flightSection.append(flightHeading, flightFrame);
+            form.append(flightSection);
+          }
           const overnightLabel = document.createElement("label");
           overnightLabel.textContent = "Overnachtingsplek";
           const overnightSelect = document.createElement("select");
