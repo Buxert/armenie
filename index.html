@@ -479,7 +479,7 @@
       .timeline-public-empty { margin: 0; color: var(--muted); font-size: 12px; }
       .timeline-flight { display: grid; gap: 8px; }
       .timeline-flight h4 { margin: 0; color: #45483d; font-size: 12px; }
-      .timeline-flight iframe { display: block; width: 100%; height: 410px; border: 0; border-radius: 8px; background: #f8f9fa; }
+      .timeline-flight iframe { display: block; width: 100%; max-width: 684px; height: 0; border: 0; background: transparent; }
       .timeline-weather { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 10px; background: linear-gradient(145deg, #f1f5eb, #e5eddc); border: 1px solid #d6dfcb; border-radius: 10px; box-shadow: 0 3px 10px rgba(37, 41, 31, .06); }
       .timeline-weather-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
       .timeline-weather-heading h4 { margin: 0; color: var(--forest-deep); font-size: 13px; font-weight: 750; }
@@ -721,7 +721,6 @@
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
         .below-map { gap: 18px; padding: 24px 20px 32px; }
-        .timeline-flight iframe { height: 450px; }
         .timeline-layout { grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
         .timeline-day { padding: 14px; }
         .timeline-navigation { gap: 5px; }
@@ -2288,6 +2287,15 @@
             flightFrame.src = "vlucht.html";
             flightFrame.title = "Vluchtinformatie Eindhoven naar Yerevan";
             flightFrame.loading = "lazy";
+            flightFrame.addEventListener("load", () => {
+              const flightCard = flightFrame.contentDocument?.querySelector(".flight-card");
+              if (!flightCard) return;
+              const syncHeight = () => {
+                flightFrame.style.height = `${Math.ceil(flightCard.getBoundingClientRect().height + 4)}px`;
+              };
+              syncHeight();
+              new ResizeObserver(syncHeight).observe(flightCard);
+            });
             flightSection.append(flightHeading, flightFrame);
             form.append(flightSection);
           }
