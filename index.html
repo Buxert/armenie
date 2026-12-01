@@ -599,6 +599,7 @@
         position: relative;
         min-height: max(75vh, 560px);
         margin: 18px 18px 0;
+        scroll-margin-top: 64px;
         overflow: hidden;
         background: #e8e7df;
         border: 1px solid var(--line);
@@ -1729,6 +1730,7 @@
           setTimelineStatus("De highlight kon niet op de kaart worden geopend.", true);
           return;
         }
+        map.getContainer().closest(".map-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
         map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
         marker.openPopup();
       }
