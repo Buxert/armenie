@@ -361,6 +361,7 @@
       .helpful-link-edit-form input, .comment-edit-form textarea { width: 100%; min-height: 34px; padding: 7px 8px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; }
       .helpful-link-edit-actions, .comment-edit-actions { display: flex; gap: 7px; }
       .helpful-link-edit-actions button, .comment-edit-actions button { padding: 5px 8px; color: #496044; background: #f2efe7; border: 0; border-radius: 5px; cursor: pointer; font: inherit; font-size: 11px; }
+      .helpful-link-edit-actions .helpful-link-delete-confirm { margin-left: auto; color: #9c4e3b; background: #f8ece8; }
       .helpful-link-form { display: grid; gap: 7px; }
       .helpful-link-form[hidden] { display: none; }
       .helpful-link-form input { width: 100%; min-height: 36px; padding: 7px 9px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 12px; }
@@ -1129,6 +1130,7 @@
           return;
         }
         if (!authenticated) return;
+        if (!window.confirm("Weet je zeker dat je deze handige link wilt verwijderen?")) return;
         button.disabled = true;
         helpfulLinksStatus.hidden = true;
         try {
@@ -1180,19 +1182,13 @@
             edit.dataset.editHelpfulLink = link.id;
             edit.setAttribute("aria-label", `Bewerk ${link.title}`);
             edit.textContent = "✎";
-            const remove = document.createElement("button");
-            remove.className = "helpful-link-remove";
-            remove.type = "button";
-            remove.dataset.removeHelpfulLink = link.id;
-            remove.setAttribute("aria-label", `Verwijder ${link.title}`);
-            remove.textContent = "×";
-            actions.append(edit, remove);
+            actions.append(edit);
             item.append(actions);
             const editForm = document.createElement("form");
             editForm.className = "helpful-link-edit-form";
             editForm.dataset.helpfulLinkId = link.id;
             editForm.hidden = true;
-            editForm.innerHTML = `<label>Titel<input name="title" type="text" maxlength="120" value="${escapeHtml(link.title)}" required></label><label>Website<input name="url" type="url" maxlength="2048" value="${escapeHtml(link.url)}" required></label><div class="helpful-link-edit-actions"><button type="submit">Opslaan</button><button type="button" data-cancel-helpful-link>Bewerken annuleren</button></div>`;
+            editForm.innerHTML = `<label>Titel<input name="title" type="text" maxlength="120" value="${escapeHtml(link.title)}" required></label><label>Website<input name="url" type="url" maxlength="2048" value="${escapeHtml(link.url)}" required></label><div class="helpful-link-edit-actions"><button type="submit">Opslaan</button><button type="button" data-cancel-helpful-link>Bewerken annuleren</button><button class="helpful-link-delete-confirm" type="button" data-remove-helpful-link="${escapeHtml(link.id)}">Verwijder link</button></div>`;
             item.append(editForm);
           }
           helpfulLinksList.append(item);
