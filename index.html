@@ -518,7 +518,7 @@
       .activity-picker-option input { margin: 0; }
       .timeline-form input[type="file"] { width: 100%; font: inherit; font-size: 12px; }
       .timeline-hint { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
-      .timeline-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+      .timeline-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
       .timeline-photos:empty { display: none; }
       .timeline-comments { display: grid; gap: 9px; padding-top: 12px; border-top: 1px solid #e6e2d7; }
       .timeline-comments h4 { margin: 0; color: #45483d; font-size: 12px; }
@@ -526,7 +526,21 @@
       .timeline-comment-form { display: grid; gap: 6px; }
       .timeline-comment-form textarea { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
       .timeline-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
-      .timeline-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #efede5; border-radius: 6px; }
+      .timeline-photo-button { display: flex; width: 100%; height: 180px; align-items: center; justify-content: center; overflow: hidden; padding: 5px; background: #efede5; border: 1px solid #e3dfd4; border-radius: 7px; cursor: zoom-in; }
+      .timeline-photo-button img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .timeline-photo-button:hover { border-color: #9baa8d; }
+      .timeline-inline-photo { margin: 12px 0; }
+      .timeline-inline-photo .timeline-photo-button { height: auto; max-height: 390px; padding: 4px; }
+      .timeline-inline-photo .timeline-photo-button img { max-height: 380px; }
+      .timeline-inline-controls { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+      .timeline-inline-photo-button { padding: 6px 9px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 6px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; }
+      .timeline-inline-photo-button:hover { background: #e9eee2; }
+      .timeline-inline-photo-input { display: none !important; }
+      .timeline-photo-lightbox { width: min(96vw, 1200px); max-width: 96vw; max-height: 94vh; padding: 42px 12px 12px; color: #fff; background: #171914; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; }
+      .timeline-photo-lightbox::backdrop { background: rgba(15, 17, 14, .88); }
+      .timeline-photo-lightbox img { display: block; width: 100%; max-height: calc(94vh - 60px); object-fit: contain; }
+      .timeline-photo-lightbox-close { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; color: #fff; background: transparent; border: 0; border-radius: 50%; cursor: pointer; font-size: 24px; line-height: 1; }
+      .timeline-photo-lightbox-close:hover { background: rgba(255,255,255,.15); }
       .timeline-save { justify-self: start; min-height: 38px; padding: 0 13px; color: white; background: #526443; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
       .timeline-save:hover { background: #405235; }
       .timeline-save:disabled { cursor: wait; opacity: .6; }
@@ -1088,6 +1102,22 @@
       const timelineNavigation = document.getElementById("timeline-navigation");
       const timelineContainer = document.getElementById("timeline-days");
       const timelineStatus = document.getElementById("timeline-status");
+      const photoLightbox = document.createElement("dialog");
+      photoLightbox.className = "timeline-photo-lightbox";
+      photoLightbox.innerHTML = '<button class="timeline-photo-lightbox-close" type="button" aria-label="Foto sluiten">×</button><img alt="">';
+      document.body.append(photoLightbox);
+      photoLightbox.querySelector(".timeline-photo-lightbox-close").addEventListener("click", () => photoLightbox.close());
+      photoLightbox.addEventListener("click", (event) => {
+        if (event.target === photoLightbox) photoLightbox.close();
+      });
+      timelineContainer.addEventListener("click", (event) => {
+        const photoButton = event.target.closest("[data-lightbox-src]");
+        if (!photoButton) return;
+        const image = photoLightbox.querySelector("img");
+        image.src = photoButton.dataset.lightboxSrc;
+        image.alt = photoButton.getAttribute("aria-label") || "Foto op volledig formaat";
+        photoLightbox.showModal();
+      });
       const app = document.getElementById("app");
       const loginDialog = document.getElementById("login-dialog");
       const loginOpenButton = document.getElementById("login-open-button");
@@ -1103,11 +1133,11 @@
       let currentUser = "";
       let timelineDays = [];
       let activeTimelineDate = null;
-      let weatherForecast = null;
-      let weatherForecastError = "";
-      let weatherForecastStale = false;
-      let weatherFetchedAt = 0;
-      let weatherLoading = false;
+      const weatherForecasts = new Map();
+      const weatherForecastErrors = new Map();
+      const weatherForecastStale = new Set();
+      const weatherFetchedAt = new Map();
+      const weatherLoading = new Set();
       let csrfToken = "";
       const currentUrlParameters = new URLSearchParams(window.location.search);
       let resetToken = currentUrlParameters.get("reset") || "";
@@ -1167,11 +1197,14 @@
         syncStatus.className = `sync-status ${state}`;
       }
 
-      async function apiRequest(action, options = {}) {
+      async function apiRequest(action, options = {}, query = {}) {
         const headers = { ...options.headers };
         if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
         if (options.body && csrfToken) headers["X-CSRF-Token"] = csrfToken;
-        const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+        const url = new URL("api.php", window.location.href);
+        url.searchParams.set("action", action);
+        Object.entries(query).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+        const response = await fetch(url.toString(), {
           credentials: "same-origin",
           ...options,
           headers
@@ -1666,12 +1699,102 @@
         return output + escapeHtml(value.slice(lastIndex));
       }
 
-      function appendLinkedText(parent, value, className = "timeline-linked-text") {
+      function appendLinkedText(parent, value, className = "timeline-linked-text", photos = []) {
         const content = document.createElement("div");
         content.className = className;
-        content.innerHTML = linkifyText(value);
+        content.innerHTML = renderTimelineText(value, photos);
         parent.append(content);
         return content;
+      }
+
+      function timelinePhotoUrl(photo, variant = "thumbnail") {
+        if (photo.localUrl) return photo.localUrl;
+        if (photo.legacy) {
+          return `api.php?action=journal-photo&id=${encodeURIComponent(photo.id)}`;
+        }
+        const variantParameter = variant === "thumbnail" ? "&variant=thumbnail" : "";
+        return `api.php?action=timeline-photo&id=${encodeURIComponent(photo.id)}${variantParameter}`;
+      }
+
+      function timelinePhotoMarkup(photo, altText, inline = false) {
+        const thumbnail = timelinePhotoUrl(photo, "thumbnail");
+        const fullImage = timelinePhotoUrl(photo, "full");
+        const button = `<button class="timeline-photo-button" type="button" data-lightbox-src="${escapeHtml(fullImage)}" aria-label="Bekijk foto op volledig formaat: ${escapeHtml(altText)}"><img src="${escapeHtml(thumbnail)}" alt="${escapeHtml(altText)}" loading="lazy"></button>`;
+        return inline
+          ? `<figure class="timeline-inline-photo">${button}</figure>`
+          : button;
+      }
+
+      function renderTimelineText(value, photos) {
+        const photoById = new Map(
+          photos.filter((photo) => typeof photo.id === "string").map((photo) => [photo.id, photo])
+        );
+        const markerPattern = /\[\[photo:([a-f0-9]{32})\]\]/gi;
+        let output = "";
+        let lastIndex = 0;
+        for (const match of value.matchAll(markerPattern)) {
+          const photo = photoById.get(match[1]);
+          if (!photo) continue;
+          output += linkifyText(value.slice(lastIndex, match.index));
+          output += timelinePhotoMarkup(photo, "Foto bij de daginformatie", true);
+          lastIndex = match.index + match[0].length;
+        }
+        return output + linkifyText(value.slice(lastIndex));
+      }
+
+      function addInlinePhotoControls(label, textarea, day, preview, form) {
+        const controls = document.createElement("div");
+        controls.className = "timeline-inline-controls";
+        const button = document.createElement("button");
+        button.className = "timeline-inline-photo-button";
+        button.type = "button";
+        button.textContent = "Foto invoegen";
+        const input = document.createElement("input");
+        input.className = "timeline-inline-photo-input";
+        input.type = "file";
+        input.accept = "image/jpeg,image/png,image/webp";
+        input.setAttribute("aria-label", "Kies een foto om in de tekst in te voegen");
+        button.addEventListener("click", () => input.click());
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          input.value = "";
+          if (!file) return;
+          const galleryInput = form.elements.namedItem("photos");
+          const galleryPhotoCount = galleryInput ? galleryInput.files.length : 0;
+          const pendingPhotos = form.pendingInlinePhotos || [];
+          if (day.photos.length + galleryPhotoCount >= 5) {
+            setTimelineStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
+            return;
+          }
+          form.pendingInlinePhotos = pendingPhotos;
+          form.querySelectorAll(".timeline-inline-photo-button").forEach((photoButton) => {
+            photoButton.disabled = true;
+          });
+          try {
+            const photoBlobs = await compressTimelinePhoto(file);
+            const id = newPhotoId();
+            const localUrl = URL.createObjectURL(photoBlobs.blob);
+            pendingPhotos.push({ id, ...photoBlobs, localUrl });
+            form.pendingInlinePhotos = pendingPhotos;
+            const marker = `[[photo:${id}]]`;
+            const cursorStart = textarea.selectionStart;
+            const cursorEnd = textarea.selectionEnd;
+            const prefix = cursorStart > 0 && !/\s$/.test(textarea.value.slice(0, cursorStart)) ? "\n" : "";
+            const suffix = cursorEnd < textarea.value.length && !/^\s/.test(textarea.value.slice(cursorEnd)) ? "\n" : "";
+            textarea.setRangeText(`${prefix}${marker}${suffix}`, cursorStart, cursorEnd, "end");
+            day.photos.push({ id, legacy: false, localUrl });
+            preview.innerHTML = renderTimelineText(textarea.value, day.photos);
+            setTimelineStatus("Foto ingevoegd. Bewaar de dag om de foto en tekst op te slaan.");
+          } catch (error) {
+            setTimelineStatus(error.message, true);
+          } finally {
+            form.querySelectorAll(".timeline-inline-photo-button").forEach((photoButton) => {
+              photoButton.disabled = false;
+            });
+          }
+        });
+        controls.append(button, input);
+        label.append(controls);
       }
 
       function hasWebLink(value) {
@@ -1780,15 +1903,42 @@
           : "Openbare reisplanning met geplande en bezochte highlights.");
       }
 
-      function distanceBetweenKilometers(firstLat, firstLng, secondLat, secondLng) {
-        const toRadians = (degrees) => degrees * Math.PI / 180;
-        const latitudeDifference = toRadians(secondLat - firstLat);
-        const longitudeDifference = toRadians(secondLng - firstLng);
-        const value = Math.sin(latitudeDifference / 2) ** 2
-          + Math.cos(toRadians(firstLat))
-          * Math.cos(toRadians(secondLat))
-          * Math.sin(longitudeDifference / 2) ** 2;
-        return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+      function weatherCoordinateKey(latitude, longitude) {
+        return `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+      }
+
+      function weatherDescription(code) {
+        const descriptions = {
+          0: "Onbewolkt",
+          1: "Overwegend zonnig",
+          2: "Half bewolkt",
+          3: "Bewolkt",
+          45: "Mist",
+          48: "Rijpende mist",
+          51: "Lichte motregen",
+          53: "Motregen",
+          55: "Dichte motregen",
+          56: "Lichte ijzelmotregen",
+          57: "Dichte ijzelmotregen",
+          61: "Lichte regen",
+          63: "Regen",
+          65: "Zware regen",
+          66: "Lichte ijzelregen",
+          67: "Zware ijzelregen",
+          71: "Lichte sneeuw",
+          73: "Sneeuw",
+          75: "Zware sneeuw",
+          77: "Sneeuwkorrels",
+          80: "Lichte regenbuien",
+          81: "Regenbuien",
+          82: "Zware regenbuien",
+          85: "Lichte sneeuwbuien",
+          86: "Zware sneeuwbuien",
+          95: "Onweer",
+          96: "Onweer met lichte hagel",
+          99: "Onweer met zware hagel"
+        };
+        return descriptions[code] || "Weersituatie onbekend";
       }
 
       function timelineWeatherCard(day) {
@@ -1804,10 +1954,10 @@
         location.className = "timeline-weather-location";
         const source = document.createElement("a");
         source.className = "timeline-weather-source";
-        source.href = "https://new.meteomonitoring.am/en/web/meteorology/5";
+        source.href = "https://open-meteo.com/";
         source.target = "_blank";
         source.rel = "noopener noreferrer";
-        source.textContent = "Bron ↗";
+        source.textContent = "Open-Meteo ↗";
         headingText.append(title, location);
         heading.append(headingText, source);
         card.append(heading);
@@ -1824,83 +1974,73 @@
           location.textContent = "Voor deze overnachtingsplek zijn geen kaartcoördinaten beschikbaar.";
           return card;
         }
-        if (!weatherForecast) {
-          location.textContent = "";
+        const coordinateKey = weatherCoordinateKey(latitude, longitude);
+        const forecast = weatherForecasts.get(coordinateKey);
+        if (!forecast) {
           const message = document.createElement("p");
           message.className = "timeline-weather-message";
-          message.textContent = weatherForecastError
-            ? `De weersverwachting is niet beschikbaar: ${weatherForecastError}`
+          const error = weatherForecastErrors.get(coordinateKey);
+          message.textContent = error
+            ? `De weersverwachting is niet beschikbaar: ${error}`
             : "Weersverwachting laden…";
           card.append(message);
           return card;
         }
 
-        const observations = weatherForecast[day.day_date];
-        const nearest = Array.isArray(observations)
-          ? observations
-            .filter((observation) =>
-              observation?.latlngs?.lat !== null
-              && observation?.latlngs?.lat !== ""
-              && observation?.latlngs?.lng !== null
-              && observation?.latlngs?.lng !== ""
-              && Number.isFinite(Number(observation?.latlngs?.lat))
-              && Number.isFinite(Number(observation?.latlngs?.lng))
-            )
-            .map((observation) => ({
-              observation,
-              distance: distanceBetweenKilometers(
-                latitude,
-                longitude,
-                Number(observation.latlngs.lat),
-                Number(observation.latlngs.lng)
-              )
-            }))
-            .sort((first, second) => first.distance - second.distance)[0]
-          : null;
-        if (!nearest) {
-          location.textContent = "";
+        const daily = forecast.daily;
+        const forecastIndex = Array.isArray(daily?.time) ? daily.time.indexOf(day.day_date) : -1;
+        if (forecastIndex < 0) {
           const message = document.createElement("p");
           message.className = "timeline-weather-message";
-          message.textContent = weatherForecastError
-            ? `De weersverwachting is niet beschikbaar: ${weatherForecastError}`
-            : "De weerbron heeft voor deze datum nog geen verwachting beschikbaar.";
+          const lastForecastDate = daily?.time?.[daily.time.length - 1];
+          message.textContent = lastForecastDate && day.day_date > lastForecastDate
+            ? "Voor deze datum is nog geen verwachting beschikbaar; Open-Meteo voorspelt maximaal 16 dagen vooruit."
+            : "Voor deze datum is geen weersverwachting beschikbaar.";
           card.append(message);
           return card;
         }
 
-        const observation = nearest.observation;
-        source.href = `https://new.meteomonitoring.am/en/web/meteorology/${encodeURIComponent(observation.region_id)}`;
-        const distance = nearest.distance < 1
-          ? "minder dan 1 km"
-          : `${Math.round(nearest.distance)} km`;
-        location.textContent = `Dichtstbijzijnde punt: ${observation.region_name} · ${observation.type} (${distance})`;
+        location.textContent = `Dagverwachting voor ${overnight.name}`;
         const periods = document.createElement("div");
         periods.className = "timeline-weather-periods";
         [
-          { label: "Nacht", values: observation.temperature_night },
-          { label: "Overdag", values: observation.temperature_afternoon },
-          { label: "Avond", values: observation.temperature_evening }
+          { label: "Minimum", values: daily.temperature_2m_min },
+          { label: "Maximum", values: daily.temperature_2m_max }
         ].forEach(({ label, values }) => {
-          if (!Array.isArray(values) || values.length === 0) return;
-          const temperatures = values
-            .map((value) => (
-              typeof value === "number"
-              || (typeof value === "string" && value.trim() !== "")
-            ) ? Number(value) : Number.NaN)
-            .filter(Number.isFinite)
-            .sort((first, second) => first - second);
-          if (temperatures.length === 0) return;
+          const rawTemperature = Array.isArray(values) ? values[forecastIndex] : null;
+          const temperature = typeof rawTemperature === "number"
+            ? rawTemperature
+            : typeof rawTemperature === "string" && rawTemperature.trim() !== ""
+              ? Number(rawTemperature)
+              : Number.NaN;
+          if (!Number.isFinite(temperature)) return;
           const period = document.createElement("div");
           period.className = "timeline-weather-period";
           const periodLabel = document.createElement("span");
           periodLabel.textContent = label;
-          const range = document.createElement("strong");
-          range.textContent = temperatures.length > 1
-            ? `${temperatures[0]}° – ${temperatures[temperatures.length - 1]}°C`
-            : `${temperatures[0]}°C`;
-          period.append(periodLabel, range);
+          const value = document.createElement("strong");
+          value.textContent = `${Math.round(temperature)}°C`;
+          period.append(periodLabel, value);
           periods.append(period);
         });
+        const rawWeatherCode = Array.isArray(daily.weather_code)
+          ? daily.weather_code[forecastIndex]
+          : null;
+        const weatherCode = typeof rawWeatherCode === "number"
+          ? rawWeatherCode
+          : typeof rawWeatherCode === "string" && rawWeatherCode.trim() !== ""
+            ? Number(rawWeatherCode)
+            : Number.NaN;
+        if (Number.isFinite(weatherCode)) {
+          const period = document.createElement("div");
+          period.className = "timeline-weather-period";
+          const periodLabel = document.createElement("span");
+          periodLabel.textContent = "Verwachting";
+          const description = document.createElement("strong");
+          description.textContent = weatherDescription(weatherCode);
+          period.append(periodLabel, description);
+          periods.append(period);
+        }
         if (periods.childElementCount > 0) {
           card.append(periods);
         } else {
@@ -1909,10 +2049,10 @@
           message.textContent = "Voor deze dag zijn nog geen temperaturen gepubliceerd.";
           card.append(message);
         }
-        if (weatherForecastStale) {
+        if (weatherForecastStale.has(coordinateKey)) {
           const note = document.createElement("p");
           note.className = "timeline-weather-note";
-          note.textContent = "De weerbron is tijdelijk niet bereikbaar; dit is de laatst opgehaalde verwachting.";
+          note.textContent = "Open-Meteo is tijdelijk niet bereikbaar; dit is de laatst opgehaalde verwachting.";
           card.append(note);
         }
         return card;
@@ -1931,30 +2071,52 @@
       }
 
       async function loadWeatherForecast() {
-        if (weatherLoading || Date.now() - weatherFetchedAt < 900000) return;
-        weatherLoading = true;
-        try {
-          const result = await apiRequest("weather");
+        const locations = new Map();
+        timelineDays.forEach((day) => {
+          const overnight = highlights.find((highlight) => highlight.id === day.overnight_id);
+          if (!overnight) return;
+          const latitude = Number(overnight.lat);
+          const longitude = Number(overnight.lng);
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+          locations.set(weatherCoordinateKey(latitude, longitude), { latitude, longitude });
+        });
+        const requests = [];
+        locations.forEach(({ latitude, longitude }, coordinateKey) => {
           if (
-            !result.forecast
-            || typeof result.forecast !== "object"
-            || Array.isArray(result.forecast)
-            || typeof result.fetchedAt !== "number"
+            weatherLoading.has(coordinateKey)
+            || Date.now() - (weatherFetchedAt.get(coordinateKey) || 0) < 900000
           ) {
-            throw new Error("De weersverwachting heeft een ongeldig formaat.");
+            return;
           }
-          weatherForecast = result.forecast;
-          weatherForecastStale = result.stale === true;
-          weatherForecastError = "";
-        } catch (error) {
-          weatherForecastError = error.message;
-          weatherForecastStale = weatherForecast !== null;
-          console.error("De weersverwachting kon niet worden geladen.", error);
-        } finally {
-          weatherFetchedAt = Date.now();
-          weatherLoading = false;
-          if (timelineDays.length > 0) renderTimeline();
-        }
+          weatherLoading.add(coordinateKey);
+          requests.push((async () => {
+            try {
+              const result = await apiRequest("weather", {}, { latitude, longitude });
+              if (
+                !result.forecast
+                || typeof result.forecast !== "object"
+                || Array.isArray(result.forecast)
+                || !Array.isArray(result.forecast.daily?.time)
+                || typeof result.fetchedAt !== "number"
+              ) {
+                throw new Error("De weersverwachting heeft een ongeldig formaat.");
+              }
+              weatherForecasts.set(coordinateKey, result.forecast);
+              weatherForecastStale.delete(coordinateKey);
+              if (result.stale === true) weatherForecastStale.add(coordinateKey);
+              weatherForecastErrors.delete(coordinateKey);
+            } catch (error) {
+              weatherForecastErrors.set(coordinateKey, error.message);
+              if (weatherForecasts.has(coordinateKey)) weatherForecastStale.add(coordinateKey);
+              console.error("De weersverwachting kon niet worden geladen.", error);
+            } finally {
+              weatherFetchedAt.set(coordinateKey, Date.now());
+              weatherLoading.delete(coordinateKey);
+            }
+          })());
+        });
+        await Promise.all(requests);
+        if (requests.length > 0 && timelineDays.length > 0) renderTimeline();
       }
 
       function renderTimeline() {
@@ -2075,12 +2237,20 @@
             planInput.value = day.plan || "";
             planInput.placeholder = "Wat willen we deze dag doen?";
             planLabel.append(planInput);
-            const preview = appendLinkedText(planLabel, planInput.value, "timeline-linked-text timeline-link-preview");
+            const preview = appendLinkedText(
+              planLabel,
+              planInput.value,
+              "timeline-linked-text timeline-link-preview",
+              day.photos || []
+            );
             planInput.addEventListener("input", () => {
-              preview.innerHTML = hasWebLink(planInput.value) ? linkifyText(planInput.value) : "";
+              preview.innerHTML = hasWebLink(planInput.value) || /\[\[photo:[a-f0-9]{32}\]\]/i.test(planInput.value)
+                ? renderTimelineText(planInput.value, day.photos || [])
+                : "";
             });
+            addInlinePhotoControls(planLabel, planInput, day, preview, form);
           } else {
-            appendLinkedText(planLabel, day.plan || "");
+            appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
           }
           form.append(planLabel);
           const overnightLabel = document.createElement("label");
@@ -2267,12 +2437,20 @@
               reportInput.value = day.report || "";
               reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
               reportLabel.append(reportInput);
-              const preview = appendLinkedText(reportLabel, reportInput.value, "timeline-linked-text timeline-link-preview");
+              const preview = appendLinkedText(
+                reportLabel,
+                reportInput.value,
+                "timeline-linked-text timeline-link-preview",
+                day.photos || []
+              );
               reportInput.addEventListener("input", () => {
-                preview.innerHTML = hasWebLink(reportInput.value) ? linkifyText(reportInput.value) : "";
+                preview.innerHTML = hasWebLink(reportInput.value) || /\[\[photo:[a-f0-9]{32}\]\]/i.test(reportInput.value)
+                  ? renderTimelineText(reportInput.value, day.photos || [])
+                  : "";
               });
+              addInlinePhotoControls(reportLabel, reportInput, day, preview, form);
             } else {
-              appendLinkedText(reportLabel, day.report || "");
+              appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
             }
             form.append(reportLabel);
             if (day.report_author) {
@@ -2286,13 +2464,10 @@
           const photos = document.createElement("div");
           photos.className = "timeline-photos";
           (day.photos || []).forEach((photo, photoIndex) => {
-            const image = document.createElement("img");
-            image.src = photo.legacy
-              ? `api.php?action=journal-photo&id=${encodeURIComponent(photo.id)}`
-              : `api.php?action=timeline-photo&id=${encodeURIComponent(photo.id)}`;
-            image.alt = `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`;
-            image.loading = "lazy";
-            photos.append(image);
+            photos.insertAdjacentHTML(
+              "beforeend",
+              timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`)
+            );
           });
           form.append(photos);
 
@@ -2304,6 +2479,11 @@
             photoInput.type = "file";
             photoInput.accept = "image/jpeg,image/png,image/webp";
             photoInput.multiple = true;
+            photoInput.addEventListener("change", () => {
+              if (day.photos.length + photoInput.files.length <= 5) return;
+              photoInput.value = "";
+              setTimelineStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
+            });
             photoLabel.append(photoInput);
             form.append(photoLabel);
             const photoHelp = document.createElement("p");
@@ -2364,9 +2544,26 @@
           context.fillStyle = "#fff";
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          const thumbnailScale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+          const thumbnailCanvas = document.createElement("canvas");
+          thumbnailCanvas.width = Math.max(1, Math.round(bitmap.width * thumbnailScale));
+          thumbnailCanvas.height = Math.max(1, Math.round(bitmap.height * thumbnailScale));
+          const thumbnailContext = thumbnailCanvas.getContext("2d");
+          if (!thumbnailContext) throw new Error("Foto’s verkleinen wordt niet ondersteund in deze browser.");
+          thumbnailContext.fillStyle = "#fff";
+          thumbnailContext.fillRect(0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
+          thumbnailContext.drawImage(bitmap, 0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
           for (const quality of [0.82, 0.7, 0.58, 0.46]) {
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-            if (blob && blob.size <= 1900000) return blob;
+            if (blob && blob.size <= 1900000) {
+              const thumbnail = await new Promise((resolve) =>
+                thumbnailCanvas.toBlob(resolve, "image/jpeg", 0.72)
+              );
+              if (!thumbnail || thumbnail.size > 524288) {
+                throw new Error(`${file.name}: de kleinere voorbeeldfoto kon niet worden gemaakt.`);
+              }
+              return { blob, thumbnail };
+            }
           }
           throw new Error(`${file.name}: kies een kleinere foto.`);
         } finally {
@@ -2379,6 +2576,7 @@
         body.append("date", date);
         body.append("photoId", photo.id);
         body.append("photo", photo.blob, "reisfoto.jpg");
+        if (photo.thumbnail) body.append("thumbnail", photo.thumbnail, "reisfoto-thumbnail.jpg");
         await apiRequest("timeline-photo-upload", { method: "POST", body });
       }
 
@@ -2404,6 +2602,7 @@
         ) {
           throw new Error("Vul geldige tekst in voor planning en reisverslag.");
         }
+        const pendingInlinePhotos = form.pendingInlinePhotos || [];
         if (files.length + (existingDay?.photos.length || 0) > 5) {
           throw new Error("Per dag kun je maximaal 5 foto’s toevoegen.");
         }
@@ -2424,10 +2623,14 @@
             })
           });
           for (const file of files) {
-            const blob = await compressTimelinePhoto(file);
-            await uploadTimelinePhoto(date, { id: newPhotoId(), blob });
+            const photoBlobs = await compressTimelinePhoto(file);
+            await uploadTimelinePhoto(date, { id: newPhotoId(), ...photoBlobs });
+          }
+          for (const photo of pendingInlinePhotos) {
+            await uploadTimelinePhoto(date, photo);
           }
           await loadTimeline();
+          pendingInlinePhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
           setTimelineStatus("Planning, dagverslag en foto’s zijn bewaard.");
         } finally {
           button.disabled = false;

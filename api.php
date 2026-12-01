@@ -240,12 +240,20 @@ try {
             day_date DATE NOT NULL,
             mime_type VARCHAR(30) NOT NULL,
             image_data MEDIUMBLOB NOT NULL,
+            thumbnail_data MEDIUMBLOB NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             INDEX travel_day_photos_date (day_date),
             CONSTRAINT travel_day_photos_day_fk FOREIGN KEY (day_date)
                 REFERENCES travel_days (day_date) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $dayPhotoThumbnailColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_day_photos' AND COLUMN_NAME = 'thumbnail_data'"
+    )->fetchColumn();
+    if ((int)$dayPhotoThumbnailColumn === 0) {
+        $pdo->exec('ALTER TABLE travel_day_photos ADD COLUMN thumbnail_data MEDIUMBLOB NULL AFTER image_data');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_overnights (
             day_date DATE NOT NULL PRIMARY KEY,
@@ -285,7 +293,7 @@ try {
             'INSERT IGNORE INTO helpful_links (id, title, url) VALUES (?, ?, ?)'
         );
         foreach ([
-            ['e12f4152996e4a77b9312d97b9d18001', 'Weersverwachting Armenië', 'https://new.meteomonitoring.am/en/web/meteorology/weather-forecast-in-armenia'],
+            ['e12f4152996e4a77b9312d97b9d18001', 'Weersverwachting Open-Meteo', 'https://open-meteo.com/'],
             ['e12f4152996e4a77b9312d97b9d18002', 'Wild winter ice skating', 'https://aranortravel.com/en/wild-winter-ice-skating-armenia'],
             ['e12f4152996e4a77b9312d97b9d18003', 'ArmCompass — skating tours', 'https://armcompass.am/en/skating-tours/'],
             ['e12f4152996e4a77b9312d97b9d18004', 'Scream of Soul ice skating', 'https://armenia.travel/experiences/scream-of-soul-iceskating/'],
@@ -296,6 +304,17 @@ try {
             "INSERT IGNORE INTO map_settings (setting_key, setting_value) VALUES ('helpful_links_seeded', 'yes')"
         );
     }
+    $updateWeatherLink = $pdo->prepare(
+        'UPDATE helpful_links SET title = ?, url = ?
+         WHERE id = ? AND title = ? AND url = ?'
+    );
+    $updateWeatherLink->execute([
+        'Weersverwachting Open-Meteo',
+        'https://open-meteo.com/',
+        'e12f4152996e4a77b9312d97b9d18001',
+        'Weersverwachting Armenië',
+        'https://new.meteomonitoring.am/en/web/meteorology/weather-forecast-in-armenia',
+    ]);
 
     $configuredEmails = $config['emails'] ?? [];
     if (is_array($configuredEmails)) {
@@ -317,21 +336,48 @@ try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($action === 'weather' && $method === 'GET') {
+        $latitudeInput = $_GET['latitude'] ?? null;
+        $longitudeInput = $_GET['longitude'] ?? null;
+        $latitude = is_string($latitudeInput)
+            ? filter_var($latitudeInput, FILTER_VALIDATE_FLOAT)
+            : false;
+        $longitude = is_string($longitudeInput)
+            ? filter_var($longitudeInput, FILTER_VALIDATE_FLOAT)
+            : false;
+        if (
+            $latitude === false
+            || $longitude === false
+            || $latitude < -90
+            || $latitude > 90
+            || $longitude < -180
+            || $longitude > 180
+        ) {
+            respond(400, ['error' => 'Ongeldige coördinaten voor de weersverwachting.']);
+        }
+
         $pdo->exec(
-            'CREATE TABLE IF NOT EXISTS weather_forecast_cache (
-                id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+            'CREATE TABLE IF NOT EXISTS open_meteo_forecast_cache (
+                coordinate_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
                 fetched_at INT UNSIGNED NOT NULL,
                 payload MEDIUMTEXT NOT NULL
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
         );
-        $cachedWeather = $pdo->query(
-            'SELECT fetched_at, payload FROM weather_forecast_cache WHERE id = 1'
-        )->fetch();
+        $coordinateKey = number_format((float)$latitude, 5, '.', '')
+            . ','
+            . number_format((float)$longitude, 5, '.', '');
+        $coordinateHash = hash('sha256', $coordinateKey);
+        $getCachedWeather = $pdo->prepare(
+            'SELECT fetched_at, payload FROM open_meteo_forecast_cache WHERE coordinate_hash = ?'
+        );
+        $getCachedWeather->execute([$coordinateHash]);
+        $cachedWeather = $getCachedWeather->fetch();
         $cachedForecast = is_array($cachedWeather)
             ? json_decode($cachedWeather['payload'], true)
             : null;
         if (
             is_array($cachedForecast)
+            && isset($cachedForecast['daily']['time'])
+            && is_array($cachedForecast['daily']['time'])
             && (int)$cachedWeather['fetched_at'] >= time() - 1800
         ) {
             respond(200, [
@@ -341,8 +387,12 @@ try {
             ]);
         }
 
-        if (!function_exists('curl_multi_init')) {
-            if (is_array($cachedForecast)) {
+        if (!function_exists('curl_init')) {
+            if (
+                is_array($cachedForecast)
+                && isset($cachedForecast['daily']['time'])
+                && is_array($cachedForecast['daily']['time'])
+            ) {
                 respond(200, [
                     'forecast' => $cachedForecast,
                     'fetchedAt' => (int)$cachedWeather['fetched_at'],
@@ -352,63 +402,45 @@ try {
             respond(503, ['error' => 'De weerdata kan niet worden opgehaald omdat cURL niet beschikbaar is op de server.']);
         }
 
-        $multiHandle = curl_multi_init();
-        $weatherHandles = [];
-        for ($regionId = 1; $regionId <= 11; $regionId++) {
-            $handle = curl_init("https://new.meteomonitoring.am/api/weather/en/{$regionId}");
-            curl_setopt_array($handle, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => 3,
-                CURLOPT_TIMEOUT => 8,
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_ENCODING => '',
-                CURLOPT_USERAGENT => 'Armenie-reiskaart/1.0',
-            ]);
-            curl_multi_add_handle($multiHandle, $handle);
-            $weatherHandles[] = $handle;
+        $query = http_build_query([
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'daily' => 'temperature_2m_max,temperature_2m_min,weather_code',
+            'forecast_days' => 16,
+            'timezone' => 'Asia/Yerevan',
+        ], '', '&', PHP_QUERY_RFC3986);
+        $handle = curl_init('https://api.open-meteo.com/v1/forecast?' . $query);
+        if ($handle === false) {
+            respond(502, ['error' => 'De weerbron is tijdelijk niet bereikbaar.']);
         }
-        do {
-            $multiStatus = curl_multi_exec($multiHandle, $running);
-            if ($running > 0) {
-                $selected = curl_multi_select($multiHandle, 1.0);
-                if ($selected === -1) {
-                    usleep(100000);
-                }
-            }
-        } while ($running > 0 && $multiStatus === CURLM_OK);
-
-        $forecast = [];
-        foreach ($weatherHandles as $handle) {
-            if (curl_getinfo($handle, CURLINFO_HTTP_CODE) === 200) {
-                $regionForecast = json_decode(curl_multi_getcontent($handle), true);
-                if (is_array($regionForecast)) {
-                    foreach ($regionForecast as $date => $observations) {
-                        if (
-                            preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$date)
-                            && is_array($observations)
-                        ) {
-                            if (isset($observations['latlngs'])) {
-                                $observations = [$observations];
-                            }
-                            foreach ($observations as $observation) {
-                                if (
-                                    is_array($observation)
-                                    && isset($observation['latlngs']['lat'], $observation['latlngs']['lng'])
-                                ) {
-                                    $forecast[$date][] = $observation;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            curl_multi_remove_handle($multiHandle, $handle);
-            curl_close($handle);
-        }
-        curl_multi_close($multiHandle);
-
-        if ($forecast === []) {
-            if (is_array($cachedForecast)) {
+        curl_setopt_array($handle, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_ENCODING => '',
+            CURLOPT_USERAGENT => 'Armenie-reiskaart/1.0',
+        ]);
+        $responseBody = curl_exec($handle);
+        $httpStatus = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        curl_close($handle);
+        $response = is_string($responseBody) && $httpStatus === 200
+            ? json_decode($responseBody, true)
+            : null;
+        $forecast = is_array($response) ? ($response['daily'] ?? null) : null;
+        if (
+            !is_array($forecast)
+            || !isset($forecast['time'], $forecast['temperature_2m_max'], $forecast['temperature_2m_min'], $forecast['weather_code'])
+            || !is_array($forecast['time'])
+            || !is_array($forecast['temperature_2m_max'])
+            || !is_array($forecast['temperature_2m_min'])
+            || !is_array($forecast['weather_code'])
+        ) {
+            if (
+                is_array($cachedForecast)
+                && isset($cachedForecast['daily']['time'])
+                && is_array($cachedForecast['daily']['time'])
+            ) {
                 respond(200, [
                     'forecast' => $cachedForecast,
                     'fetchedAt' => (int)$cachedWeather['fetched_at'],
@@ -418,18 +450,18 @@ try {
             respond(502, ['error' => 'De weerbron is tijdelijk niet bereikbaar.']);
         }
 
-        ksort($forecast);
+        $forecast = ['daily' => $forecast];
         $fetchedAt = time();
         $forecastJson = json_encode($forecast, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         if (!is_string($forecastJson)) {
             throw new RuntimeException('Weerdata kon niet worden gecodeerd.');
         }
         $saveWeather = $pdo->prepare(
-            'INSERT INTO weather_forecast_cache (id, fetched_at, payload)
-             VALUES (1, ?, ?)
+            'INSERT INTO open_meteo_forecast_cache (coordinate_hash, fetched_at, payload)
+             VALUES (?, ?, ?)
              ON DUPLICATE KEY UPDATE fetched_at = VALUES(fetched_at), payload = VALUES(payload)'
         );
-        $saveWeather->execute([$fetchedAt, $forecastJson]);
+        $saveWeather->execute([$coordinateHash, $fetchedAt, $forecastJson]);
         respond(200, [
             'forecast' => $forecast,
             'fetchedAt' => $fetchedAt,
@@ -1306,13 +1338,40 @@ try {
         ) {
             respond(400, ['error' => 'Gebruik een geldige JPG-, PNG- of WebP-foto.']);
         }
+        $thumbnailData = null;
+        $thumbnailUpload = $_FILES['thumbnail'] ?? null;
+        if (is_array($thumbnailUpload) && ($thumbnailUpload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if (
+                ($thumbnailUpload['error'] ?? null) !== UPLOAD_ERR_OK ||
+                !isset($thumbnailUpload['tmp_name']) ||
+                !is_string($thumbnailUpload['tmp_name']) ||
+                !is_uploaded_file($thumbnailUpload['tmp_name'])
+            ) {
+                respond(400, ['error' => 'De kleinere voorbeeldfoto kon niet worden verwerkt.']);
+            }
+            $thumbnailData = file_get_contents($thumbnailUpload['tmp_name']);
+            $thumbnailInfo = is_string($thumbnailData) ? getimagesizefromstring($thumbnailData) : false;
+            if (
+                !is_string($thumbnailData) ||
+                strlen($thumbnailData) === 0 ||
+                strlen($thumbnailData) > 524288 ||
+                $thumbnailInfo === false ||
+                $thumbnailInfo['mime'] !== 'image/jpeg' ||
+                $thumbnailInfo[0] > 640 ||
+                $thumbnailInfo[1] > 640
+            ) {
+                respond(400, ['error' => 'De kleinere voorbeeldfoto heeft een ongeldig formaat.']);
+            }
+        }
         $statement = $pdo->prepare(
-            'INSERT INTO travel_day_photos (id, day_date, mime_type, image_data) VALUES (?, ?, ?, ?)'
+            'INSERT INTO travel_day_photos (id, day_date, mime_type, image_data, thumbnail_data)
+             VALUES (?, ?, ?, ?, ?)'
         );
         $statement->bindValue(1, $photoId);
         $statement->bindValue(2, $date);
         $statement->bindValue(3, $imageInfo['mime']);
         $statement->bindValue(4, $imageData, PDO::PARAM_LOB);
+        $statement->bindValue(5, $thumbnailData, $thumbnailData === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
         $statement->execute();
         respond(201, ['id' => $photoId]);
     }
@@ -1322,18 +1381,24 @@ try {
         if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
             respond(400, ['error' => 'Ongeldige foto-ID.']);
         }
-        $statement = $pdo->prepare('SELECT mime_type, image_data FROM travel_day_photos WHERE id = ?');
+        $thumbnailRequested = ($_GET['variant'] ?? '') === 'thumbnail';
+        $statement = $pdo->prepare(
+            'SELECT mime_type, image_data, thumbnail_data FROM travel_day_photos WHERE id = ?'
+        );
         $statement->execute([$id]);
         $photo = $statement->fetch();
         if (!$photo) {
             respond(404, ['error' => 'Foto niet gevonden.']);
         }
+        $imageData = $thumbnailRequested && is_string($photo['thumbnail_data']) && $photo['thumbnail_data'] !== ''
+            ? $photo['thumbnail_data']
+            : $photo['image_data'];
         header_remove('Content-Type');
-        header('Content-Type: ' . $photo['mime_type']);
-        header('Content-Length: ' . strlen($photo['image_data']));
+        header('Content-Type: ' . ($thumbnailRequested && $imageData !== $photo['image_data'] ? 'image/jpeg' : $photo['mime_type']));
+        header('Content-Length: ' . strlen($imageData));
         header('Content-Disposition: inline; filename="reisfoto-' . $id . '"');
-        header('Cache-Control: private, no-store');
-        echo $photo['image_data'];
+        header('Cache-Control: private, max-age=3600');
+        echo $imageData;
         exit;
     }
 

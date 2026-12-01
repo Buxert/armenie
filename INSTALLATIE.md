@@ -17,7 +17,9 @@ Wachtwoordherstel stuurt een eenmalige link per e-mail. De link verloopt na éé
 
 Elke reisdag begint met de status **Planning**. Ingelogde gebruikers kunnen een dag handmatig omzetten naar **Dagverslag** of terugzetten naar planning. De status verandert niet automatisch op basis van de datum.
 
-Bij een gekozen overnachtingsplek toont de planning de weersverwachting van het dichtstbijzijnde beschikbare meetpunt van [Meteomonitoring Armenia](https://new.meteomonitoring.am/en/web/meteorology/5). De weerdata wordt via de server opgehaald en 30 minuten in de database gecachet. De bron publiceert maar een beperkt aantal dagen vooruit; voor latere dagen blijft de temperatuur leeg en wordt gemeld dat er nog geen verwachting is.
+Bij een gekozen overnachtingsplek toont de planning de Open-Meteo-dagverwachting voor de coördinaten van die plek, met minimum- en maximumtemperatuur en een weersituatie. De gegevens worden via de server opgehaald en 30 minuten per locatie gecachet. De verwachting gaat maximaal 16 dagen vooruit; voor latere datums meldt de planning dat er nog geen verwachting beschikbaar is. Voor dit persoonlijke, niet-commerciële gebruik is geen API-sleutel of extra serverinstelling nodig. De PHP-cURL-extensie moet wel beschikbaar zijn (die is al vereist voor de app). Open-Meteo vereist bronvermelding onder CC BY 4.0; de weerkaart linkt daarom naar Open-Meteo.
+
+Dagfoto’s worden als proportionele thumbnails getoond en openen op klik in groter formaat. Ingelogde gebruikers kunnen met **Foto invoegen** een foto bij de planning of het dagverslag plaatsen; de foto wordt samen met de dag opgeslagen. De database maakt de benodigde thumbnail-kolom automatisch aan.
 
 ## Automatisch deployen vanuit GitHub
 
