@@ -180,6 +180,18 @@ try {
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_day_comments (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            day_date DATE NOT NULL,
+            author VARCHAR(20) NOT NULL,
+            content VARCHAR(1000) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX travel_day_comments_date (day_date, created_at),
+            CONSTRAINT travel_day_comments_day_fk FOREIGN KEY (day_date)
+                REFERENCES travel_days (day_date) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
     $dayStatusColumn = $pdo->query(
         "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME = 'day_status'"
@@ -340,6 +352,45 @@ try {
         $statement = $pdo->prepare('INSERT INTO helpful_links (id, title, url) VALUES (?, ?, ?)');
         $statement->execute([$id, $title, $url]);
         respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'helpful-link-update' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        $title = $input['title'] ?? null;
+        $url = $input['url'] ?? null;
+        if (
+            !is_string($id) ||
+            !preg_match('/^[a-f0-9]{32}$/', $id) ||
+            !is_string($title) ||
+            !is_string($url)
+        ) {
+            respond(400, ['error' => 'Vul een geldige link, titel en website in.']);
+        }
+        $title = trim($title);
+        $url = trim($url);
+        $parsedUrl = filter_var($url, FILTER_VALIDATE_URL) !== false ? parse_url($url) : false;
+        if (
+            $title === '' ||
+            mb_strlen($title) > 120 ||
+            strlen($url) > 2048 ||
+            !is_array($parsedUrl) ||
+            !in_array(strtolower($parsedUrl['scheme'] ?? ''), ['http', 'https'], true) ||
+            empty($parsedUrl['host'])
+        ) {
+            respond(400, ['error' => 'Vul een titel en een geldige http- of https-website in.']);
+        }
+        $statement = $pdo->prepare('UPDATE helpful_links SET title = ?, url = ? WHERE id = ?');
+        $statement->execute([$title, $url, $id]);
+        if ($statement->rowCount() === 0) {
+            $exists = $pdo->prepare('SELECT 1 FROM helpful_links WHERE id = ?');
+            $exists->execute([$id]);
+            if (!$exists->fetchColumn()) {
+                respond(404, ['error' => 'Deze handige link bestaat niet meer.']);
+            }
+        }
+        respond(200, ['updated' => true]);
     }
 
     if ($action === 'helpful-link-delete' && $method === 'POST') {
@@ -565,6 +616,19 @@ try {
                 $days[$dayIndexes[$activity['day_date']]]['activity_ids'][] = $activity['highlight_id'];
             }
         }
+        foreach ($days as &$day) {
+            $day['comments'] = [];
+        }
+        unset($day);
+        $dayComments = $pdo->query(
+            "SELECT id, DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, author, content
+             FROM travel_day_comments ORDER BY day_date, created_at"
+        )->fetchAll();
+        foreach ($dayComments as $comment) {
+            if (isset($dayIndexes[$comment['day_date']])) {
+                $days[$dayIndexes[$comment['day_date']]]['comments'][] = $comment;
+            }
+        }
         $legacyPosts = $pdo->query(
             "SELECT post_date, title, content, author
              FROM travel_posts WHERE post_date BETWEEN '2026-12-04' AND '2026-12-14'
@@ -613,6 +677,124 @@ try {
             ];
         }
         respond(200, ['days' => $days]);
+    }
+
+    if ($action === 'timeline-overnight-save' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $date = $input['date'] ?? null;
+        $highlightId = $input['highlight_id'] ?? null;
+        if (!is_string($date) || ($highlightId !== null && !is_string($highlightId))) {
+            respond(400, ['error' => 'Kies een geldige reisdag en overnachtingsplek.']);
+        }
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (
+            $parsedDate === false ||
+            $parsedDate->format('Y-m-d') !== $date ||
+            $date < '2026-12-04' ||
+            $date > '2026-12-14'
+        ) {
+            respond(400, ['error' => 'Kies een dag tussen 4 en 14 december 2026.']);
+        }
+        if ($highlightId !== null && !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId)) {
+            respond(400, ['error' => 'Ongeldige overnachtingsplek.']);
+        }
+        $dayExists = $pdo->prepare('SELECT 1 FROM travel_days WHERE day_date = ?');
+        $dayExists->execute([$date]);
+        if (!$dayExists->fetchColumn()) {
+            respond(404, ['error' => 'Deze reisdag bestaat niet meer.']);
+        }
+        if ($highlightId === null) {
+            $statement = $pdo->prepare('DELETE FROM travel_day_overnights WHERE day_date = ?');
+            $statement->execute([$date]);
+            respond(200, ['saved' => true]);
+        }
+        $highlightQuery = $pdo->prepare('SELECT color FROM highlights WHERE id = ?');
+        $highlightQuery->execute([$highlightId]);
+        if (strtolower((string)$highlightQuery->fetchColumn()) !== '#7256a5') {
+            respond(400, ['error' => 'Kies een bestaande highlight met de categorie Overnachting.']);
+        }
+        $statement = $pdo->prepare(
+            'INSERT INTO travel_day_overnights (day_date, highlight_id) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE highlight_id = VALUES(highlight_id)'
+        );
+        $statement->execute([$date, $highlightId]);
+        respond(200, ['saved' => true]);
+    }
+
+    if ($action === 'timeline-comment-save' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $date = $input['date'] ?? null;
+        $contentValue = $input['content'] ?? null;
+        if (!is_string($date) || !is_string($contentValue)) {
+            respond(400, ['error' => 'Datum en opmerking moeten tekst zijn.']);
+        }
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (
+            $parsedDate === false ||
+            $parsedDate->format('Y-m-d') !== $date ||
+            $date < '2026-12-04' ||
+            $date > '2026-12-14'
+        ) {
+            respond(400, ['error' => 'Kies een geldige reisdag.']);
+        }
+        $content = trim($contentValue);
+        if ($content === '' || mb_strlen($content) > 1000) {
+            respond(400, ['error' => 'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.']);
+        }
+        $dayExists = $pdo->prepare('SELECT 1 FROM travel_days WHERE day_date = ?');
+        $dayExists->execute([$date]);
+        if (!$dayExists->fetchColumn()) {
+            respond(404, ['error' => 'Deze reisdag bestaat niet meer.']);
+        }
+        $id = bin2hex(random_bytes(16));
+        $statement = $pdo->prepare(
+            'INSERT INTO travel_day_comments (id, day_date, author, content) VALUES (?, ?, ?, ?)'
+        );
+        $statement->execute([$id, $date, $_SESSION['user'], $content]);
+        respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'timeline-comment-update' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        $contentValue = $input['content'] ?? null;
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id) || !is_string($contentValue)) {
+            respond(400, ['error' => 'Ongeldige dagopmerking.']);
+        }
+        $content = trim($contentValue);
+        if ($content === '' || mb_strlen($content) > 1000) {
+            respond(400, ['error' => 'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.']);
+        }
+        $owner = $pdo->prepare('SELECT author FROM travel_day_comments WHERE id = ?');
+        $owner->execute([$id]);
+        $author = $owner->fetchColumn();
+        if ($author === false) {
+            respond(404, ['error' => 'Deze dagopmerking bestaat niet meer.']);
+        }
+        if ($author !== $_SESSION['user']) {
+            respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen bewerken.']);
+        }
+        $statement = $pdo->prepare('UPDATE travel_day_comments SET content = ? WHERE id = ?');
+        $statement->execute([$content, $id]);
+        respond(200, ['updated' => true]);
+    }
+
+    if ($action === 'timeline-comment-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
+            respond(400, ['error' => 'Ongeldige dagopmerking-ID.']);
+        }
+        $statement = $pdo->prepare('DELETE FROM travel_day_comments WHERE id = ? AND author = ?');
+        $statement->execute([$id, $_SESSION['user']]);
+        if ($statement->rowCount() === 0) {
+            respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen verwijderen.']);
+        }
+        respond(200, ['deleted' => true]);
     }
 
     if ($action === 'timeline-save' && $method === 'POST') {
@@ -1044,6 +1226,32 @@ try {
         );
         $statement->execute([$id, $highlightId, $_SESSION['user'], $content]);
         respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'highlight-comment-update' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $id = $input['id'] ?? '';
+        $contentValue = $input['content'] ?? null;
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id) || !is_string($contentValue)) {
+            respond(400, ['error' => 'Ongeldige highlight-opmerking.']);
+        }
+        $content = trim($contentValue);
+        if ($content === '' || mb_strlen($content) > 1000) {
+            respond(400, ['error' => 'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.']);
+        }
+        $owner = $pdo->prepare('SELECT author FROM highlight_comments WHERE id = ?');
+        $owner->execute([$id]);
+        $author = $owner->fetchColumn();
+        if ($author === false) {
+            respond(404, ['error' => 'Deze highlight-opmerking bestaat niet meer.']);
+        }
+        if ($author !== $_SESSION['user']) {
+            respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen bewerken.']);
+        }
+        $statement = $pdo->prepare('UPDATE highlight_comments SET content = ? WHERE id = ?');
+        $statement->execute([$content, $id]);
+        respond(200, ['updated' => true]);
     }
 
     if ($action === 'highlight-comment-delete' && $method === 'POST') {

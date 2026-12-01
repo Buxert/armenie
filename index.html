@@ -340,6 +340,7 @@
       .highlight-select { display: flex; width: 100%; align-items: flex-start; gap: 11px; min-width: 0; padding: 0; color: inherit; text-align: left; background: transparent; border: 0; cursor: pointer; }
       .highlight-copy { min-width: 0; }
       .highlight a, .popup-note a, .highlight-comment a, .timeline-linked-text a { color: #496044; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+      .comment-text a { color: #496044; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
       .timeline-linked-text { margin: 0; color: #25291f; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
       .timeline-link-preview { margin-top: 5px; padding: 8px 10px; background: #f7f5ef; border-radius: 6px; }
       .timeline-link-preview:empty { display: none; }
@@ -349,9 +350,17 @@
       .highlights { max-height: 285px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
       .helpful-links-section { display: grid; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line); }
       .helpful-links-list { display: grid; gap: 8px; }
-      .helpful-link { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 10px; background: #fffefa; border: 1px solid #e8e4da; border-radius: 7px; }
+      .helpful-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 9px 10px; background: #fffefa; border: 1px solid #e8e4da; border-radius: 7px; }
       .helpful-link a { min-width: 0; color: #496044; font-size: 12px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 2px; }
-      .helpful-link-remove { flex: 0 0 auto; padding: 0 3px; color: #9c4e3b; background: transparent; border: 0; cursor: pointer; font-size: 16px; }
+      .helpful-link-actions, .comment-actions { display: flex; flex: 0 0 auto; gap: 5px; }
+      .helpful-link-edit, .helpful-link-remove, .comment-edit, .comment-delete { padding: 0 3px; background: transparent; border: 0; cursor: pointer; font-size: 16px; line-height: 1.2; }
+      .helpful-link-edit, .comment-edit { color: #526443; }
+      .helpful-link-remove, .comment-delete { color: #9c4e3b; }
+      .helpful-link-edit-form { grid-column: 1 / -1; display: grid; gap: 6px; }
+      .helpful-link-edit-form[hidden], .comment-edit-form[hidden] { display: none; }
+      .helpful-link-edit-form input, .comment-edit-form textarea { width: 100%; min-height: 34px; padding: 7px 8px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; }
+      .helpful-link-edit-actions, .comment-edit-actions { display: flex; gap: 7px; }
+      .helpful-link-edit-actions button, .comment-edit-actions button { padding: 5px 8px; color: #496044; background: #f2efe7; border: 0; border-radius: 5px; cursor: pointer; font: inherit; font-size: 11px; }
       .helpful-link-form { display: grid; gap: 7px; }
       .helpful-link-form[hidden] { display: none; }
       .helpful-link-form input { width: 100%; min-height: 36px; padding: 7px 9px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 12px; }
@@ -435,16 +444,35 @@
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
       .timeline-form { display: grid; gap: 11px; }
       .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .activity-field { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .activity-field-heading { display: block; }
       .timeline-form textarea { width: 100%; min-height: 74px; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
       .timeline-form textarea[readonly] { background: #f7f5ef; resize: none; }
       .timeline-form textarea[name="report"] { min-height: 115px; }
       .timeline-form select { width: 100%; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; }
       .timeline-form select:disabled { background: #f7f5ef; }
-      .timeline-form select[multiple] { min-height: 120px; }
+      .overnight-map-link { justify-self: start; padding: 0; color: #496044; background: transparent; border: 0; cursor: pointer; font: inherit; font-size: 12px; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+      .overnight-map-link[hidden] { display: none; }
+      .activity-picker { position: relative; }
+      .activity-picker-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 8px 10px; color: #25291f; text-align: left; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+      .activity-picker-toggle:disabled { color: #66695e; background: #f7f5ef; cursor: default; }
+      .activity-picker-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .activity-picker-arrow { flex: 0 0 auto; color: #77796e; font-size: 11px; }
+      .activity-picker-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; width: 100%; max-height: 210px; overflow-y: auto; padding: 5px; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 7px; box-shadow: 0 8px 20px rgba(37, 41, 31, .16); }
+      .activity-picker-options[hidden] { display: none; }
+      .activity-picker-option { display: flex !important; grid-template-columns: auto minmax(0, 1fr) !important; align-items: center; gap: 8px !important; padding: 7px 6px; color: #25291f !important; border-radius: 4px; cursor: pointer; font-size: 12px !important; font-weight: 500 !important; }
+      .activity-picker-option:hover { background: #f2efe7; }
+      .activity-picker-option input { margin: 0; }
       .timeline-form input[type="file"] { width: 100%; font: inherit; font-size: 12px; }
       .timeline-hint { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
       .timeline-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
       .timeline-photos:empty { display: none; }
+      .timeline-comments { display: grid; gap: 9px; padding-top: 12px; border-top: 1px solid #e6e2d7; }
+      .timeline-comments h4 { margin: 0; color: #45483d; font-size: 12px; }
+      .timeline-comment-list { display: grid; gap: 8px; }
+      .timeline-comment-form { display: grid; gap: 6px; }
+      .timeline-comment-form textarea { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
+      .timeline-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
       .timeline-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #efede5; border-radius: 6px; }
       .timeline-save { justify-self: start; min-height: 38px; padding: 0 13px; color: white; background: #526443; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
       .timeline-save:hover { background: #405235; }
@@ -561,7 +589,14 @@
       .popup-comments h3 { margin: 0; color: #45483d; font-size: 12px; }
       .highlight-comment { margin: 0; color: #4e5147; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
       .highlight-comment strong { color: #626657; }
-      .highlight-comment button { margin-left: 5px; padding: 0; color: #9c4e3b; background: none; border: 0; cursor: pointer; font-size: 10px; }
+      .comment-item { display: grid; gap: 5px; }
+      .comment-body { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0; color: #4e5147; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+      .comment-body[hidden] { display: none; }
+      .comment-text { min-width: 0; }
+      .comment-author { color: #626657; font-weight: 700; }
+      .comment-edit-form { display: grid; gap: 6px; }
+      .comment-edit-form textarea { min-height: 52px; resize: vertical; }
+      .comment-edit-form[hidden] { display: none; }
       .highlight-comment-form { display: grid; gap: 6px; }
       .highlight-comment-form[hidden] { display: none; }
       .highlight-comment-form textarea { width: 100%; min-height: 52px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
@@ -1051,9 +1086,49 @@
         }
       });
 
+      helpfulLinksList.addEventListener("submit", async (event) => {
+        const form = event.target.closest(".helpful-link-edit-form");
+        if (!form) return;
+        event.preventDefault();
+        const submitButton = form.querySelector("button[type=submit]");
+        const formData = new FormData(form);
+        submitButton.disabled = true;
+        helpfulLinksStatus.hidden = true;
+        try {
+          await apiRequest("helpful-link-update", {
+            method: "POST",
+            body: JSON.stringify({
+              id: form.dataset.helpfulLinkId,
+              title: formData.get("title"),
+              url: formData.get("url")
+            })
+          });
+          await loadHelpfulLinks();
+        } catch (error) {
+          helpfulLinksStatus.textContent = error.message;
+          helpfulLinksStatus.hidden = false;
+          submitButton.disabled = false;
+        }
+      });
+
       helpfulLinksList.addEventListener("click", async (event) => {
-        const button = event.target.closest("[data-remove-helpful-link]");
-        if (!button || !authenticated) return;
+        const button = event.target.closest("[data-edit-helpful-link], [data-cancel-helpful-link], [data-remove-helpful-link]");
+        if (!button) return;
+        if (button.hasAttribute("data-edit-helpful-link")) {
+          const item = button.closest(".helpful-link");
+          const editForm = item.querySelector(".helpful-link-edit-form");
+          item.querySelector("a").hidden = true;
+          editForm.hidden = false;
+          editForm.querySelector('input[name="title"]').focus();
+          return;
+        }
+        if (button.hasAttribute("data-cancel-helpful-link")) {
+          const item = button.closest(".helpful-link");
+          item.querySelector("a").hidden = false;
+          item.querySelector(".helpful-link-edit-form").hidden = true;
+          return;
+        }
+        if (!authenticated) return;
         button.disabled = true;
         helpfulLinksStatus.hidden = true;
         try {
@@ -1097,13 +1172,28 @@
           anchor.textContent = link.title;
           item.append(anchor);
           if (authenticated) {
+            const actions = document.createElement("div");
+            actions.className = "helpful-link-actions";
+            const edit = document.createElement("button");
+            edit.className = "helpful-link-edit";
+            edit.type = "button";
+            edit.dataset.editHelpfulLink = link.id;
+            edit.setAttribute("aria-label", `Bewerk ${link.title}`);
+            edit.textContent = "✎";
             const remove = document.createElement("button");
             remove.className = "helpful-link-remove";
             remove.type = "button";
             remove.dataset.removeHelpfulLink = link.id;
             remove.setAttribute("aria-label", `Verwijder ${link.title}`);
             remove.textContent = "×";
-            item.append(remove);
+            actions.append(edit, remove);
+            item.append(actions);
+            const editForm = document.createElement("form");
+            editForm.className = "helpful-link-edit-form";
+            editForm.dataset.helpfulLinkId = link.id;
+            editForm.hidden = true;
+            editForm.innerHTML = `<label>Titel<input name="title" type="text" maxlength="120" value="${escapeHtml(link.title)}" required></label><label>Website<input name="url" type="url" maxlength="2048" value="${escapeHtml(link.url)}" required></label><div class="helpful-link-edit-actions"><button type="submit">Opslaan</button><button type="button" data-cancel-helpful-link>Bewerken annuleren</button></div>`;
+            item.append(editForm);
           }
           helpfulLinksList.append(item);
         });
@@ -1342,6 +1432,15 @@
         return HIGHLIGHT_CATEGORIES.find((category) => category.color === color)?.label || "Bezienswaardigheid";
       }
 
+      function commentMarkup(comment, kind) {
+        const id = escapeHtml(comment.id);
+        const content = escapeHtml(comment.content);
+        const controls = comment.author === currentUser
+          ? `<span class="comment-actions"><button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button><button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button></span>`
+          : "";
+        return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}</span>${controls}</p><form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form></div>`;
+      }
+
       function popupContent(highlight) {
         const title = linkifyText(highlight.name);
         const category = `<span class="popup-note"><strong>Categorie:</strong> ${escapeHtml(categoryLabel(highlight.color))}</span>`;
@@ -1351,12 +1450,7 @@
         const description = highlight.description
           ? `<span class="popup-note">${linkifyText(highlight.description)}</span>`
           : "";
-        const comments = (highlight.comments || []).map((comment) => {
-          const remove = comment.author === currentUser
-            ? `<button type="button" data-comment-remove="${escapeHtml(comment.id)}">Verwijderen</button>`
-            : "";
-          return `<p class="highlight-comment"><strong>${escapeHtml(comment.author)}</strong>: ${linkifyText(comment.content)}${remove}</p>`;
-        }).join("");
+        const comments = (highlight.comments || []).map((comment) => commentMarkup(comment, "highlight")).join("");
         const commentForm = authenticated
           ? `<form class="highlight-comment-form" data-comment-form="${escapeHtml(highlight.id)}"><textarea name="content" maxlength="1000" aria-label="Opmerking over ${title}" placeholder="Voeg een opmerking toe…" required></textarea><button type="submit">Opmerking plaatsen</button></form>`
           : "";
@@ -1379,6 +1473,27 @@
       function setTimelineStatus(message, isError = false) {
         timelineStatus.textContent = message;
         timelineStatus.classList.toggle("error", isError);
+      }
+
+      function openHighlightOnMap(highlightId) {
+        const highlight = highlights.find((item) => item.id === highlightId);
+        if (!highlight) {
+          setTimelineStatus("Deze highlight bestaat niet meer.", true);
+          return;
+        }
+        if (!visibleCategories.has(highlight.color)) {
+          visibleCategories.add(highlight.color);
+          const categoryFilter = categoryFilters.find((input) => input.dataset.categoryFilter === highlight.color);
+          if (categoryFilter) categoryFilter.checked = true;
+          render();
+        }
+        const marker = highlightMarkers.get(highlightId);
+        if (!marker) {
+          setTimelineStatus("De highlight kon niet op de kaart worden geopend.", true);
+          return;
+        }
+        map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
+        marker.openPopup();
       }
 
       async function loadTimeline() {
@@ -1506,34 +1621,118 @@
               overnightSelect.append(option);
             });
           overnightSelect.value = day.overnight_id || "";
+          const overnightMapLink = document.createElement("button");
+          overnightMapLink.className = "overnight-map-link";
+          overnightMapLink.type = "button";
+          overnightMapLink.hidden = !day.overnight_id;
+          overnightMapLink.dataset.openOvernightHighlight = day.overnight_id || "";
+          const selectedOvernight = highlights.find((highlight) => highlight.id === day.overnight_id);
+          overnightMapLink.textContent = selectedOvernight
+            ? `Toon ${selectedOvernight.name} op de kaart`
+            : "";
+          overnightMapLink.addEventListener("click", () => {
+            if (overnightMapLink.dataset.openOvernightHighlight) {
+              openHighlightOnMap(overnightMapLink.dataset.openOvernightHighlight);
+            }
+          });
+          overnightSelect.addEventListener("change", async () => {
+            const previousId = day.overnight_id || "";
+            const selectedId = overnightSelect.value;
+            overnightSelect.disabled = true;
+            try {
+              await apiRequest("timeline-overnight-save", {
+                method: "POST",
+                body: JSON.stringify({
+                  date: day.day_date,
+                  highlight_id: selectedId || null
+                })
+              });
+              day.overnight_id = selectedId || null;
+              const highlight = highlights.find((item) => item.id === selectedId);
+              overnightMapLink.hidden = !highlight;
+              overnightMapLink.dataset.openOvernightHighlight = highlight?.id || "";
+              overnightMapLink.textContent = highlight ? `Toon ${highlight.name} op de kaart` : "";
+              setTimelineStatus(selectedId ? "Overnachtingsplek opgeslagen." : "Overnachtingsplek verwijderd.");
+            } catch (error) {
+              overnightSelect.value = previousId;
+              setTimelineStatus(error.message, true);
+            } finally {
+              overnightSelect.disabled = !authenticated;
+            }
+          });
           overnightLabel.append(overnightSelect);
-          form.append(overnightLabel);
+          form.append(overnightLabel, overnightMapLink);
 
-          const activityLabel = document.createElement("label");
-          activityLabel.textContent = "Activiteiten en bezienswaardigheden";
-          const activitySelect = document.createElement("select");
-          activitySelect.name = "activity_ids";
-          activitySelect.multiple = true;
-          activitySelect.size = 5;
-          activitySelect.disabled = !authenticated;
+          const activityLabel = document.createElement("div");
+          activityLabel.className = "activity-field";
+          const activityHeading = document.createElement("span");
+          activityHeading.className = "activity-field-heading";
+          activityHeading.textContent = "Activiteiten en bezienswaardigheden";
+          const activityPicker = document.createElement("div");
+          activityPicker.className = "activity-picker";
+          const activityToggle = document.createElement("button");
+          activityToggle.className = "activity-picker-toggle";
+          activityToggle.type = "button";
+          activityToggle.disabled = !authenticated;
+          activityToggle.setAttribute("aria-expanded", "false");
+          activityToggle.setAttribute("aria-label", "Selecteer activiteiten en bezienswaardigheden");
+          const activitySummary = document.createElement("span");
+          activitySummary.className = "activity-picker-summary";
+          const activityArrow = document.createElement("span");
+          activityArrow.className = "activity-picker-arrow";
+          activityArrow.setAttribute("aria-hidden", "true");
+          activityArrow.textContent = "▾";
+          activityToggle.append(activitySummary, activityArrow);
+          const activityOptions = document.createElement("div");
+          activityOptions.className = "activity-picker-options";
+          activityOptions.id = `activity-options-${day.day_date}`;
+          activityOptions.hidden = true;
+          activityToggle.setAttribute("aria-controls", activityOptions.id);
           const selectedActivityIds = new Set(day.activity_ids || []);
+          const selectedActivityNames = [];
           highlights
             .filter((highlight) => highlight.color !== "#7256a5")
             .sort((first, second) => first.name.localeCompare(second.name, "nl"))
             .forEach((highlight) => {
-              const option = document.createElement("option");
-              option.value = highlight.id;
-              option.textContent = highlight.name;
-              option.selected = selectedActivityIds.has(highlight.id);
-              activitySelect.append(option);
+              const optionLabel = document.createElement("label");
+              optionLabel.className = "activity-picker-option";
+              const checkbox = document.createElement("input");
+              checkbox.type = "checkbox";
+              checkbox.name = "activity_ids";
+              checkbox.value = highlight.id;
+              checkbox.checked = selectedActivityIds.has(highlight.id);
+              checkbox.disabled = !authenticated;
+              checkbox.addEventListener("change", () => {
+                const selectedNames = Array.from(activityOptions.querySelectorAll('input[name="activity_ids"]:checked'))
+                  .map((input) => input.dataset.name);
+                activitySummary.textContent = selectedNames.length
+                  ? `${selectedNames.length} geselecteerd: ${selectedNames.join(", ")}`
+                  : "Geen activiteiten geselecteerd";
+              });
+              checkbox.dataset.name = highlight.name;
+              if (checkbox.checked) selectedActivityNames.push(highlight.name);
+              const optionName = document.createElement("span");
+              optionName.textContent = highlight.name;
+              optionLabel.append(checkbox, optionName);
+              activityOptions.append(optionLabel);
             });
-          activityLabel.append(activitySelect);
-          const activityHint = document.createElement("p");
-          activityHint.className = "timeline-hint";
-          activityHint.textContent = highlights.some((highlight) => highlight.color !== "#7256a5")
-            ? "Houd Ctrl (Windows) of Command (Mac) ingedrukt om meerdere plekken te selecteren."
-            : "Voeg eerst highlights toe om activiteiten en bezienswaardigheden te kiezen.";
-          form.append(activityLabel, activityHint);
+          activitySummary.textContent = selectedActivityNames.length
+            ? `${selectedActivityNames.length} geselecteerd: ${selectedActivityNames.join(", ")}`
+            : highlights.some((highlight) => highlight.color !== "#7256a5")
+              ? "Geen activiteiten geselecteerd"
+              : "Voeg eerst highlights toe";
+          activityToggle.addEventListener("click", () => {
+            const isOpening = activityOptions.hidden;
+            timelineContainer.querySelectorAll(".activity-picker-options").forEach((options) => {
+              options.hidden = true;
+              options.previousElementSibling.setAttribute("aria-expanded", "false");
+            });
+            activityOptions.hidden = !isOpening;
+            activityToggle.setAttribute("aria-expanded", String(isOpening));
+          });
+          activityPicker.append(activityToggle, activityOptions);
+          activityLabel.append(activityHeading, activityPicker);
+          form.append(activityLabel);
           if (day.plan_author) {
             const planAuthor = document.createElement("p");
             planAuthor.className = "timeline-hint";
@@ -1601,7 +1800,30 @@
             saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
             form.append(saveButton);
           }
-          article.append(header, form);
+          const commentsSection = document.createElement("section");
+          commentsSection.className = "timeline-comments";
+          const commentsHeading = document.createElement("h4");
+          commentsHeading.textContent = "Opmerkingen over deze dag";
+          const commentsList = document.createElement("div");
+          commentsList.className = "timeline-comment-list";
+          const comments = Array.isArray(day.comments) ? day.comments : [];
+          if (comments.length > 0) {
+            commentsList.innerHTML = comments.map((comment) => commentMarkup(comment, "timeline")).join("");
+          } else {
+            const emptyComments = document.createElement("p");
+            emptyComments.className = "timeline-hint";
+            emptyComments.textContent = "Nog geen opmerkingen.";
+            commentsList.append(emptyComments);
+          }
+          commentsSection.append(commentsHeading, commentsList);
+          if (authenticated) {
+            const commentForm = document.createElement("form");
+            commentForm.className = "timeline-comment-form";
+            commentForm.dataset.date = day.day_date;
+            commentForm.innerHTML = '<label>Opmerking toevoegen<textarea name="content" maxlength="1000" placeholder="Reageer op de planning of het dagverslag…" required></textarea></label><button type="submit">Opmerking plaatsen</button>';
+            commentsSection.append(commentForm);
+          }
+          article.append(header, form, commentsSection);
           timelineContainer.append(article);
         });
         timelineContainer.scrollTop = timelineScrollTop;
@@ -2101,6 +2323,7 @@
       document.getElementById("cancel-editor").addEventListener("click", closeEditor);
 
       function markTimelineFormDirty(event) {
+        if (event.type === "change" && event.target.matches('[name="overnight_id"]')) return;
         const form = event.target.closest(".timeline-form");
         if (form) form.dataset.dirty = "true";
       }
@@ -2167,6 +2390,27 @@
       });
 
       timelineContainer.addEventListener("submit", async (event) => {
+        const commentForm = event.target.closest(".timeline-comment-form");
+        if (commentForm) {
+          event.preventDefault();
+          if (!authenticated) return;
+          const submitButton = commentForm.querySelector("button[type=submit]");
+          const content = new FormData(commentForm).get("content");
+          if (typeof content !== "string" || !content.trim()) return;
+          submitButton.disabled = true;
+          try {
+            await apiRequest("timeline-comment-save", {
+              method: "POST",
+              body: JSON.stringify({ date: commentForm.dataset.date, content })
+            });
+            await loadTimeline();
+            setTimelineStatus("Opmerking geplaatst.");
+          } catch (error) {
+            setTimelineStatus(error.message, true);
+            submitButton.disabled = false;
+          }
+          return;
+        }
         const form = event.target.closest(".timeline-form");
         if (!form) return;
         event.preventDefault();
@@ -2179,6 +2423,89 @@
           setTimelineStatus(error.message, true);
           const button = form.querySelector(".timeline-save");
           if (button) button.disabled = false;
+        }
+      });
+
+      document.addEventListener("click", async (event) => {
+        if (!event.target.closest(".activity-picker")) {
+          timelineContainer.querySelectorAll(".activity-picker-options:not([hidden])").forEach((options) => {
+            options.hidden = true;
+            options.previousElementSibling.setAttribute("aria-expanded", "false");
+          });
+        }
+        const cancelButton = event.target.closest("[data-comment-cancel]");
+        if (cancelButton) {
+          const commentItem = cancelButton.closest(".comment-item");
+          commentItem.querySelector(".comment-edit-form").hidden = true;
+          commentItem.querySelector(".comment-body").hidden = false;
+          return;
+        }
+        const editButton = event.target.closest("[data-comment-edit]");
+        if (editButton) {
+          if (!authenticated) return;
+          const commentItem = editButton.closest(".comment-item");
+          const editForm = commentItem.querySelector(".comment-edit-form");
+          commentItem.querySelector(".comment-body").hidden = true;
+          editForm.hidden = false;
+          editForm.querySelector("textarea").focus();
+          return;
+        }
+        const deleteButton = event.target.closest("[data-comment-delete]");
+        if (!deleteButton || !authenticated) return;
+        deleteButton.disabled = true;
+        const kind = deleteButton.dataset.commentKind;
+        try {
+          await apiRequest(`${kind === "timeline" ? "timeline" : "highlight"}-comment-delete`, {
+            method: "POST",
+            body: JSON.stringify({ id: deleteButton.dataset.commentDelete })
+          });
+          if (kind === "timeline") {
+            await loadTimeline();
+            setTimelineStatus("Opmerking verwijderd.");
+          } else {
+            await refreshSharedHighlights();
+          }
+        } catch (error) {
+          deleteButton.disabled = false;
+          if (kind === "timeline") setTimelineStatus(error.message, true);
+          else setSyncStatus(error.message, "error");
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        timelineContainer.querySelectorAll(".activity-picker-options:not([hidden])").forEach((options) => {
+          options.hidden = true;
+          options.previousElementSibling.setAttribute("aria-expanded", "false");
+        });
+      });
+
+      document.addEventListener("submit", async (event) => {
+        const form = event.target.closest(".comment-edit-form");
+        if (!form) return;
+        event.preventDefault();
+        if (!authenticated) return;
+        const content = new FormData(form).get("content");
+        const submitButton = form.querySelector("button[type=submit]");
+        if (typeof content !== "string" || !content.trim()) return;
+        submitButton.disabled = true;
+        const kind = form.dataset.commentKind;
+        try {
+          await apiRequest(`${kind === "timeline" ? "timeline" : "highlight"}-comment-update`, {
+            method: "POST",
+            body: JSON.stringify({ id: form.dataset.commentEditForm, content })
+          });
+          if (kind === "timeline") {
+            await loadTimeline();
+            setTimelineStatus("Opmerking aangepast.");
+          } else {
+            await refreshSharedHighlights();
+            setSyncStatus("Opmerking aangepast.", "shared");
+          }
+        } catch (error) {
+          submitButton.disabled = false;
+          if (kind === "timeline") setTimelineStatus(error.message, true);
+          else setSyncStatus(error.message, "error");
         }
       });
 
@@ -2239,20 +2566,6 @@
             } catch (error) {
               setSyncStatus(error.message, "error");
               submitButton.disabled = false;
-            }
-          });
-        });
-        popup.querySelectorAll("[data-comment-remove]").forEach((button) => {
-          button.addEventListener("click", async () => {
-            if (!authenticated) return;
-            try {
-              await apiRequest("highlight-comment-delete", {
-                method: "POST",
-                body: JSON.stringify({ id: button.dataset.commentRemove })
-              });
-              await refreshSharedHighlights();
-            } catch (error) {
-              setSyncStatus(error.message, "error");
             }
           });
         });
