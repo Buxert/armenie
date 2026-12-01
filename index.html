@@ -1693,7 +1693,7 @@
         const actions = authenticated
           ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`
           : "";
-        return `<p class="popup-title">${title}</p>${category}${address}${description}${commentSection}${actions}`;
+        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${address}${description}${commentSection}${actions}</div>`;
       }
 
       function todayLocal() {
@@ -2316,6 +2316,8 @@
       });
 
       function render() {
+        const openPopupContent = map.getContainer().querySelector(".highlight-detail-popup [data-highlight-popup]");
+        const openHighlightId = openPopupContent?.dataset.highlightPopup || null;
         markerLayer.clearLayers();
         highlightMarkers.clear();
         list.replaceChildren();
@@ -2398,6 +2400,9 @@
           }
           list.append(row);
         });
+        if (openHighlightId) {
+          highlightMarkers.get(openHighlightId)?.openPopup();
+        }
         updateAuthenticationUI();
       }
 
@@ -2918,7 +2923,10 @@
 
       render();
       initializeSharedDatabase();
-      window.setInterval(refreshIfIdle, 15000);
+      window.setInterval(refreshIfIdle, 300000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshIfIdle();
+      });
     </script>
   </body>
 </html>
