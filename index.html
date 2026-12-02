@@ -765,6 +765,28 @@
       .map-label small { display: block; margin-top: 3px; color: rgba(255, 255, 255, .76); font-size: 10px; font-weight: 500; }
 
       .leaflet-popup-content-wrapper { border-radius: 9px; }
+      .elevation-popup .leaflet-popup-content-wrapper {
+        border: 1px solid #dcd8cd;
+        border-radius: 9px;
+        box-shadow: 0 6px 20px rgba(37, 41, 31, .18);
+      }
+      .elevation-popup .leaflet-popup-content {
+        min-width: 92px;
+        margin: 10px 30px 10px 12px;
+        color: var(--forest-deep);
+        font-size: 14px;
+        font-weight: 750;
+        white-space: nowrap;
+      }
+      .elevation-popup .leaflet-popup-close-button {
+        top: 5px;
+        right: 6px;
+        width: 22px;
+        height: 22px;
+        color: #70766b;
+        font-size: 20px;
+        line-height: 20px;
+      }
       .leaflet-popup.highlight-detail-popup {
         z-index: 1000 !important;
         top: 28px !important;
@@ -1021,7 +1043,7 @@
               <label class="base-map-option">
                 <input type="radio" name="base-map" value="elevation">
                 <span class="base-map-option-preview elevation-preview" aria-hidden="true"></span>
-                <span>Topografie</span>
+                <span>Hoogtemeters</span>
               </label>
             </div>
             <button class="base-map-toggle" id="base-map-toggle" type="button" data-base-map="map" aria-expanded="false" aria-controls="base-map-options">
@@ -1209,6 +1231,37 @@
         maxZoom: 19,
         attribution: 'Topografische kaart &copy; Esri, HERE, Garmin, FAO, USGS, NGA, EPA, NPS'
       });
+      let elevationPopup = null;
+      let elevationRequest = 0;
+
+      async function showElevationAt(latlng) {
+        const requestId = ++elevationRequest;
+        if (elevationPopup) map.closePopup(elevationPopup);
+        elevationPopup = L.popup({
+          className: "elevation-popup",
+          closeButton: true,
+          autoPan: false,
+          closeOnClick: false,
+          maxWidth: 180
+        })
+          .setLatLng(latlng)
+          .setContent("Hoogte laden...")
+          .openOn(map);
+        try {
+          const url = `https://api.open-meteo.com/v1/elevation?latitude=${encodeURIComponent(latlng.lat)}&longitude=${encodeURIComponent(latlng.lng)}`;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`Hoogte-aanvraag mislukt (${response.status})`);
+          const data = await response.json();
+          if (requestId !== elevationRequest) return;
+          const height = data.elevation?.[0];
+          if (!Number.isFinite(height)) throw new Error("Geen hoogte beschikbaar");
+          elevationPopup.setContent(`${Math.round(height).toLocaleString("nl-NL")} m`);
+        } catch (error) {
+          if (requestId !== elevationRequest) return;
+          elevationPopup.setContent("Hoogte niet beschikbaar");
+          console.error(error);
+        }
+      }
       mapTileLayer.addTo(map);
       let activeBaseLayer = mapTileLayer;
 
@@ -3033,7 +3086,7 @@
             map: { layer: mapTileLayer, name: "Kaart", title: "OPENSTREETMAP" },
             satellite: { layer: satelliteTileLayer, name: "Satelliet", title: "SATELLIET" },
             terrain: { layer: terrainTileLayer, name: "Terrein", title: "TERREIN" },
-            elevation: { layer: elevationTileLayer, name: "Topografie", title: "TOPOGRAFISCHE KAART" }
+            elevation: { layer: elevationTileLayer, name: "Hoogtemeters", title: "HOOGTEMETERS" }
           };
           const selected = layers[input.value];
           if (!selected) return;
@@ -3346,12 +3399,16 @@
       });
 
       map.on("click", (event) => {
-        if (!placementMode) return;
-        setPendingLocation(event.latlng.lat, event.latlng.lng);
-        stopPlacement();
-        locationStatus.textContent = editingId
-          ? "Locatie gekozen. Bewaar de highlight om de locatie bij te werken."
-          : "Locatie gekozen. Bewaar de highlight om deze plek op de kaart toe te voegen.";
+        if (placementMode) {
+          setPendingLocation(event.latlng.lat, event.latlng.lng);
+          stopPlacement();
+          locationStatus.textContent = editingId
+            ? "Locatie gekozen. Bewaar de highlight om de locatie bij te werken."
+            : "Locatie gekozen. Bewaar de highlight om deze plek op de kaart toe te voegen.";
+          return;
+        }
+
+        showElevationAt(event.latlng);
       });
 
       editor.addEventListener("submit", (event) => {
