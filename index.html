@@ -438,11 +438,7 @@
         background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/8/97/160");
       }
       .base-map-toggle[data-base-map="elevation"] .base-map-toggle-preview {
-        background-image: url("https://tile.opentopomap.org/8/160/97.png");
-      }
-      .base-map-toggle[data-base-map="topographic"] .base-map-toggle-preview,
-      .base-map-option-preview.topographic-preview {
-        background-image: url("https://tile.top-o-map.com/8/160/97.png?key=N9Ju7TFNgkhlHrtxSINyBhX7rwWhKuJy");
+        background: linear-gradient(135deg, #cdc19b 0%, #92ac7e 30%, #689166 48%, #b19770 68%, #cdbaa5 82%, #f8f6ee 100%);
       }
       .base-map-toggle-label {
         display: flex;
@@ -500,7 +496,7 @@
         background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/8/97/160");
       }
       .base-map-option-preview.elevation-preview {
-        background-image: url("https://tile.opentopomap.org/8/160/97.png");
+        background: linear-gradient(135deg, #cdc19b 0%, #92ac7e 30%, #689166 48%, #b19770 68%, #cdbaa5 82%, #f8f6ee 100%);
       }
       .base-map-option:has(input:checked) .base-map-option-preview {
         border-color: #526443;
@@ -1027,11 +1023,6 @@
                 <span class="base-map-option-preview elevation-preview" aria-hidden="true"></span>
                 <span>Hoogtemeters</span>
               </label>
-              <label class="base-map-option">
-                <input type="radio" name="base-map" value="topographic">
-                <span class="base-map-option-preview topographic-preview" aria-hidden="true"></span>
-                <span>Topografisch</span>
-              </label>
             </div>
             <button class="base-map-toggle" id="base-map-toggle" type="button" data-base-map="map" aria-expanded="false" aria-controls="base-map-options">
               <span class="base-map-toggle-preview" aria-hidden="true"></span>
@@ -1214,15 +1205,112 @@
         maxNativeZoom: 13,
         attribution: 'Terreinbeeld &copy; <a href="https://www.esri.com/">Esri</a>; hoogtegegevens: USGS, SRTM'
       });
-      const elevationTileLayer = L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png", {
+      const elevationTileLayer = L.gridLayer({
         maxZoom: 19,
-        maxNativeZoom: 17,
-        attribution: 'Kaartstijl &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA); kaartgegevens &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers, SRTM'
+        maxNativeZoom: 15,
+        tileSize: 256,
+        attribution: 'Hoogtedata &copy; <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a>'
       });
-      const topographicTileLayer = L.tileLayer("https://tile.top-o-map.com/{z}/{x}/{y}.png?key=N9Ju7TFNgkhlHrtxSINyBhX7rwWhKuJy", {
-        maxZoom: 19,
-        attribution: 'Kaart &copy; <a href="https://nl-nl.topographic-map.com/map-vp69m/Europa/" target="_blank" rel="noopener noreferrer">Topographic-map.com</a>'
-      });
+      const elevationRange = { min: 0, max: 4500 };
+      const elevationTiles = new Map();
+
+      function redrawElevationCanvas(record) {
+        if (!record.image || !record.imageData) return;
+        const canvas = record.canvas;
+        const context = canvas.getContext("2d", { willReadFrequently: false });
+        const output = context.createImageData(256, 256);
+        for (let index = 0; index < record.imageData.data.length; index += 4) {
+          const red = record.imageData.data[index];
+          const green = record.imageData.data[index + 1];
+          const blue = record.imageData.data[index + 2];
+          const height = red * 256 + green + blue / 256 - 32768;
+          const normalized = Math.max(0, Math.min(1, (height - elevationRange.min) / (elevationRange.max - elevationRange.min)));
+          const stops = [
+            [0.00, [205, 193, 155]],
+            [0.18, [146, 172, 126]],
+            [0.38, [104, 145, 102]],
+            [0.58, [177, 151, 112]],
+            [0.78, [205, 190, 165]],
+            [1.00, [248, 246, 238]]
+          ];
+          let lower = stops[0];
+          let upper = stops[stops.length - 1];
+          for (let stopIndex = 1; stopIndex < stops.length; stopIndex++) {
+            if (normalized <= stops[stopIndex][0]) {
+              lower = stops[stopIndex - 1];
+              upper = stops[stopIndex];
+              break;
+            }
+          }
+          const position = (normalized - lower[0]) / (upper[0] - lower[0]);
+          output.data[index] = Math.round(lower[1][0] + (upper[1][0] - lower[1][0]) * position);
+          output.data[index + 1] = Math.round(lower[1][1] + (upper[1][1] - lower[1][1]) * position);
+          output.data[index + 2] = Math.round(lower[1][2] + (upper[1][2] - lower[1][2]) * position);
+          output.data[index + 3] = 255;
+        }
+        context.putImageData(output, 0, 0);
+      }
+
+      function refreshElevationRange() {
+        const bounds = map.getBounds();
+        const heights = [];
+        elevationTiles.forEach((record) => {
+          if (!record.imageData) return;
+          const tileBounds = record.bounds;
+          if (!bounds.intersects(tileBounds)) return;
+          for (let y = 0; y < 256; y += 16) {
+            for (let x = 0; x < 256; x += 16) {
+              const index = (y * 256 + x) * 4;
+              const red = record.imageData.data[index];
+              const green = record.imageData.data[index + 1];
+              const blue = record.imageData.data[index + 2];
+              const height = red * 256 + green + blue / 256 - 32768;
+              if (height > -10000) heights.push(height);
+            }
+          }
+        });
+        if (!heights.length) return;
+        heights.sort((a, b) => a - b);
+        const minimum = heights[Math.floor(heights.length * 0.02)];
+        const maximum = heights[Math.floor(heights.length * 0.98)];
+        if (maximum <= minimum) return;
+        elevationRange.min = minimum;
+        elevationRange.max = maximum;
+        elevationTiles.forEach(redrawElevationCanvas);
+      }
+
+      elevationTileLayer.createTile = function(coords) {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 256;
+        const sourceZoom = Math.min(coords.z, 15);
+        const zoomScale = 2 ** (coords.z - sourceZoom);
+        const sourceX = Math.floor(coords.x / zoomScale);
+        const sourceY = Math.floor(coords.y / zoomScale);
+        const key = `${sourceZoom}/${sourceX}/${sourceY}`;
+        const record = { canvas, image: null, imageData: null, bounds: null };
+        elevationTiles.set(key, record);
+        const tileBounds = L.bounds(
+          [sourceX * 256, sourceY * 256],
+          [(sourceX + 1) * 256, (sourceY + 1) * 256]
+        );
+        record.bounds = L.latLngBounds(
+          map.unproject([tileBounds.min.x, tileBounds.max.y], sourceZoom),
+          map.unproject([tileBounds.max.x, tileBounds.min.y], sourceZoom)
+        );
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+          record.image = image;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          context.drawImage(image, 0, 0, 256, 256);
+          record.imageData = context.getImageData(0, 0, 256, 256);
+          redrawElevationCanvas(record);
+          refreshElevationRange();
+        };
+        image.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${sourceZoom}/${sourceX}/${sourceY}.png`;
+        return canvas;
+      };
+      map.on("moveend zoomend", refreshElevationRange);
       mapTileLayer.addTo(map);
       let activeBaseLayer = mapTileLayer;
 
@@ -3047,8 +3135,7 @@
             map: { layer: mapTileLayer, name: "Kaart", title: "OPENSTREETMAP" },
             satellite: { layer: satelliteTileLayer, name: "Satelliet", title: "SATELLIET" },
             terrain: { layer: terrainTileLayer, name: "Terrein", title: "TERREIN" },
-            elevation: { layer: elevationTileLayer, name: "Hoogtemeters", title: "HOOGTELIJNEN" },
-            topographic: { layer: topographicTileLayer, name: "Topografisch", title: "TOPOGRAPHIC-MAP.COM" }
+            elevation: { layer: elevationTileLayer, name: "Hoogtemeters", title: "HOOGTELIJNEN" }
           };
           const selected = layers[input.value];
           if (!selected) return;
