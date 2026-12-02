@@ -608,6 +608,8 @@
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
       .timeline-form { display: grid; gap: 11px; }
       .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .timeline-rich-field { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
+      .timeline-rich-field > label { display: block; }
       .activity-field { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
       .activity-field-heading { display: block; }
       .timeline-form textarea { width: 100%; min-height: 74px; padding: 9px 10px; color: #25291f; background: #fff; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
@@ -1328,7 +1330,7 @@
       const editorHeading = document.getElementById("editor-heading");
       const nameInput = document.getElementById("highlight-name");
       const descriptionInput = document.getElementById("highlight-description");
-      const highlightRichEditor = createRichEditor(descriptionInput, "Algemene informatie over deze plek");
+      let highlightRichEditor = null;
       const highlightPhotoInput = document.getElementById("highlight-photos");
       const highlightPhotoPreview = document.getElementById("highlight-photo-preview");
       let pendingHighlightPhotos = [];
@@ -2056,8 +2058,21 @@
         return renderTimelineText(value, photos);
       }
 
+      const richTextEditors = new WeakMap();
+
+      function syncRichEditor(quill, textarea) {
+        textarea.value = quill.getText().trim() ? sanitizeRichHtml(quill.root.innerHTML) : "";
+        textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
       function createRichEditor(textarea, placeholder, maxLength = 5000) {
         if (!window.Quill || !window.DOMPurify) return null;
+        if (!textarea.isConnected) {
+          window.requestAnimationFrame(() => {
+            if (textarea.isConnected) createRichEditor(textarea, placeholder, maxLength);
+          });
+          return null;
+        }
         const wrapper = document.createElement("div");
         wrapper.className = "rich-editor";
         const toolbar = document.createElement("div");
@@ -2070,8 +2085,9 @@
         const quill = new Quill(editorNode, {
           theme: "snow",
           placeholder,
-          modules: { toolbar }
+          modules: { toolbar: { container: toolbar } }
         });
+        richTextEditors.set(textarea, quill);
         if (/<\/?(?:p|br|strong|b|em|i|u|s|ol|ul|li|a|h[1-3]|blockquote)\b/i.test(initialValue)) {
           quill.clipboard.dangerouslyPasteHTML(sanitizeRichHtml(initialValue), "silent");
         } else if (initialValue) {
@@ -2083,10 +2099,16 @@
             quill.deleteText(maxLength, textLength - maxLength, "user");
             return;
           }
-          textarea.value = quill.getText().trim() ? sanitizeRichHtml(quill.root.innerHTML) : "";
-          textarea.dispatchEvent(new Event("input", { bubbles: true }));
+          syncRichEditor(quill, textarea);
         });
         return quill;
+      }
+
+      function syncRichEditors(container) {
+        container.querySelectorAll("textarea[name]").forEach((textarea) => {
+          const quill = richTextEditors.get(textarea);
+          if (quill) textarea.value = quill.getText().trim() ? sanitizeRichHtml(quill.root.innerHTML) : "";
+        });
       }
 
       function setRichEditorValue(quill, textarea, value) {
@@ -2650,11 +2672,16 @@
           form.className = "timeline-form";
           form.dataset.date = day.day_date;
           form.dataset.dayStatus = day.day_status || "planning";
-          const planLabel = document.createElement("label");
-          planLabel.textContent = completed ? "Planning" : "Planning voor deze dag";
+          const planLabel = document.createElement("div");
+          planLabel.className = "timeline-rich-field";
+          const planTitle = document.createElement("label");
+          planTitle.htmlFor = `timeline-plan-${day.day_date}`;
+          planTitle.textContent = completed ? "Planning" : "Planning voor deze dag";
+          planLabel.append(planTitle);
           if (authenticated) {
             const planInput = document.createElement("textarea");
             planInput.name = "plan";
+            planInput.id = `timeline-plan-${day.day_date}`;
             planInput.maxLength = 5000;
             planInput.value = day.plan || "";
             planInput.placeholder = "Wat willen we deze dag doen?";
@@ -2928,11 +2955,16 @@
           }
 
           if (completed || (day.report || "").trim()) {
-            const reportLabel = document.createElement("label");
-            reportLabel.textContent = "Dagverslag van deze dag";
+            const reportLabel = document.createElement("div");
+            reportLabel.className = "timeline-rich-field";
+            const reportTitle = document.createElement("label");
+            reportTitle.htmlFor = `timeline-report-${day.day_date}`;
+            reportTitle.textContent = "Dagverslag van deze dag";
+            reportLabel.append(reportTitle);
             if (authenticated) {
               const reportInput = document.createElement("textarea");
               reportInput.name = "report";
+              reportInput.id = `timeline-report-${day.day_date}`;
               reportInput.maxLength = 10000;
               reportInput.value = day.report || "";
               reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
@@ -3207,6 +3239,7 @@
 
       async function saveTimelineDay(form) {
         const date = form.dataset.date;
+        syncRichEditors(form);
         const formData = new FormData(form);
         const plan = formData.get("plan");
         const existingDay = timelineDays.find((day) => day.day_date === date);
@@ -3491,7 +3524,6 @@
         document.getElementById("delete-highlight-button").hidden = !highlight;
         nameInput.value = highlight ? highlight.name : "";
         addressInput.value = highlight ? highlight.address || "" : "";
-        setRichEditorValue(highlightRichEditor, descriptionInput, highlight ? highlight.description || "" : "");
         colorInput.value = highlight ? highlight.color || DEFAULT_PIN_COLOR : DEFAULT_PIN_COLOR;
         pendingHighlightPhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
         pendingHighlightPhotos = [];
@@ -3503,6 +3535,10 @@
         movePinButton.textContent = highlight ? "Locatie op kaart aanpassen" : "Of kies locatie op kaart";
         selectedLocationLayer.clearLayers();
         editor.hidden = false;
+        if (!highlightRichEditor) {
+          highlightRichEditor = createRichEditor(descriptionInput, "Algemene informatie over deze plek");
+        }
+        setRichEditorValue(highlightRichEditor, descriptionInput, highlight ? highlight.description || "" : "");
         locationSearchInput.focus();
       }
 
@@ -3724,6 +3760,7 @@
           setSyncStatus("Log in om wijzigingen aan te brengen.", "error");
           return;
         }
+        syncRichEditors(editor);
         const name = nameInput.value.trim();
         if (!name) {
           nameInput.focus();
