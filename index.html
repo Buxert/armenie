@@ -766,12 +766,13 @@
 
       .leaflet-popup-content-wrapper { border-radius: 9px; }
       .elevation-popup .leaflet-popup-content-wrapper {
+        width: fit-content;
         border: 1px solid #dcd8cd;
         border-radius: 9px;
         box-shadow: 0 6px 20px rgba(37, 41, 31, .18);
       }
       .elevation-popup .leaflet-popup-content {
-        min-width: 92px;
+        min-width: 0;
         margin: 10px 30px 10px 12px;
         color: var(--forest-deep);
         font-size: 14px;
