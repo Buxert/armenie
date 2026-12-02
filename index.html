@@ -366,6 +366,7 @@
       .pin { flex: 0 0 auto; margin-top: 2px; font-size: 13px; }
       .highlight-name { display: block; font-size: 13px; font-weight: 650; line-height: 1.4; }
       .highlight-note { display: block; margin-top: 3px; color: #77796e; font-size: 11px; }
+      .highlight-added-by { display: block; margin-top: 2px; color: #77796e; font-size: 10px; line-height: 1.35; }
       .highlight-description { display: block; margin-top: 5px; color: #66695e; font-size: 12px; line-height: 1.45; white-space: pre-line; }
       .highlight-address { display: block; margin-top: 4px; color: #77796e; font-size: 11px; line-height: 1.45; }
       .highlight { display: grid; flex: 1; gap: 0; }
@@ -1460,6 +1461,9 @@
             ...item,
             address: typeof item.address === "string" ? item.address : "",
             description: typeof item.description === "string" ? item.description : "",
+            created_by: typeof item.created_by === "string" && item.created_by
+              ? item.created_by
+              : item.name.toLocaleLowerCase("nl").includes("parz lake") ? "Joeri" : "Benoit",
             photos: Array.isArray(item.photos) ? item.photos.map((photo) => ({ ...photo, highlight: true })) : [],
             comments: Array.isArray(item.comments) ? item.comments : [],
             color: HIGHLIGHT_CATEGORIES.some((category) => category.color === item.color)
@@ -2221,6 +2225,7 @@
       function popupContent(highlight) {
         const title = linkifyText(highlight.name);
         const category = `<span class="popup-note"><strong>Categorie:</strong> ${escapeHtml(categoryLabel(highlight.color))}</span>`;
+        const creator = `<span class="popup-note"><strong>Toegevoegd door:</strong> ${escapeHtml(highlight.created_by)}</span>`;
         const address = highlight.address
           ? `<span class="popup-note"><strong>Adres:</strong> ${linkifyText(highlight.address)}</span>`
           : "";
@@ -2242,7 +2247,7 @@
         const actions = authenticated
           ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button></div>`
           : "";
-        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${address}${description}${photos}${commentSection}${actions}</div>`;
+        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${description}${photos}${commentSection}${actions}</div>`;
       }
 
       function todayLocal() {
@@ -3428,7 +3433,7 @@
           const address = highlight.address
             ? `<span class="highlight-address">${linkifyText(highlight.address)}</span>`
             : "";
-          openButton.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span class="highlight-copy"><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span></span>`;
+          openButton.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span class="highlight-copy"><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span><span class="highlight-added-by">Toegevoegd door ${escapeHtml(highlight.created_by)}</span></span>`;
           openButton.addEventListener("click", () => {
             document.querySelectorAll(".highlight-row.active").forEach((active) => active.classList.remove("active"));
             row.classList.add("active");
@@ -3725,6 +3730,7 @@
             name,
             address: addressInput.value.trim(),
             description,
+            created_by: currentUser || "Benoit",
             color: colorInput.value,
             photos: [],
             ...pendingLocation

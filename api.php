@@ -143,6 +143,7 @@ try {
             id VARCHAR(80) NOT NULL PRIMARY KEY,
             name VARCHAR(80) NOT NULL,
             description TEXT NOT NULL,
+            created_by VARCHAR(40) NOT NULL DEFAULT \'Benoit\',
             color CHAR(7) NOT NULL DEFAULT \'#bd694e\',
             lat DOUBLE NOT NULL,
             lng DOUBLE NOT NULL,
@@ -155,6 +156,14 @@ try {
     )->fetchColumn();
     if ($highlightDescriptionColumn !== false && $highlightDescriptionColumn !== 'text') {
         $pdo->exec('ALTER TABLE highlights MODIFY description TEXT NOT NULL');
+    }
+    $highlightCreatorColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'highlights' AND COLUMN_NAME = 'created_by'"
+    )->fetchColumn();
+    if ((int)$highlightCreatorColumn === 0) {
+        $pdo->exec("ALTER TABLE highlights ADD COLUMN created_by VARCHAR(40) NOT NULL DEFAULT 'Benoit' AFTER description");
+        $pdo->exec("UPDATE highlights SET created_by = 'Joeri' WHERE LOWER(name) LIKE '%parz lake%'");
     }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS highlight_photos (
@@ -1658,9 +1667,9 @@ try {
         }
 
         $highlightQuery = isAuthenticatedSession($users)
-            ? "SELECT id, name, address, description, color, lat, lng
+            ? "SELECT id, name, address, description, created_by, color, lat, lng
                FROM highlights ORDER BY name"
-            : "SELECT id, name, address, description, color, lat, lng
+            : "SELECT id, name, address, description, created_by, color, lat, lng
                FROM highlights
                WHERE id IN (
                    SELECT highlight_id FROM travel_day_overnights
@@ -1913,8 +1922,8 @@ try {
         }
 
         $statement = $pdo->prepare(
-            'INSERT INTO highlights (id, name, address, description, color, lat, lng)
-             VALUES (:id, :name, :address, :description, :color, :lat, :lng)
+            'INSERT INTO highlights (id, name, address, description, created_by, color, lat, lng)
+             VALUES (:id, :name, :address, :description, :created_by, :color, :lat, :lng)
              ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), description = VALUES(description),
                  color = VALUES(color), lat = VALUES(lat), lng = VALUES(lng)'
         );
@@ -1923,6 +1932,7 @@ try {
             'name' => $name,
             'address' => $address,
             'description' => $description,
+            'created_by' => $_SESSION['user'],
             'color' => $color,
             'lat' => $lat,
             'lng' => $lng,
