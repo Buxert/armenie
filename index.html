@@ -743,6 +743,8 @@
       .save-button { color: white; background: #526443; }
       .save-button:hover { background: #405235; }
       .cancel-button, .move-button { color: #45483d; background: #e2dfd5; }
+      .delete-highlight-button { color: #fff; background: #9c4e3b; }
+      .delete-highlight-button:hover { background: #823d2d; }
       .move-button { width: 100%; }
 
       .empty {
@@ -1137,6 +1139,7 @@
             <option value="#6b7280">Praktisch</option>
           </select>
           <div class="editor-buttons">
+            <button class="delete-highlight-button" id="delete-highlight-button" type="button" hidden>Highlight verwijderen</button>
             <button class="save-button" type="submit">Bewaren</button>
             <button class="cancel-button" id="cancel-editor" type="button">Annuleren</button>
           </div>
@@ -1833,13 +1836,14 @@
       }
 
       async function deleteHighlight(id) {
-        if (!authenticated) return;
+        if (!authenticated) return false;
         saveHighlights();
-        if (!serverAvailable) return;
+        if (!serverAvailable) return false;
         setSyncStatus("Wijzigingen opslaan…");
         try {
           await apiRequest("delete", { method: "POST", body: JSON.stringify({ id }) });
           setSyncStatus("Gedeelde kaart is bijgewerkt.", "shared");
+          return true;
         } catch (error) {
           console.error("Highlight kon niet worden verwijderd.", error);
           if (error.status === 401) {
@@ -1854,6 +1858,7 @@
           } catch (refreshError) {
             console.error("De highlights konden na verwijderen niet opnieuw worden geladen.", refreshError);
           }
+          return false;
         }
       }
 
@@ -2235,7 +2240,7 @@
           ? `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`
           : "";
         const actions = authenticated
-          ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button><button class="popup-delete" type="button" data-remove="${escapeHtml(highlight.id)}">Verwijderen</button></div>`
+          ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button></div>`
           : "";
         return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${address}${description}${photos}${commentSection}${actions}</div>`;
       }
@@ -3441,7 +3446,7 @@
           if (authenticated) {
             const actions = document.createElement("div");
             actions.className = "highlight-actions";
-            actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="Bewerk ${escapeHtml(highlight.name)}">Bewerk</button><button class="action-button delete" type="button" data-remove="${escapeHtml(highlight.id)}" aria-label="Verwijder ${escapeHtml(highlight.name)}">×</button>`;
+            actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="Bewerk ${escapeHtml(highlight.name)}">Bewerk</button>`;
             row.append(actions);
           }
           list.append(row);
@@ -3457,6 +3462,7 @@
         editingId = highlight ? highlight.id : null;
         pendingLocation = null;
         editorHeading.textContent = highlight ? "Highlight bewerken" : "Nieuwe highlight";
+        document.getElementById("delete-highlight-button").hidden = !highlight;
         nameInput.value = highlight ? highlight.name : "";
         addressInput.value = highlight ? highlight.address || "" : "";
         setRichEditorValue(highlightRichEditor, descriptionInput, highlight ? highlight.description || "" : "");
@@ -3482,10 +3488,28 @@
         selectedLocationLayer.clearLayers();
         editor.hidden = true;
         editingId = null;
+        document.getElementById("delete-highlight-button").hidden = true;
         pendingLocation = null;
         locationResults.replaceChildren();
         addButton.innerHTML = '<span class="plus" aria-hidden="true">+</span> Highlight toevoegen';
       }
+
+      document.getElementById("delete-highlight-button").addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        const highlight = highlights.find((item) => item.id === editingId);
+        if (!authenticated || !highlight) return;
+        if (!window.confirm(`Weet je zeker dat je highlight “${highlight.name}” wilt verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+        button.disabled = true;
+        try {
+          if (!await deleteHighlight(highlight.id)) return;
+          highlights = highlights.filter((item) => item.id !== highlight.id);
+          closeEditor();
+          render();
+          setSyncStatus("Highlight verwijderd.", "shared");
+        } finally {
+          button.disabled = false;
+        }
+      });
 
       function startPlacement() {
         placementMode = true;
@@ -3929,19 +3953,12 @@
       });
 
       list.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-edit], [data-remove]");
+        const button = event.target.closest("[data-edit]");
         if (!button) return;
         event.stopPropagation();
         if (!authenticated) return;
-        if (button.dataset.edit) {
-          const highlight = highlights.find((item) => item.id === button.dataset.edit);
-          if (highlight) showEditor(highlight);
-        } else {
-          const removedId = button.dataset.remove;
-          highlights = highlights.filter((item) => item.id !== removedId);
-          deleteHighlight(removedId);
-          render();
-        }
+        const highlight = highlights.find((item) => item.id === button.dataset.edit);
+        if (highlight) showEditor(highlight);
       });
 
       map.on("popupopen", (event) => {
@@ -3956,7 +3973,6 @@
         }
         const popupActions = popup.querySelector(".popup-actions");
         const editButton = popup.querySelector("[data-edit]");
-        const removeButton = popup.querySelector("[data-remove]");
         if (popupActions) popupActions.hidden = !authenticated;
         if (editButton) {
           editButton.addEventListener("click", () => {
@@ -3964,15 +3980,6 @@
             const highlight = highlights.find((item) => item.id === editButton.dataset.edit);
             if (highlight) showEditor(highlight);
             map.closePopup();
-          });
-        }
-        if (removeButton) {
-          removeButton.addEventListener("click", () => {
-            if (!authenticated) return;
-            const removedId = removeButton.dataset.remove;
-            highlights = highlights.filter((item) => item.id !== removedId);
-            deleteHighlight(removedId);
-            render();
           });
         }
         popup.querySelectorAll("[data-comment-form]").forEach((form) => {
