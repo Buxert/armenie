@@ -665,8 +665,11 @@ try {
         requireAuthentication($users);
         requireCsrfToken();
         $_SESSION = [];
-        session_destroy();
-        respond(200, ['authenticated' => false]);
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('De sessie kon niet veilig worden vernieuwd bij het uitloggen.');
+        }
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        respond(200, ['authenticated' => false, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 
     if ($method === 'POST') {

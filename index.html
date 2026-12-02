@@ -1864,14 +1864,17 @@
       });
 
       logoutButton.addEventListener("click", async () => {
+        let result;
         try {
-          await apiRequest("logout", { method: "POST", body: "{}" });
+          result = await apiRequest("logout", { method: "POST", body: "{}" });
         } catch (error) {
           console.error("Uitloggen bij de gedeelde kaart is mislukt.", error);
+          setSyncStatus(`Uitloggen is mislukt: ${error.message}`, "error");
+          return;
         }
         authenticated = false;
         currentUser = "";
-        csrfToken = "";
+        csrfToken = result.csrfToken;
         map.closePopup();
         closeEditor();
         stopPlacement();
