@@ -142,11 +142,31 @@ try {
         'CREATE TABLE IF NOT EXISTS highlights (
             id VARCHAR(80) NOT NULL PRIMARY KEY,
             name VARCHAR(80) NOT NULL,
-            description VARCHAR(500) NOT NULL DEFAULT \'\',
+            description TEXT NOT NULL,
             color CHAR(7) NOT NULL DEFAULT \'#bd694e\',
             lat DOUBLE NOT NULL,
             lng DOUBLE NOT NULL,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $highlightDescriptionColumn = $pdo->query(
+        "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'highlights' AND COLUMN_NAME = 'description'"
+    )->fetchColumn();
+    if ($highlightDescriptionColumn !== false && $highlightDescriptionColumn !== 'text') {
+        $pdo->exec('ALTER TABLE highlights MODIFY description TEXT NOT NULL');
+    }
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS highlight_photos (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            highlight_id VARCHAR(80) NOT NULL,
+            mime_type VARCHAR(30) NOT NULL,
+            image_data MEDIUMBLOB NOT NULL,
+            thumbnail_data MEDIUMBLOB NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX highlight_photos_highlight (highlight_id, created_at),
+            CONSTRAINT highlight_photos_highlight_fk FOREIGN KEY (highlight_id)
+                REFERENCES highlights (id) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
@@ -1185,8 +1205,8 @@ try {
         ) {
             respond(400, ['error' => 'Kies een dag tussen 4 en 14 december 2026.']);
         }
-        if (mb_strlen($plan) > 5000 || mb_strlen($report) > 10000) {
-            respond(400, ['error' => 'Planning mag maximaal 5.000 tekens zijn en een reisverslag maximaal 10.000 tekens.']);
+        if (strlen($plan) > 30000 || strlen($report) > 60000) {
+            respond(400, ['error' => 'De opgemaakte planning of het dagverslag is te lang.']);
         }
         if (
             ($overnightId !== null && !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $overnightId)) ||
@@ -1651,6 +1671,22 @@ try {
                )
                ORDER BY name";
         $rows = $pdo->query($highlightQuery)->fetchAll();
+        foreach ($rows as &$row) {
+            $row['photos'] = [];
+        }
+        unset($row);
+        $photoRows = $pdo->query(
+            'SELECT id, highlight_id FROM highlight_photos ORDER BY created_at'
+        )->fetchAll();
+        $highlightIndexes = [];
+        foreach ($rows as $index => $row) {
+            $highlightIndexes[$row['id']] = $index;
+        }
+        foreach ($photoRows as $photo) {
+            if (isset($highlightIndexes[$photo['highlight_id']])) {
+                $rows[$highlightIndexes[$photo['highlight_id']]]['photos'][] = ['id' => $photo['id']];
+            }
+        }
         if (isAuthenticatedSession($users)) {
             $rows = attachHighlightComments($pdo, $rows);
         } else {
@@ -1665,6 +1701,113 @@ try {
         }
         unset($row);
         respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup]);
+    }
+
+    if ($action === 'highlight-photo-upload' && $method === 'POST') {
+        requireCsrfToken();
+        $highlightId = $_POST['highlightId'] ?? '';
+        $photoId = $_POST['photoId'] ?? '';
+        if (
+            !is_string($highlightId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId) ||
+            !is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)
+        ) {
+            respond(400, ['error' => 'Ongeldige highlight of foto-ID.']);
+        }
+        $highlightExists = $pdo->prepare('SELECT 1 FROM highlights WHERE id = ?');
+        $highlightExists->execute([$highlightId]);
+        if (!$highlightExists->fetchColumn()) {
+            respond(404, ['error' => 'Highlight niet gevonden.']);
+        }
+        $existingPhoto = $pdo->prepare('SELECT highlight_id FROM highlight_photos WHERE id = ?');
+        $existingPhoto->execute([$photoId]);
+        $existingHighlight = $existingPhoto->fetchColumn();
+        if ($existingHighlight !== false) {
+            if ($existingHighlight !== $highlightId) {
+                respond(409, ['error' => 'Deze foto-ID is al in gebruik.']);
+            }
+            respond(200, ['uploaded' => true]);
+        }
+        $photoCount = $pdo->prepare('SELECT COUNT(*) FROM highlight_photos WHERE highlight_id = ?');
+        $photoCount->execute([$highlightId]);
+        if ((int)$photoCount->fetchColumn() >= 5) {
+            respond(400, ['error' => 'Per highlight kun je maximaal 5 foto’s toevoegen.']);
+        }
+        $upload = $_FILES['photo'] ?? null;
+        if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_string($upload['tmp_name'] ?? null) || !is_uploaded_file($upload['tmp_name'])) {
+            respond(400, ['error' => 'Selecteer een geldige foto om te uploaden.']);
+        }
+        $imageData = file_get_contents($upload['tmp_name']);
+        if (!is_string($imageData) || strlen($imageData) === 0 || strlen($imageData) > 2097152) {
+            respond(413, ['error' => 'De foto is te groot. Gebruik een foto van maximaal 2 MB.']);
+        }
+        $imageInfo = getimagesizefromstring($imageData);
+        $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (
+            $imageInfo === false || !in_array($imageInfo['mime'], $allowedMimeTypes, true) ||
+            $imageInfo[0] > 12000 || $imageInfo[1] > 12000 || $imageInfo[0] * $imageInfo[1] > 50000000
+        ) {
+            respond(400, ['error' => 'Gebruik een geldige JPG-, PNG- of WebP-foto.']);
+        }
+        $thumbnailData = null;
+        $thumbnailUpload = $_FILES['thumbnail'] ?? null;
+        if (is_array($thumbnailUpload) && ($thumbnailUpload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if (($thumbnailUpload['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($thumbnailUpload['tmp_name'] ?? null) || !is_uploaded_file($thumbnailUpload['tmp_name'])) {
+                respond(400, ['error' => 'De voorbeeldfoto kon niet worden verwerkt.']);
+            }
+            $thumbnailData = file_get_contents($thumbnailUpload['tmp_name']);
+            $thumbnailInfo = is_string($thumbnailData) ? getimagesizefromstring($thumbnailData) : false;
+            if (!is_string($thumbnailData) || strlen($thumbnailData) === 0 || strlen($thumbnailData) > 524288 || $thumbnailInfo === false || $thumbnailInfo['mime'] !== 'image/jpeg' || $thumbnailInfo[0] > 640 || $thumbnailInfo[1] > 640) {
+                respond(400, ['error' => 'De voorbeeldfoto heeft een ongeldig formaat.']);
+            }
+        }
+        $savePhoto = $pdo->prepare(
+            'INSERT INTO highlight_photos (id, highlight_id, mime_type, image_data, thumbnail_data) VALUES (?, ?, ?, ?, ?)'
+        );
+        $savePhoto->bindValue(1, $photoId);
+        $savePhoto->bindValue(2, $highlightId);
+        $savePhoto->bindValue(3, $imageInfo['mime']);
+        $savePhoto->bindValue(4, $imageData, PDO::PARAM_LOB);
+        $savePhoto->bindValue(5, $thumbnailData, $thumbnailData === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
+        $savePhoto->execute();
+        respond(201, ['id' => $photoId]);
+    }
+
+    if ($action === 'highlight-photo-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $photoId = $input['id'] ?? '';
+        if (!is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)) {
+            respond(400, ['error' => 'Ongeldige foto-ID.']);
+        }
+        $deletePhoto = $pdo->prepare('DELETE FROM highlight_photos WHERE id = ?');
+        $deletePhoto->execute([$photoId]);
+        if ($deletePhoto->rowCount() === 0) {
+            respond(404, ['error' => 'Foto niet gevonden.']);
+        }
+        respond(200, ['deleted' => true]);
+    }
+
+    if ($action === 'highlight-photo' && $method === 'GET') {
+        $photoId = $_GET['id'] ?? '';
+        if (!is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)) {
+            respond(400, ['error' => 'Ongeldige foto-ID.']);
+        }
+        $thumbnailRequested = ($_GET['variant'] ?? '') === 'thumbnail';
+        $findPhoto = $pdo->prepare('SELECT mime_type, image_data, thumbnail_data FROM highlight_photos WHERE id = ?');
+        $findPhoto->execute([$photoId]);
+        $photo = $findPhoto->fetch();
+        if (!$photo) {
+            respond(404, ['error' => 'Foto niet gevonden.']);
+        }
+        $useThumbnail = $thumbnailRequested && is_string($photo['thumbnail_data']) && $photo['thumbnail_data'] !== '';
+        $imageData = $useThumbnail ? $photo['thumbnail_data'] : $photo['image_data'];
+        header_remove('Content-Type');
+        header('Content-Type: ' . ($useThumbnail ? 'image/jpeg' : $photo['mime_type']));
+        header('Content-Length: ' . strlen($imageData));
+        header('Content-Disposition: inline; filename="highlight-' . $photoId . '"');
+        header('Cache-Control: private, max-age=3600');
+        echo $imageData;
+        exit;
     }
 
     if ($action === 'highlight-comment' && $method === 'POST') {
@@ -1757,8 +1900,8 @@ try {
         if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $id)) {
             respond(400, ['error' => 'Ongeldige highlight-ID.']);
         }
-        if ($name === '' || mb_strlen($name) > 80 || mb_strlen($address) > 200 || mb_strlen($description) > 500) {
-            respond(400, ['error' => 'Naam is verplicht (maximaal 80 tekens); adres maximaal 200 tekens; omschrijving maximaal 500 tekens.']);
+        if ($name === '' || mb_strlen($name) > 80 || mb_strlen($address) > 200 || strlen($description) > 30000) {
+            respond(400, ['error' => 'Naam is verplicht (maximaal 80 tekens); adres maximaal 200 tekens; omschrijving is te lang.']);
         }
         $allowedColors = ['#526443', '#7256a5', '#bd694e', '#d58b32', '#3d8290', '#6b7280'];
         if (!is_string($color) || !in_array(strtolower($color), $allowedColors, true)) {
