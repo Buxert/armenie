@@ -402,6 +402,9 @@
       .below-map { display: grid; gap: 24px; padding: 28px clamp(20px, 4vw, 56px) 44px; }
       .map-filters { display: grid; gap: 9px; }
       .filter-heading { margin: 0; color: #626657; font-size: 12px; font-weight: 750; }
+      .filter-actions { display: flex; gap: 6px; }
+      .filter-actions button { padding: 4px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 5px; cursor: pointer; font: inherit; font-size: 10px; font-weight: 650; }
+      .filter-actions button:hover { background: #e9eee2; }
       .filter-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
       .base-map-picker {
         position: absolute;
@@ -1148,6 +1151,10 @@
 
         <section class="map-filters" aria-labelledby="map-filters-heading">
           <h2 class="filter-heading" id="map-filters-heading">Kaartfilters</h2>
+          <div class="filter-actions" aria-label="Alle kaartfilters">
+            <button id="enable-all-filters" type="button">Alles aan</button>
+            <button id="disable-all-filters" type="button">Alles uit</button>
+          </div>
           <div class="filter-options">
             <label class="map-filter"><input type="checkbox" data-category-filter="#526443" checked><span class="filter-swatch" style="background:#526443"></span>Route</label>
             <label class="map-filter"><input type="checkbox" data-category-filter="#7256a5" checked><span class="filter-swatch" style="background:#7256a5"></span>Overnachting</label>
@@ -3370,6 +3377,18 @@
           render();
         });
       });
+      function setAllMapFilters(enabled) {
+        categoryFilters.forEach((input) => {
+          input.checked = enabled;
+          if (enabled) visibleCategories.add(input.dataset.categoryFilter);
+          else visibleCategories.delete(input.dataset.categoryFilter);
+        });
+        roadtripFilter.checked = enabled;
+        setRoadtripVisibility(enabled);
+        render();
+      }
+      document.getElementById("enable-all-filters").addEventListener("click", () => setAllMapFilters(true));
+      document.getElementById("disable-all-filters").addEventListener("click", () => setAllMapFilters(false));
 
       function render() {
         const openPopupContent = map.getContainer().querySelector(".highlight-detail-popup [data-highlight-popup]");
