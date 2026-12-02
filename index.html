@@ -409,7 +409,7 @@
       }
       .base-map-toggle {
         display: grid;
-        width: 82px;
+        width: 96px;
         margin: 0;
         padding: 5px;
         color: #45483d;
@@ -422,7 +422,7 @@
         text-align: left;
       }
       .base-map-toggle-preview {
-        width: 70px;
+        width: 84px;
         height: 45px;
         background-position: center;
         background-size: cover;
@@ -435,7 +435,7 @@
         background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/8/97/160");
       }
       .base-map-toggle[data-base-map="terrain"] .base-map-toggle-preview {
-        background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/8/97/160");
+        background-image: url("https://tile.opentopomap.org/8/160/97.png");
       }
       .base-map-toggle[data-base-map="elevation"] .base-map-toggle-preview {
         background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/8/97/160");
@@ -459,7 +459,7 @@
         left: 0;
         bottom: 72px;
         display: none;
-        grid-template-columns: repeat(2, 82px);
+        grid-template-columns: repeat(2, 96px);
         gap: 8px;
         padding: 8px;
         background: white;
@@ -479,7 +479,7 @@
       }
       .base-map-option input { position: absolute; opacity: 0; pointer-events: none; }
       .base-map-option-preview {
-        width: 82px;
+        width: 96px;
         height: 58px;
         background-position: center;
         background-size: cover;
@@ -493,7 +493,7 @@
         background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/8/97/160");
       }
       .base-map-option-preview.terrain-preview {
-        background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/8/97/160");
+        background-image: url("https://tile.opentopomap.org/8/160/97.png");
       }
       .base-map-option-preview.elevation-preview {
         background-image: url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/8/97/160");
@@ -1223,10 +1223,10 @@
         maxZoom: 19,
         attribution: 'Kaartbeeld © Esri &mdash; bron: Maxar, Earthstar Geographics'
       });
-      const terrainTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", {
+      const terrainTileLayer = L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        maxNativeZoom: 13,
-        attribution: 'Terreinbeeld &copy; <a href="https://www.esri.com/">Esri</a>; hoogtegegevens: USGS, SRTM'
+        maxNativeZoom: 17,
+        attribution: 'Kaartstijl &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA); kaartgegevens &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers, SRTM'
       });
       const elevationTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19,
