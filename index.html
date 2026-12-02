@@ -578,10 +578,11 @@
       .timeline-day-header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
       .timeline-day-header.has-weather { grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); }
       .timeline-day-header h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 500; }
-      .timeline-day-heading { display: grid; justify-items: start; gap: 8px; }
+      .timeline-day-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 9px 12px; }
+      .timeline-day-title-group { grid-column: 1; grid-row: 1; min-width: 0; }
       .timeline-day-date { margin: 0 0 4px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-      .timeline-badge { flex: 0 0 auto; padding: 5px 8px; color: #526443; background: #e9eee2; border-radius: 20px; font-size: 10px; font-weight: 700; }
-      .timeline-day.completed .timeline-badge { color: #fff; background: #526443; }
+      .timeline-badge { grid-column: 2; grid-row: 1; justify-self: end; padding: 7px 12px; color: #405235; background: #e9eee2; border: 1px solid #cbd6bd; border-radius: 20px; box-shadow: 0 2px 6px rgba(37, 41, 31, .09); font-size: 12px; font-weight: 750; letter-spacing: .01em; }
+      .timeline-day.completed .timeline-badge { color: #fff; background: #526443; border-color: #405235; box-shadow: 0 3px 8px rgba(37, 41, 31, .17); }
       .timeline-public-highlights { display: grid; gap: 8px; }
       .timeline-public-highlight { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; color: var(--forest-deep); text-align: left; background: #f7f5ef; border: 1px solid #e8e4da; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 650; }
       .timeline-public-highlight:hover { background: #e9eee2; border-color: #cbd6bd; }
@@ -602,7 +603,7 @@
       .timeline-weather-period span { color: var(--muted); font-size: 9px; }
       .timeline-weather-period strong { color: var(--forest-deep); font-size: 13px; font-weight: 750; }
       .timeline-weather-message { margin: 0; color: #56594e; font-size: 11px; line-height: 1.5; }
-      .timeline-status-toggle { padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
+      .timeline-status-toggle { grid-column: 1; grid-row: 2; justify-self: start; padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-status-toggle:hover { background: #e9eee2; }
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
       .timeline-form { display: grid; gap: 11px; }
@@ -2610,6 +2611,7 @@
           const heading = document.createElement("div");
           heading.className = "timeline-day-heading";
           const titleGroup = document.createElement("div");
+          titleGroup.className = "timeline-day-title-group";
           const dateLabel = document.createElement("p");
           dateLabel.className = "timeline-day-date";
           dateLabel.textContent = new Intl.DateTimeFormat("nl-NL", {
