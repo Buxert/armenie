@@ -249,6 +249,22 @@
       .admin-guest-delete-form-actions button[type="submit"]:disabled { cursor: not-allowed; opacity: .5; }
       .admin-invite-form { display: grid; gap: 7px; }
       .admin-invite-form input { width: 100%; min-height: 36px; padding: 7px 9px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 12px; }
+      .stats-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+      .stats-card { padding: 11px 12px; background: #fffefa; border: 1px solid #e8e4da; border-radius: 8px; }
+      .stats-card-value { display: block; color: var(--forest-deep); font-size: 20px; font-weight: 800; }
+      .stats-card-label { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .stats-breakdown { display: grid; gap: 5px; font-size: 12px; }
+      .stats-breakdown-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 9px; background: #fffefa; border: 1px solid #e8e4da; border-radius: 6px; color: #45483d; }
+      .stats-breakdown-row strong { color: #25291f; }
+      .stats-table-wrap { overflow-x: auto; }
+      .stats-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+      .stats-table th, .stats-table td { padding: 6px 8px; border-bottom: 1px solid #e8e4da; text-align: left; white-space: nowrap; }
+      .stats-table th { color: var(--muted); font-weight: 650; }
+      .stats-table td { color: #45483d; }
+      .stats-badge { padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 650; }
+      .stats-badge.new { color: #405235; background: #e9eee2; }
+      .stats-badge.returning { color: #526443; background: #f2efe7; }
+      .stats-empty { margin: 0; color: var(--muted); font-size: 12px; }
       .auth-button:focus-visible, .login-dialog button:focus-visible, .login-dialog input:focus-visible, .login-dialog select:focus-visible,
       .admin-dialog button:focus-visible, .admin-dialog input:focus-visible, .account-menu button:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 3px; }
 
@@ -1077,6 +1093,7 @@
         <button class="current-user" id="current-user" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button>
         <div class="account-menu-options" id="account-menu-options" role="menu" hidden>
           <button class="account-menu-item" id="admin-panel-open-button" type="button" role="menuitem">Beheerdersomgeving</button>
+          <button class="account-menu-item" id="stats-open-button" type="button" role="menuitem">Statistieken</button>
         </div>
       </div>
       <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
@@ -1129,7 +1146,7 @@
         <button class="login-link" id="password-reset-back-button" type="button">Terug naar inloggen</button>
       </form>
       <form class="login-form" id="invite-accept-form" hidden>
-        <p class="login-help">Je bent uitgenodigd voor de Armenië-reiskaart. Kies een wachtwoord om je account te activeren.</p>
+        <p class="login-help">Je bent uitgenodigd om Joeri en Benoit te volgen op lavashlacers.nl. Kies een wachtwoord om je account te activeren.</p>
         <label class="login-label" for="invite-accept-password">Wachtwoord</label>
         <input id="invite-accept-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
         <label class="login-label" for="invite-accept-confirm">Herhaal wachtwoord</label>
@@ -1166,6 +1183,48 @@
           <button type="submit">Uitnodiging versturen</button>
           <p class="login-error" id="admin-invite-status" aria-live="polite" hidden></p>
         </form>
+      </section>
+    </dialog>
+    <dialog class="admin-dialog" id="stats-dialog" aria-labelledby="stats-heading">
+      <div class="login-dialog-heading">
+        <h2 id="stats-heading">Statistieken</h2>
+        <button class="login-dialog-close" id="stats-close-button" type="button" aria-label="Statistieken sluiten">×</button>
+      </div>
+      <p class="admin-status" id="stats-status" role="status" hidden></p>
+      <section class="admin-section" id="stats-content" hidden>
+        <div class="stats-cards" id="stats-cards"></div>
+        <section class="admin-section" aria-labelledby="stats-devices-heading">
+          <h3 id="stats-devices-heading">Apparaten</h3>
+          <div class="stats-breakdown" id="stats-devices"></div>
+        </section>
+        <section class="admin-section" aria-labelledby="stats-countries-heading">
+          <h3 id="stats-countries-heading">Landen</h3>
+          <div class="stats-breakdown" id="stats-countries"></div>
+        </section>
+        <section class="admin-section" aria-labelledby="stats-pages-heading">
+          <h3 id="stats-pages-heading">Meest bekeken pagina's</h3>
+          <div class="stats-breakdown" id="stats-pages"></div>
+        </section>
+        <section class="admin-section" aria-labelledby="stats-recent-heading">
+          <h3 id="stats-recent-heading">Recente bezoeken</h3>
+          <div class="stats-table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th>Soort</th>
+                  <th>IP-adres</th>
+                  <th>Apparaat</th>
+                  <th>Land</th>
+                  <th>Plaats</th>
+                  <th>Paginaweergaven</th>
+                  <th>Sessieduur</th>
+                </tr>
+              </thead>
+              <tbody id="stats-recent-body"></tbody>
+            </table>
+          </div>
+        </section>
       </section>
     </dialog>
     <main class="app guest-mode" id="app">
@@ -1486,6 +1545,16 @@
       const adminDialog = document.getElementById("admin-dialog");
       const adminCloseButton = document.getElementById("admin-close-button");
       const adminStatus = document.getElementById("admin-status");
+      const statsOpenButton = document.getElementById("stats-open-button");
+      const statsDialog = document.getElementById("stats-dialog");
+      const statsCloseButton = document.getElementById("stats-close-button");
+      const statsStatus = document.getElementById("stats-status");
+      const statsContent = document.getElementById("stats-content");
+      const statsCards = document.getElementById("stats-cards");
+      const statsDevices = document.getElementById("stats-devices");
+      const statsCountries = document.getElementById("stats-countries");
+      const statsPages = document.getElementById("stats-pages");
+      const statsRecentBody = document.getElementById("stats-recent-body");
       const adminAdminList = document.getElementById("admin-admin-list");
       const adminGuestList = document.getElementById("admin-guest-list");
       const adminInvitationList = document.getElementById("admin-invitation-list");
@@ -1771,6 +1840,7 @@
           currentUserLabel.setAttribute("aria-expanded", "false");
         }
         if (!signedIn && adminDialog.open) adminDialog.close();
+        if (!signedIn && statsDialog.open) statsDialog.close();
         const wasGuestMode = app.classList.contains("guest-mode");
         app.classList.toggle("guest-mode", !authenticated);
         if (wasGuestMode !== !authenticated) {
@@ -1825,6 +1895,14 @@
         loadAccounts();
       });
       adminCloseButton.addEventListener("click", () => adminDialog.close());
+
+      statsOpenButton.addEventListener("click", () => {
+        accountMenu.classList.remove("open");
+        currentUserLabel.setAttribute("aria-expanded", "false");
+        statsDialog.showModal();
+        loadStats();
+      });
+      statsCloseButton.addEventListener("click", () => statsDialog.close());
 
       loginOpenButton.addEventListener("click", () => {
         if (!serverAvailable || signedIn) return;
@@ -2126,6 +2204,122 @@
         }
       }
 
+      function formatStatsDuration(seconds) {
+        const totalSeconds = Math.max(0, Math.round(seconds));
+        const minutes = Math.floor(totalSeconds / 60);
+        const remainingSeconds = totalSeconds % 60;
+        return minutes > 0 ? `${minutes}m ${remainingSeconds}s` : `${remainingSeconds}s`;
+      }
+
+      function renderStatsBreakdown(container, rows, labelKey, emptyText) {
+        container.replaceChildren();
+        if (!rows.length) {
+          const empty = document.createElement("p");
+          empty.className = "stats-empty";
+          empty.textContent = emptyText;
+          container.append(empty);
+          return;
+        }
+        rows.forEach((row) => {
+          const item = document.createElement("div");
+          item.className = "stats-breakdown-row";
+          const label = document.createElement("span");
+          label.textContent = row[labelKey] || "Onbekend";
+          const count = document.createElement("strong");
+          count.textContent = String(row.total);
+          item.append(label, count);
+          container.append(item);
+        });
+      }
+
+      async function loadStats() {
+        statsStatus.hidden = true;
+        statsContent.hidden = true;
+        try {
+          const result = await apiRequest("stats-summary");
+          statsCards.replaceChildren();
+          [
+            { value: result.totalSessions, label: "Bezoeken" },
+            { value: result.uniqueVisitors, label: "Unieke bezoekers" },
+            { value: result.newSessions, label: "Nieuwe bezoeken" },
+            { value: result.returningSessions, label: "Terugkerende bezoeken" },
+            { value: result.totalPageviews, label: "Paginaweergaven" },
+            { value: formatStatsDuration(result.avgDurationSeconds || 0), label: "Gem. sessieduur" }
+          ].forEach(({ value, label }) => {
+            const card = document.createElement("div");
+            card.className = "stats-card";
+            const valueEl = document.createElement("span");
+            valueEl.className = "stats-card-value";
+            valueEl.textContent = String(value);
+            const labelEl = document.createElement("span");
+            labelEl.className = "stats-card-label";
+            labelEl.textContent = label;
+            card.append(valueEl, labelEl);
+            statsCards.append(card);
+          });
+
+          renderStatsBreakdown(statsDevices, result.deviceBreakdown || [], "device", "Nog geen apparaatgegevens.");
+          renderStatsBreakdown(statsCountries, result.countryBreakdown || [], "country", "Nog geen landgegevens.");
+          renderStatsBreakdown(statsPages, result.pageBreakdown || [], "path", "Nog geen paginagegevens.");
+
+          statsRecentBody.replaceChildren();
+          const recentSessions = result.recentSessions || [];
+          if (!recentSessions.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 8;
+            cell.className = "stats-empty";
+            cell.textContent = "Nog geen bezoeken geregistreerd.";
+            row.append(cell);
+            statsRecentBody.append(row);
+          } else {
+            recentSessions.forEach((session) => {
+              const row = document.createElement("tr");
+              const dateCell = document.createElement("td");
+              dateCell.textContent = new Intl.DateTimeFormat("nl-NL", {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit"
+              }).format(new Date(session.startedAt * 1000));
+              const typeCell = document.createElement("td");
+              const badge = document.createElement("span");
+              badge.className = `stats-badge ${session.isReturning ? "returning" : "new"}`;
+              badge.textContent = session.isReturning ? "Terugkerend" : "Nieuw";
+              typeCell.append(badge);
+              const ipCell = document.createElement("td");
+              ipCell.textContent = session.ip;
+              const deviceCell = document.createElement("td");
+              deviceCell.textContent = session.device;
+              const countryCell = document.createElement("td");
+              countryCell.textContent = session.country || "–";
+              const cityCell = document.createElement("td");
+              cityCell.textContent = session.city || "–";
+              const pageViewsCell = document.createElement("td");
+              pageViewsCell.textContent = String(session.pageViews);
+              const durationCell = document.createElement("td");
+              durationCell.textContent = formatStatsDuration(session.durationSeconds);
+              row.append(dateCell, typeCell, ipCell, deviceCell, countryCell, cityCell, pageViewsCell, durationCell);
+              statsRecentBody.append(row);
+            });
+          }
+
+          statsContent.hidden = false;
+        } catch (error) {
+          statsStatus.textContent = error.message;
+          statsStatus.hidden = false;
+        }
+      }
+
+      function trackVisit() {
+        apiRequest("track-visit", {
+          method: "POST",
+          body: JSON.stringify({ path: window.location.pathname + window.location.hash })
+        }).catch((error) => {
+          console.error("Bezoek kon niet worden geregistreerd.", error);
+        });
+      }
+
       adminGuestList.addEventListener("click", (event) => {
         const editButton = event.target.closest("[data-edit-guest]");
         if (editButton) {
@@ -2361,6 +2555,7 @@
           currentUser = typeof session.user === "string" ? session.user : "";
           csrfToken = session.csrfToken || "";
           updateAuthenticationUI();
+          trackVisit();
           if (passwordWasChanged) {
             const url = new URL(window.location.href);
             url.searchParams.delete("password-changed");

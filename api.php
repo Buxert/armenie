@@ -228,6 +228,87 @@ function attachReactions(
     return $entities;
 }
 
+function detectVisitorDevice(string $userAgent): string
+{
+    if (preg_match('/iPad|Tablet(?!.*Mobile)/i', $userAgent)) {
+        return 'tablet';
+    }
+    if (preg_match('/Mobi|Android|iPhone|iPod/i', $userAgent)) {
+        return 'mobiel';
+    }
+    return 'desktop';
+}
+
+function lookupVisitorGeo(string $ip): array
+{
+    $empty = ['country' => null, 'city' => null];
+    if (!function_exists('curl_init') || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        return $empty;
+    }
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        return $empty;
+    }
+    $handle = curl_init('http://ip-api.com/json/' . rawurlencode($ip) . '?fields=status,country,city');
+    if ($handle === false) {
+        return $empty;
+    }
+    curl_setopt_array($handle, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT => 5,
+        CURLOPT_USERAGENT => 'Armenie-reiskaart/1.0',
+    ]);
+    $body = curl_exec($handle);
+    $httpStatus = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
+    curl_close($handle);
+    $data = is_string($body) && $httpStatus === 200 ? json_decode($body, true) : null;
+    if (!is_array($data) || ($data['status'] ?? '') !== 'success') {
+        return $empty;
+    }
+    return [
+        'country' => is_string($data['country'] ?? null) && $data['country'] !== '' ? $data['country'] : null,
+        'city' => is_string($data['city'] ?? null) && $data['city'] !== '' ? $data['city'] : null,
+    ];
+}
+
+function ensureAnalyticsTables(PDO $pdo): void
+{
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS analytics_sessions (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            visitor_id CHAR(36) NOT NULL,
+            is_returning TINYINT(1) NOT NULL DEFAULT 0,
+            ip_address VARCHAR(45) NOT NULL,
+            device VARCHAR(16) NOT NULL,
+            country VARCHAR(80) NULL,
+            city VARCHAR(100) NULL,
+            page_views INT UNSIGNED NOT NULL DEFAULT 1,
+            started_at INT UNSIGNED NOT NULL,
+            last_seen_at INT UNSIGNED NOT NULL,
+            INDEX analytics_sessions_visitor (visitor_id),
+            INDEX analytics_sessions_started (started_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS analytics_pageviews (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            session_id INT UNSIGNED NOT NULL,
+            path VARCHAR(255) NOT NULL,
+            viewed_at INT UNSIGNED NOT NULL,
+            INDEX analytics_pageviews_session (session_id),
+            INDEX analytics_pageviews_viewed (viewed_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS analytics_geo_cache (
+            ip_address VARCHAR(45) NOT NULL PRIMARY KEY,
+            country VARCHAR(80) NULL,
+            city VARCHAR(100) NULL,
+            looked_up_at INT UNSIGNED NOT NULL
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+}
+
 try {
     $configPath = __DIR__ . '/config.php';
     if (!is_file($configPath)) {
@@ -709,6 +790,156 @@ try {
             'canEdit' => $authenticated && isAdminSession($users),
             'user' => $authenticated ? $_SESSION['user'] : null,
             'csrfToken' => $_SESSION['csrf_token'],
+        ]);
+    }
+
+    if ($action === 'track-visit' && $method === 'POST') {
+        requireCsrfToken();
+        $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+        if (!is_string($remoteAddress) || filter_var($remoteAddress, FILTER_VALIDATE_IP) === false) {
+            respond(200, ['tracked' => false]);
+        }
+        ensureAnalyticsTables($pdo);
+        $input = requestData();
+        $path = $input['path'] ?? '/';
+        $path = is_string($path) && $path !== '' ? mb_substr($path, 0, 255) : '/';
+        $userAgent = mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500);
+        $device = detectVisitorDevice($userAgent);
+        $now = time();
+
+        $geoLookup = $pdo->prepare('SELECT country, city, looked_up_at FROM analytics_geo_cache WHERE ip_address = ?');
+        $geoLookup->execute([$remoteAddress]);
+        $geoCache = $geoLookup->fetch();
+        if ($geoCache && (int)$geoCache['looked_up_at'] >= $now - 2592000) {
+            $country = $geoCache['country'];
+            $city = $geoCache['city'];
+        } else {
+            $geo = lookupVisitorGeo($remoteAddress);
+            $country = $geo['country'];
+            $city = $geo['city'];
+            $saveGeo = $pdo->prepare(
+                'INSERT INTO analytics_geo_cache (ip_address, country, city, looked_up_at) VALUES (?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE country = VALUES(country), city = VALUES(city), looked_up_at = VALUES(looked_up_at)'
+            );
+            $saveGeo->execute([$remoteAddress, $country, $city, $now]);
+        }
+
+        $visitorId = $_COOKIE['av'] ?? '';
+        if (!is_string($visitorId) || !preg_match('/^[0-9a-f-]{36}$/i', $visitorId)) {
+            $visitorId = sprintf(
+                '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+                random_int(0, 0xffff),
+                random_int(0, 0xffff),
+                random_int(0, 0xffff),
+                random_int(0, 0x0fff) | 0x4000,
+                random_int(0, 0x3fff) | 0x8000,
+                random_int(0, 0xffff),
+                random_int(0, 0xffff),
+                random_int(0, 0xffff)
+            );
+            setcookie('av', $visitorId, [
+                'expires' => $now + 63072000,
+                'path' => '/',
+                'httponly' => true,
+                'secure' => true,
+                'samesite' => 'Strict',
+            ]);
+        }
+
+        $sessionIdCookie = $_COOKIE['as'] ?? '';
+        $sessionId = is_string($sessionIdCookie) && ctype_digit($sessionIdCookie) ? (int)$sessionIdCookie : 0;
+        $existingSession = null;
+        if ($sessionId > 0) {
+            $findSession = $pdo->prepare(
+                'SELECT id, last_seen_at FROM analytics_sessions WHERE id = ? AND visitor_id = ?'
+            );
+            $findSession->execute([$sessionId, $visitorId]);
+            $existingSession = $findSession->fetch();
+            if ($existingSession && (int)$existingSession['last_seen_at'] < $now - 1800) {
+                $existingSession = null;
+            }
+        }
+
+        if ($existingSession) {
+            $updateSession = $pdo->prepare(
+                'UPDATE analytics_sessions SET last_seen_at = ?, page_views = page_views + 1 WHERE id = ?'
+            );
+            $updateSession->execute([$now, $sessionId]);
+        } else {
+            $countPrevious = $pdo->prepare('SELECT COUNT(*) FROM analytics_sessions WHERE visitor_id = ?');
+            $countPrevious->execute([$visitorId]);
+            $isReturning = ((int)$countPrevious->fetchColumn()) > 0 ? 1 : 0;
+            $insertSession = $pdo->prepare(
+                'INSERT INTO analytics_sessions
+                    (visitor_id, is_returning, ip_address, device, country, city, page_views, started_at, last_seen_at)
+                 VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)'
+            );
+            $insertSession->execute([$visitorId, $isReturning, $remoteAddress, $device, $country, $city, $now, $now]);
+            $sessionId = (int)$pdo->lastInsertId();
+            setcookie('as', (string)$sessionId, [
+                'expires' => $now + 1800,
+                'path' => '/',
+                'httponly' => true,
+                'secure' => true,
+                'samesite' => 'Strict',
+            ]);
+        }
+
+        $insertPageview = $pdo->prepare(
+            'INSERT INTO analytics_pageviews (session_id, path, viewed_at) VALUES (?, ?, ?)'
+        );
+        $insertPageview->execute([$sessionId, $path, $now]);
+
+        respond(200, ['tracked' => true]);
+    }
+
+    if ($action === 'stats-summary' && $method === 'GET') {
+        requireEditorAuthentication($users);
+        ensureAnalyticsTables($pdo);
+
+        $totalSessions = (int)$pdo->query('SELECT COUNT(*) FROM analytics_sessions')->fetchColumn();
+        $uniqueVisitors = (int)$pdo->query('SELECT COUNT(DISTINCT visitor_id) FROM analytics_sessions')->fetchColumn();
+        $returningSessions = (int)$pdo->query('SELECT COUNT(*) FROM analytics_sessions WHERE is_returning = 1')->fetchColumn();
+        $totalPageviews = (int)$pdo->query('SELECT COUNT(*) FROM analytics_pageviews')->fetchColumn();
+        $avgDurationSeconds = $pdo->query('SELECT AVG(last_seen_at - started_at) FROM analytics_sessions')->fetchColumn();
+
+        $deviceBreakdown = $pdo->query(
+            'SELECT device, COUNT(*) AS total FROM analytics_sessions GROUP BY device ORDER BY total DESC'
+        )->fetchAll();
+        $countryBreakdown = $pdo->query(
+            "SELECT country, COUNT(*) AS total FROM analytics_sessions
+             WHERE country IS NOT NULL AND country <> '' GROUP BY country ORDER BY total DESC LIMIT 10"
+        )->fetchAll();
+        $pageBreakdown = $pdo->query(
+            'SELECT path, COUNT(*) AS total FROM analytics_pageviews GROUP BY path ORDER BY total DESC LIMIT 10'
+        )->fetchAll();
+        $recentSessions = $pdo->query(
+            'SELECT id, is_returning, ip_address, device, country, city, page_views, started_at, last_seen_at
+             FROM analytics_sessions ORDER BY started_at DESC LIMIT 50'
+        )->fetchAll();
+
+        respond(200, [
+            'totalSessions' => $totalSessions,
+            'uniqueVisitors' => $uniqueVisitors,
+            'newSessions' => $totalSessions - $returningSessions,
+            'returningSessions' => $returningSessions,
+            'totalPageviews' => $totalPageviews,
+            'avgDurationSeconds' => $avgDurationSeconds !== false ? (int)round((float)$avgDurationSeconds) : 0,
+            'deviceBreakdown' => $deviceBreakdown,
+            'countryBreakdown' => $countryBreakdown,
+            'pageBreakdown' => $pageBreakdown,
+            'recentSessions' => array_map(static function (array $row): array {
+                return [
+                    'isReturning' => (bool)$row['is_returning'],
+                    'ip' => $row['ip_address'],
+                    'device' => $row['device'],
+                    'country' => $row['country'],
+                    'city' => $row['city'],
+                    'pageViews' => (int)$row['page_views'],
+                    'startedAt' => (int)$row['started_at'],
+                    'durationSeconds' => max(0, (int)$row['last_seen_at'] - (int)$row['started_at']),
+                ];
+            }, $recentSessions),
         ]);
     }
 
