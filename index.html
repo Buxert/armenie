@@ -635,12 +635,13 @@
       .timeline-weather-period span { color: var(--muted); font-size: 9px; }
       .timeline-weather-period strong { color: var(--forest-deep); font-size: 13px; font-weight: 750; }
       .timeline-weather-message { margin: 0; color: #56594e; font-size: 11px; line-height: 1.5; }
-      .timeline-status-toggle { order: 3; padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
+      .timeline-status-toggle { padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-status-toggle:hover { background: #e9eee2; }
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
-      .timeline-edit-toggle { order: 2; padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
+      .timeline-edit-toggle { margin-top: 2px; padding: 7px 12px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 650; }
       .timeline-edit-toggle:hover { background: #e9eee2; }
       .timeline-edit-toggle:disabled { cursor: wait; opacity: .6; }
+      .timeline-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
       .timeline-form { display: grid; gap: 11px; }
       .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
       .timeline-rich-field { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
@@ -3287,14 +3288,6 @@
               renderTimeline();
             });
             heading.append(editToggleButton);
-            if (dayEditing) {
-              const statusButton = document.createElement("button");
-              statusButton.className = "timeline-status-toggle";
-              statusButton.type = "button";
-              statusButton.dataset.toggleDayStatus = day.day_date;
-              statusButton.textContent = completed ? "Terug naar planning" : "Zet om naar dagverslag";
-              heading.append(statusButton);
-            }
           }
           const badge = document.createElement("span");
           badge.className = "timeline-badge";
@@ -3674,11 +3667,19 @@
             photoHelp.textContent = "Maximaal 5 foto’s per dag. Grote foto’s worden verkleind voordat ze worden geüpload.";
             form.append(photoHelp);
 
+            const formActions = document.createElement("div");
+            formActions.className = "timeline-form-actions";
             const saveButton = document.createElement("button");
             saveButton.className = "timeline-save";
             saveButton.type = "submit";
             saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
-            form.append(saveButton);
+            const statusButton = document.createElement("button");
+            statusButton.className = "timeline-status-toggle";
+            statusButton.type = "button";
+            statusButton.dataset.toggleDayStatus = day.day_date;
+            statusButton.textContent = completed ? "Terug naar planning" : "Zet om naar dagverslag";
+            formActions.append(saveButton, statusButton);
+            form.append(formActions);
           }
           const commentsSection = document.createElement("section");
           commentsSection.className = "timeline-comments";
