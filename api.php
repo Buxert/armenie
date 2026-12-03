@@ -27,21 +27,52 @@ function requestData(): array
     return $data;
 }
 
-function isAuthenticatedSession(array $users): bool
+function isAdminSession(array $users): bool
 {
     $username = $_SESSION['user'] ?? null;
     $sessionPasswordHash = $_SESSION['password_hash'] ?? null;
     return !empty($_SESSION['authenticated'])
+        && ($_SESSION['role'] ?? 'admin') === 'admin'
         && is_string($username)
         && isset($users[$username])
         && is_string($sessionPasswordHash)
         && hash_equals($users[$username], $sessionPasswordHash);
 }
 
-function requireAuthentication(array $users): void
+function isAuthenticatedSession(array $users, PDO $pdo): bool
 {
-    if (!isAuthenticatedSession($users)) {
+    if (isAdminSession($users)) {
+        return true;
+    }
+    if (empty($_SESSION['authenticated']) || ($_SESSION['role'] ?? '') !== 'guest') {
+        return false;
+    }
+    $email = $_SESSION['email'] ?? null;
+    $sessionPasswordHash = $_SESSION['password_hash'] ?? null;
+    if (!is_string($email) || !is_string($sessionPasswordHash)) {
+        return false;
+    }
+    $account = $pdo->prepare('SELECT display_name, password_hash FROM guest_accounts WHERE email = ?');
+    $account->execute([$email]);
+    $row = $account->fetch();
+    if (!$row || !hash_equals($row['password_hash'], $sessionPasswordHash)) {
+        return false;
+    }
+    $_SESSION['user'] = $row['display_name'];
+    return true;
+}
+
+function requireAuthentication(array $users, PDO $pdo): void
+{
+    if (!isAuthenticatedSession($users, $pdo)) {
         respond(401, ['error' => 'Log eerst in om de gedeelde reis-app te gebruiken.']);
+    }
+}
+
+function requireEditorAuthentication(array $users): void
+{
+    if (!isAdminSession($users)) {
+        respond(403, ['error' => 'Alleen Benoit en Joeri kunnen de reisgegevens bewerken.']);
     }
 }
 
@@ -69,6 +100,41 @@ function attachHighlightComments(PDO $pdo, array $highlights): array
     }
     unset($highlight);
     return $highlights;
+}
+
+function attachPhotoComments(PDO $pdo, array $photos, string $photoType): array
+{
+    if (!$photos) {
+        return [];
+    }
+    $photoIds = array_values(array_filter(
+        array_column($photos, 'id'),
+        static fn ($id): bool => is_string($id)
+    ));
+    if (!$photoIds) {
+        return $photos;
+    }
+    $placeholders = implode(',', array_fill(0, count($photoIds), '?'));
+    $statement = $pdo->prepare(
+        "SELECT id, photo_id, author, content, created_at
+         FROM photo_comments WHERE photo_type = ? AND photo_id IN ($placeholders)
+         ORDER BY created_at"
+    );
+    $statement->execute([$photoType, ...$photoIds]);
+    $commentsByPhoto = [];
+    foreach ($statement->fetchAll() as $comment) {
+        $commentsByPhoto[$comment['photo_id']][] = [
+            'id' => $comment['id'],
+            'author' => $comment['author'],
+            'content' => $comment['content'],
+            'created_at' => $comment['created_at'],
+        ];
+    }
+    foreach ($photos as &$photo) {
+        $photo['comments'] = $commentsByPhoto[$photo['id']] ?? [];
+    }
+    unset($photo);
+    return $photos;
 }
 
 try {
@@ -115,6 +181,14 @@ try {
             window_started_at INT UNSIGNED NOT NULL,
             attempts SMALLINT UNSIGNED NOT NULL,
             INDEX login_rate_limits_window (window_started_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS guest_accounts (
+            email VARCHAR(254) NOT NULL PRIMARY KEY,
+            display_name VARCHAR(20) NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
@@ -188,6 +262,17 @@ try {
             INDEX highlight_comments_highlight (highlight_id, created_at),
             CONSTRAINT highlight_comments_highlight_fk FOREIGN KEY (highlight_id)
                 REFERENCES highlights (id) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS photo_comments (
+            id CHAR(32) NOT NULL PRIMARY KEY,
+            photo_type VARCHAR(12) NOT NULL,
+            photo_id CHAR(32) NOT NULL,
+            author VARCHAR(20) NOT NULL,
+            content VARCHAR(1000) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX photo_comments_photo (photo_type, photo_id, created_at)
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
@@ -500,10 +585,98 @@ try {
 
     if ($action === 'session' && $method === 'GET') {
         $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
-        $authenticated = isAuthenticatedSession($users);
+        $authenticated = isAuthenticatedSession($users, $pdo);
         respond(200, [
             'authenticated' => $authenticated,
+            'canEdit' => $authenticated && isAdminSession($users),
             'user' => $authenticated ? $_SESSION['user'] : null,
+            'csrfToken' => $_SESSION['csrf_token'],
+        ]);
+    }
+
+    if ($action === 'register' && $method === 'POST') {
+        requireCsrfToken();
+        $now = time();
+        $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+        if (!is_string($remoteAddress) || filter_var($remoteAddress, FILTER_VALIDATE_IP) === false) {
+            respond(503, ['error' => 'Het serveradres voor de accountbeveiliging kon niet worden bepaald.']);
+        }
+        $ipHash = hash_hmac(
+            'sha256',
+            $remoteAddress,
+            $dbConfig['password'] . $users['Joeri'] . $users['Benoit']
+        );
+        $rateLimit = $pdo->prepare(
+            'INSERT INTO login_rate_limits (ip_hash, window_started_at, attempts)
+             VALUES (?, ?, 1)
+             ON DUPLICATE KEY UPDATE
+                 attempts = IF(window_started_at <= ?, 1, attempts + 1),
+                 window_started_at = IF(window_started_at <= ?, ?, window_started_at)'
+        );
+        $rateLimit->execute([$ipHash, $now, $now - 900, $now - 900, $now]);
+        $rateLimitStatus = $pdo->prepare(
+            'SELECT window_started_at, attempts FROM login_rate_limits WHERE ip_hash = ?'
+        );
+        $rateLimitStatus->execute([$ipHash]);
+        $rate = $rateLimitStatus->fetch();
+        if (!$rate) {
+            throw new RuntimeException('Registratie rate limit kon niet worden opgeslagen.');
+        }
+        if ((int)$rate['attempts'] > 10) {
+            $retryAfter = max(1, (int)$rate['window_started_at'] + 900 - $now);
+            header('Retry-After: ' . $retryAfter);
+            respond(429, ['error' => 'Te veel accountaanvragen vanaf dit netwerk. Probeer het later opnieuw.']);
+        }
+
+        $input = requestData();
+        $name = trim(is_string($input['name'] ?? null) ? $input['name'] : '');
+        $email = strtolower(trim(is_string($input['email'] ?? null) ? $input['email'] : ''));
+        $password = $input['password'] ?? null;
+        if (
+            $name === '' ||
+            mb_strlen($name) > 20 ||
+            in_array(mb_strtolower($name), ['benoit', 'joeri'], true) ||
+            !is_string($password) ||
+            strlen($password) < 12 ||
+            strlen($password) > 72 ||
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false
+        ) {
+            respond(400, ['error' => 'Vul een geldige naam, een e-mailadres en een wachtwoord van 12 tot 72 bytes in.']);
+        }
+        $existingAdminEmail = $pdo->prepare('SELECT 1 FROM account_emails WHERE email = ?');
+        $existingAdminEmail->execute([$email]);
+        if ($existingAdminEmail->fetchColumn()) {
+            respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+        }
+        try {
+            $createAccount = $pdo->prepare(
+                'INSERT INTO guest_accounts (email, display_name, password_hash) VALUES (?, ?, ?)'
+            );
+            $createAccount->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT)]);
+        } catch (PDOException $error) {
+            if ($error->getCode() === '23000') {
+                respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+            }
+            throw $error;
+        }
+
+        $account = $pdo->prepare('SELECT password_hash FROM guest_accounts WHERE email = ?');
+        $account->execute([$email]);
+        $passwordHash = $account->fetchColumn();
+        if (!is_string($passwordHash)) {
+            throw new RuntimeException('Het nieuwe account kon niet worden geladen.');
+        }
+        session_regenerate_id(true);
+        $_SESSION['authenticated'] = true;
+        $_SESSION['role'] = 'guest';
+        $_SESSION['email'] = $email;
+        $_SESSION['user'] = $name;
+        $_SESSION['password_hash'] = $passwordHash;
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        respond(201, [
+            'authenticated' => true,
+            'canEdit' => false,
+            'user' => $name,
             'csrfToken' => $_SESSION['csrf_token'],
         ]);
     }
@@ -549,12 +722,19 @@ try {
         $input = requestData();
         $username = $input['username'] ?? null;
         $password = $input['password'] ?? null;
-        if (
-            !is_string($username) ||
-            !isset($users[$username]) ||
-            !is_string($password) ||
-            !password_verify($password, $users[$username])
-        ) {
+        $isAdmin = is_string($username)
+            && isset($users[$username])
+            && is_string($password)
+            && password_verify($password, $users[$username]);
+        $guestAccount = null;
+        if (!$isAdmin && is_string($username) && is_string($password)) {
+            $findGuest = $pdo->prepare(
+                'SELECT email, display_name, password_hash FROM guest_accounts WHERE email = ?'
+            );
+            $findGuest->execute([strtolower(trim($username))]);
+            $guestAccount = $findGuest->fetch();
+        }
+        if (!$isAdmin && (!$guestAccount || !password_verify($password, $guestAccount['password_hash']))) {
             respond(401, ['error' => 'Gebruikersnaam of wachtwoord klopt niet.']);
         }
 
@@ -562,10 +742,17 @@ try {
         $clearRateLimit->execute([$ipHash]);
         session_regenerate_id(true);
         $_SESSION['authenticated'] = true;
-        $_SESSION['user'] = $username;
-        $_SESSION['password_hash'] = $users[$username];
+        $_SESSION['role'] = $isAdmin ? 'admin' : 'guest';
+        $_SESSION['user'] = $isAdmin ? $username : $guestAccount['display_name'];
+        $_SESSION['email'] = $isAdmin ? null : $guestAccount['email'];
+        $_SESSION['password_hash'] = $isAdmin ? $users[$username] : $guestAccount['password_hash'];
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        respond(200, ['authenticated' => true, 'user' => $username, 'csrfToken' => $_SESSION['csrf_token']]);
+        respond(200, [
+            'authenticated' => true,
+            'canEdit' => $isAdmin,
+            'user' => $_SESSION['user'],
+            'csrfToken' => $_SESSION['csrf_token'],
+        ]);
     }
 
     if ($action === 'password-reset-request' && $method === 'POST') {
@@ -691,7 +878,7 @@ try {
     }
 
     if ($action === 'logout' && $method === 'POST') {
-        requireAuthentication($users);
+        requireAuthentication($users, $pdo);
         requireCsrfToken();
         $_SESSION = [];
         if (!session_regenerate_id(true)) {
@@ -702,11 +889,15 @@ try {
     }
 
     if ($method === 'POST') {
-        requireAuthentication($users);
+        if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'photo-comment-save'], true)) {
+            requireAuthentication($users, $pdo);
+        } else {
+            requireEditorAuthentication($users);
+        }
     }
 
     if ($action === 'helpful-links' && $method === 'GET') {
-        requireAuthentication($users);
+        requireEditorAuthentication($users);
         $links = $pdo->query(
             'SELECT id, title, url FROM helpful_links ORDER BY created_at, title'
         )->fetchAll();
@@ -795,7 +986,7 @@ try {
     }
 
     if ($action === 'roadtrip' && $method === 'GET') {
-        requireAuthentication($users);
+        requireEditorAuthentication($users);
         $routeStops = [
             [
                 'id' => 'route-yerevan',
@@ -1064,6 +1255,10 @@ try {
                 'author' => $photo['author'],
             ];
         }
+        foreach ($days as &$day) {
+            $day['photos'] = attachPhotoComments($pdo, $day['photos'], 'day');
+        }
+        unset($day);
         respond(200, ['days' => $days]);
     }
 
@@ -1666,7 +1861,7 @@ try {
             }
         }
 
-        $highlightQuery = isAuthenticatedSession($users)
+        $highlightQuery = isAdminSession($users) || isAuthenticatedSession($users, $pdo)
             ? "SELECT id, name, address, description, created_by, color, lat, lng
                FROM highlights ORDER BY name"
             : "SELECT id, name, address, description, created_by, color, lat, lng
@@ -1696,7 +1891,23 @@ try {
                 $rows[$highlightIndexes[$photo['highlight_id']]]['photos'][] = ['id' => $photo['id']];
             }
         }
-        if (isAuthenticatedSession($users)) {
+        $allPhotos = [];
+        foreach ($rows as $row) {
+            $allPhotos = array_merge($allPhotos, $row['photos']);
+        }
+        $photosWithComments = attachPhotoComments($pdo, $allPhotos, 'highlight');
+        $photosById = [];
+        foreach ($photosWithComments as $photo) {
+            $photosById[$photo['id']] = $photo;
+        }
+        foreach ($rows as &$row) {
+            $row['photos'] = array_map(
+                static fn ($photo): array => $photosById[$photo['id']],
+                $row['photos']
+            );
+        }
+        unset($row);
+        if (isAuthenticatedSession($users, $pdo)) {
             $rows = attachHighlightComments($pdo, $rows);
         } else {
             foreach ($rows as &$row) {
@@ -1845,6 +2056,40 @@ try {
             'INSERT INTO highlight_comments (id, highlight_id, author, content) VALUES (?, ?, ?, ?)'
         );
         $statement->execute([$id, $highlightId, $_SESSION['user'], $content]);
+        respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'photo-comment-save' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $photoType = $input['photoType'] ?? null;
+        $photoId = $input['photoId'] ?? null;
+        $contentValue = $input['content'] ?? null;
+        if (
+            !is_string($photoType) ||
+            !in_array($photoType, ['day', 'highlight'], true) ||
+            !is_string($photoId) ||
+            !preg_match('/^[a-f0-9]{32}$/', $photoId) ||
+            !is_string($contentValue)
+        ) {
+            respond(400, ['error' => 'Ongeldige foto-opmerking.']);
+        }
+        $content = trim($contentValue);
+        if ($content === '' || mb_strlen($content) > 1000) {
+            respond(400, ['error' => 'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.']);
+        }
+        $photoExists = $photoType === 'day'
+            ? $pdo->prepare('SELECT 1 FROM travel_day_photos WHERE id = ? UNION SELECT 1 FROM travel_photos WHERE id = ?')
+            : $pdo->prepare('SELECT 1 FROM highlight_photos WHERE id = ?');
+        $photoExists->execute($photoType === 'day' ? [$photoId, $photoId] : [$photoId]);
+        if (!$photoExists->fetchColumn()) {
+            respond(404, ['error' => 'Deze foto bestaat niet meer.']);
+        }
+        $id = bin2hex(random_bytes(16));
+        $saveComment = $pdo->prepare(
+            'INSERT INTO photo_comments (id, photo_type, photo_id, author, content) VALUES (?, ?, ?, ?, ?)'
+        );
+        $saveComment->execute([$id, $photoType, $photoId, $_SESSION['user'], $content]);
         respond(201, ['id' => $id]);
     }
 

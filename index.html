@@ -583,6 +583,7 @@
       .timeline-day-title-group { min-width: 0; }
       .timeline-day-date { margin: 0 0 4px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
       .timeline-badge { flex: 0 0 auto; margin-top: 2px; padding: 7px 12px; color: #405235; background: #e9eee2; border: 1px solid #cbd6bd; border-radius: 20px; box-shadow: 0 2px 6px rgba(37, 41, 31, .09); font-size: 12px; font-weight: 750; letter-spacing: .01em; }
+      .timeline-day:nth-child(even):not(.completed) .timeline-badge { background: #f7f0e5; border-color: #e6d7c2; }
       .timeline-day.completed .timeline-badge { color: #fff; background: #526443; border-color: #405235; box-shadow: 0 3px 8px rgba(37, 41, 31, .17); }
       .timeline-public-highlights { display: grid; gap: 8px; }
       .timeline-public-highlight { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; color: var(--forest-deep); text-align: left; background: #f7f5ef; border: 1px solid #e8e4da; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 650; }
@@ -650,6 +651,12 @@
       .timeline-comment-form { display: grid; gap: 6px; }
       .timeline-comment-form textarea { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
       .timeline-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
+      .photo-comments { display: grid; gap: 6px; margin-top: 6px; }
+      .photo-comments .comment-list { display: grid; gap: 5px; }
+      .photo-comment-form { display: grid; gap: 5px; }
+      .photo-comment-form label { display: grid; gap: 4px; color: #56594e; font-size: 10px; font-weight: 650; }
+      .photo-comment-form textarea { width: 100%; min-height: 42px; padding: 6px 7px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 11px; resize: vertical; }
+      .photo-comment-form button { justify-self: start; padding: 5px 8px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-photo-button { display: flex; width: 100%; height: 180px; align-items: center; justify-content: center; overflow: hidden; padding: 5px; background: #efede5; border: 1px solid #e3dfd4; border-radius: 7px; cursor: zoom-in; }
       .timeline-photo-button img { display: block; width: auto; height: auto; max-width: 100%; max-height: 168px; object-fit: contain; }
       .timeline-photo-button:hover { border-color: #9baa8d; }
@@ -660,9 +667,9 @@
       .timeline-inline-photo-button { padding: 6px 9px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 6px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; }
       .timeline-inline-photo-button:hover { background: #e9eee2; }
       .timeline-inline-photo-input { display: none !important; }
-      .timeline-photo-lightbox { width: min(96vw, 1200px); max-width: 96vw; max-height: 94vh; padding: 42px 12px 12px; color: #fff; background: #171914; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; }
+      .timeline-photo-lightbox { width: fit-content; max-width: min(96vw, 1200px); max-height: 94vh; padding: 8px; color: #fff; background: #171914; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; }
       .timeline-photo-lightbox::backdrop { background: rgba(15, 17, 14, .88); }
-      .timeline-photo-lightbox img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(94vh - 60px); object-fit: contain; }
+      .timeline-photo-lightbox img { display: block; width: auto; height: auto; max-width: min(calc(96vw - 18px), 1182px); max-height: calc(94vh - 18px); object-fit: contain; }
       .timeline-photo-lightbox-close { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; color: #fff; background: transparent; border: 0; border-radius: 50%; cursor: pointer; font-size: 24px; line-height: 1; }
       .timeline-photo-lightbox-close:hover { background: rgba(255,255,255,.15); }
       .timeline-photo-lightbox-nav { position: absolute; top: 50%; width: 42px; height: 42px; color: white; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); border-radius: 50%; cursor: pointer; font-size: 25px; transform: translateY(-50%); }
@@ -1027,15 +1034,28 @@
         <button class="login-dialog-close" id="login-close-button" type="button" aria-label="Inlogvenster sluiten">×</button>
       </div>
       <form class="login-form" id="login-form" hidden>
-        <label class="login-label" for="login-username">Gebruiker</label>
-        <input id="login-username" name="username" type="text" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam" required>
+        <label class="login-label" for="login-username">Gebruikersnaam of e-mailadres</label>
+        <input id="login-username" name="username" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam of e-mailadres" required>
         <label class="login-label" for="shared-password">Wachtwoord</label>
         <div class="login-row">
           <input id="shared-password" type="password" name="password" autocomplete="current-password" required>
           <button type="submit">Inloggen</button>
         </div>
         <button class="login-link" id="forgot-password-button" type="button">Wachtwoord vergeten?</button>
+        <button class="login-link" id="register-open-button" type="button">Nog geen account? Maak er een aan</button>
         <p class="login-error" id="login-error" hidden></p>
+      </form>
+      <form class="login-form" id="register-form" hidden>
+        <p class="login-help">Maak een account aan om op de reis, highlights en foto’s te reageren. Je kunt niets bewerken.</p>
+        <label class="login-label" for="register-name">Naam</label>
+        <input id="register-name" name="name" type="text" maxlength="20" autocomplete="name" required>
+        <label class="login-label" for="register-email">E-mailadres</label>
+        <input id="register-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+        <label class="login-label" for="register-password">Wachtwoord</label>
+        <input id="register-password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+        <button type="submit">Account aanmaken</button>
+        <p class="login-error" id="register-status" aria-live="polite" hidden></p>
+        <button class="login-link" id="register-cancel-button" type="button">Terug naar inloggen</button>
       </form>
       <form class="login-form" id="password-reset-request-form" hidden>
         <p class="login-help">Vul het e-mailadres van je account in. Als het bekend is, sturen we een resetlink.</p>
@@ -1348,6 +1368,13 @@
       const passwordInput = document.getElementById("shared-password");
       const loginError = document.getElementById("login-error");
       const loginHeading = document.getElementById("login-heading");
+      const registerForm = document.getElementById("register-form");
+      const registerName = document.getElementById("register-name");
+      const registerEmail = document.getElementById("register-email");
+      const registerPassword = document.getElementById("register-password");
+      const registerStatus = document.getElementById("register-status");
+      const registerOpenButton = document.getElementById("register-open-button");
+      const registerCancelButton = document.getElementById("register-cancel-button");
       const forgotPasswordButton = document.getElementById("forgot-password-button");
       const passwordResetRequestForm = document.getElementById("password-reset-request-form");
       const passwordResetEmail = document.getElementById("password-reset-email");
@@ -1426,6 +1453,7 @@
       let helpfulLinks = [];
       let serverAvailable = true;
       let authenticated = false;
+      let signedIn = false;
       let currentUser = "";
       let timelineDays = [];
       let activeTimelineDate = null;
@@ -1522,7 +1550,7 @@
 
       helpfulLinkForm.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (!authenticated) return;
+        if (!signedIn) return;
         const submitButton = helpfulLinkForm.querySelector("button[type=submit]");
         submitButton.disabled = true;
         helpfulLinksStatus.hidden = true;
@@ -1604,13 +1632,13 @@
       });
 
       function updateAuthenticationUI() {
-        loginForm.hidden = !serverAvailable || authenticated;
-        loginOpenButton.hidden = authenticated;
+        loginForm.hidden = !serverAvailable || signedIn;
+        loginOpenButton.hidden = signedIn;
         loginOpenButton.disabled = !serverAvailable;
         loginOpenButton.title = serverAvailable ? "" : "Inloggen is niet beschikbaar zolang de database niet bereikbaar is.";
-        logoutButton.hidden = !authenticated;
-        currentUserLabel.hidden = !authenticated;
-        currentUserLabel.textContent = authenticated ? `Ingelogd als ${currentUser}.` : "";
+        logoutButton.hidden = !signedIn;
+        currentUserLabel.hidden = !signedIn;
+        currentUserLabel.textContent = signedIn ? `Ingelogd als ${currentUser}.` : "";
         const wasGuestMode = app.classList.contains("guest-mode");
         app.classList.toggle("guest-mode", !authenticated);
         if (wasGuestMode !== !authenticated) {
@@ -1622,30 +1650,46 @@
           setTimelineStatus("Openbare reisplanning met geplande en bezochte highlights.");
           setRoadtripVisibility(false);
         }
-        document.querySelectorAll(".highlight-actions, .popup-actions, .highlight-comment-form").forEach((actions) => {
+        document.querySelectorAll(".highlight-actions, .popup-actions").forEach((actions) => {
           actions.hidden = !authenticated;
         });
-        if (authenticated && loginDialog.open) loginDialog.close();
+        document.querySelectorAll(".highlight-comment-form").forEach((form) => {
+          form.hidden = !signedIn;
+        });
+        if (signedIn && loginDialog.open) loginDialog.close();
         renderHelpfulLinks();
       }
 
       function showLoginForm(form) {
         loginForm.hidden = form !== "login";
+        registerForm.hidden = form !== "register";
         passwordResetRequestForm.hidden = form !== "request";
         passwordResetForm.hidden = form !== "reset";
         loginHeading.textContent = form === "login"
           ? "Inloggen"
-          : form === "request" ? "Wachtwoord vergeten" : "Nieuw wachtwoord";
+          : form === "register"
+            ? "Account aanmaken"
+            : form === "request" ? "Wachtwoord vergeten" : "Nieuw wachtwoord";
       }
 
       loginOpenButton.addEventListener("click", () => {
-        if (!serverAvailable || authenticated) return;
+        if (!serverAvailable || signedIn) return;
         showLoginForm("login");
         loginDialog.showModal();
         usernameInput.focus();
       });
 
       loginCloseButton.addEventListener("click", () => loginDialog.close());
+      registerOpenButton.addEventListener("click", () => {
+        registerForm.reset();
+        registerStatus.hidden = true;
+        showLoginForm("register");
+        registerName.focus();
+      });
+      registerCancelButton.addEventListener("click", () => {
+        showLoginForm("login");
+        usernameInput.focus();
+      });
       forgotPasswordButton.addEventListener("click", () => {
         passwordResetRequestForm.reset();
         passwordResetRequestStatus.hidden = true;
@@ -1810,6 +1854,7 @@
           console.error("De gedeelde gegevens konden niet worden ververst.", error);
           if (error.status === 401) {
             authenticated = false;
+            signedIn = false;
             csrfToken = "";
             updateAuthenticationUI();
             if (timelineDays.length > 0) renderTimeline();
@@ -1836,6 +1881,7 @@
           console.error("Highlight kon niet worden opgeslagen.", error);
           if (error.status === 401) {
             authenticated = false;
+            signedIn = false;
             csrfToken = "";
             updateAuthenticationUI();
             if (timelineDays.length > 0) renderTimeline();
@@ -1863,6 +1909,7 @@
           console.error("Highlight kon niet worden verwijderd.", error);
           if (error.status === 401) {
             authenticated = false;
+            signedIn = false;
             csrfToken = "";
             updateAuthenticationUI();
             if (timelineDays.length > 0) renderTimeline();
@@ -1881,7 +1928,8 @@
         try {
           const session = await apiRequest("session");
           serverAvailable = true;
-          authenticated = session.authenticated;
+          signedIn = Boolean(session.authenticated);
+          authenticated = Boolean(session.canEdit);
           currentUser = typeof session.user === "string" ? session.user : "";
           csrfToken = session.csrfToken || "";
           updateAuthenticationUI();
@@ -1930,21 +1978,59 @@
             method: "POST",
             body: JSON.stringify({ username: usernameInput.value, password: passwordInput.value })
           });
-          authenticated = true;
+          signedIn = Boolean(result.authenticated);
+          authenticated = Boolean(result.canEdit);
           currentUser = result.user;
           csrfToken = result.csrfToken;
           passwordInput.value = "";
           updateAuthenticationUI();
           if (timelineDays.length > 0) renderTimeline();
           const sharedResult = await refreshSharedHighlights();
-          await migrateLocalHighlightsIfNeeded(sharedResult);
-          await loadRoadtripRoute();
+          if (authenticated) {
+            await migrateLocalHighlightsIfNeeded(sharedResult);
+            await loadRoadtripRoute();
+          }
           await loadTimeline();
-          await loadHelpfulLinks();
-          setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
+          if (authenticated) await loadHelpfulLinks();
+          setSyncStatus(authenticated
+            ? "Verbonden met de gedeelde kaart."
+            : "Ingelogd. Je kunt nu reageren op de reis, highlights en foto’s.", "shared");
         } catch (error) {
           loginError.textContent = error.message;
           loginError.hidden = false;
+        }
+      });
+
+      registerForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        registerStatus.hidden = true;
+        const submitButton = registerForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          const result = await apiRequest("register", {
+            method: "POST",
+            body: JSON.stringify({
+              name: registerName.value,
+              email: registerEmail.value,
+              password: registerPassword.value
+            })
+          });
+          signedIn = Boolean(result.authenticated);
+          authenticated = Boolean(result.canEdit);
+          currentUser = result.user;
+          csrfToken = result.csrfToken;
+          registerForm.reset();
+          updateAuthenticationUI();
+          if (timelineDays.length > 0) renderTimeline();
+          await refreshSharedHighlights();
+          await loadTimeline();
+          setSyncStatus("Account aangemaakt. Je kunt nu reageren op de reis, highlights en foto’s.", "shared");
+        } catch (error) {
+          registerStatus.textContent = error.message;
+          registerStatus.className = "login-error";
+          registerStatus.hidden = false;
+        } finally {
+          submitButton.disabled = false;
         }
       });
 
@@ -1958,6 +2044,7 @@
           return;
         }
         authenticated = false;
+        signedIn = false;
         currentUser = "";
         csrfToken = result.csrfToken;
         map.closePopup();
@@ -2182,14 +2269,24 @@
         return `api.php?action=timeline-photo&id=${encodeURIComponent(photo.id)}${variantParameter}`;
       }
 
-      function timelinePhotoMarkup(photo, altText, inline = false, group = "") {
+      function photoCommentsMarkup(photo, photoType) {
+        if (!signedIn) return "";
+        const comments = Array.isArray(photo.comments)
+          ? photo.comments.map((comment) => commentMarkup(comment, "photo")).join("")
+          : "";
+        const emptyMessage = comments ? "" : '<p class="timeline-hint">Nog geen reacties op deze foto.</p>';
+        return `<section class="photo-comments"><div class="comment-list">${comments}${emptyMessage}</div><div class="photo-comment-form"><label>Reageren op deze foto<textarea maxlength="1000" data-photo-comment-textarea></textarea></label><button type="button" data-photo-comment-submit data-photo-id="${escapeHtml(photo.id)}" data-photo-type="${photoType}">Reageren</button></div></section>`;
+      }
+
+      function timelinePhotoMarkup(photo, altText, inline = false, group = "", photoType = "day") {
         const thumbnail = timelinePhotoUrl(photo, "thumbnail");
         const fullImage = timelinePhotoUrl(photo, "full");
         const groupAttribute = group ? ` data-lightbox-group="${escapeHtml(group)}"` : "";
         const button = `<button class="timeline-photo-button" type="button" data-lightbox-src="${escapeHtml(fullImage)}"${groupAttribute} aria-label="Bekijk foto op volledig formaat: ${escapeHtml(altText)}"><img src="${escapeHtml(thumbnail)}" alt="${escapeHtml(altText)}" loading="lazy"></button>`;
+        const comments = photoCommentsMarkup(photo, photoType);
         return inline
-          ? `<figure class="timeline-inline-photo">${button}</figure>`
-          : button;
+          ? `<figure class="timeline-inline-photo">${button}${comments}</figure>`
+          : `${button}${comments}`;
       }
 
       function removePhotoMarker(text, photoId) {
@@ -2282,11 +2379,11 @@
       function commentMarkup(comment, kind) {
         const id = escapeHtml(comment.id);
         const content = escapeHtml(comment.content);
-        const canManageComment = authenticated && comment.author === currentUser;
+        const canManageComment = kind !== "photo" && authenticated && comment.author === currentUser;
         const controls = canManageComment
           ? `<span class="comment-actions"><button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button><button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button></span>`
           : "";
-        const editForm = authenticated
+        const editForm = kind !== "photo" && authenticated
           ? `<form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form>`
           : "";
         return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}</span>${controls}</p>${editForm}</div>`;
@@ -2303,15 +2400,15 @@
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
           : "";
         const photos = Array.isArray(highlight.photos) && highlight.photos.length
-          ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`)).join("")}</div>`
+          ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`, "highlight")).join("")}</div>`
           : "";
-        const comments = authenticated
+        const comments = signedIn
           ? (highlight.comments || []).map((comment) => commentMarkup(comment, "highlight")).join("")
           : "";
-        const commentForm = authenticated
+        const commentForm = signedIn
           ? `<form class="highlight-comment-form" data-comment-form="${escapeHtml(highlight.id)}"><textarea name="content" maxlength="1000" aria-label="Opmerking over ${title}" placeholder="Voeg een opmerking toe…" required></textarea><button type="submit">Opmerking plaatsen</button></form>`
           : "";
-        const commentSection = authenticated
+        const commentSection = signedIn
           ? `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`
           : "";
         const actions = authenticated
@@ -2744,6 +2841,73 @@
             appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
           }
           form.append(planLabel);
+          if (day.plan_author) {
+            const planAuthor = document.createElement("p");
+            planAuthor.className = "timeline-hint";
+            planAuthor.textContent = `Planning bijgewerkt door ${day.plan_author}.`;
+            form.append(planAuthor);
+          }
+          if (completed || (day.report || "").trim()) {
+            const reportLabel = document.createElement("div");
+            reportLabel.className = "timeline-rich-field";
+            const reportTitle = document.createElement("label");
+            reportTitle.htmlFor = `timeline-report-${day.day_date}`;
+            reportTitle.textContent = "Dagverslag van deze dag";
+            reportLabel.append(reportTitle);
+            if (authenticated) {
+              const reportInput = document.createElement("textarea");
+              reportInput.name = "report";
+              reportInput.id = `timeline-report-${day.day_date}`;
+              reportInput.maxLength = 10000;
+              reportInput.value = day.report || "";
+              reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
+              reportLabel.append(reportInput);
+              const preview = appendLinkedText(
+                reportLabel,
+                reportInput.value,
+                "timeline-linked-text timeline-link-preview",
+                day.photos || []
+              );
+              preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(reportInput.value);
+              reportInput.addEventListener("input", () => {
+                preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(reportInput.value);
+                preview.innerHTML = !preview.hidden
+                  ? renderStoredText(reportInput.value, day.photos || [])
+                  : "";
+              });
+              createRichEditor(reportInput, "Hoe was de dag? Wat willen we onthouden?", 10000);
+            } else {
+              appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
+            }
+            form.append(reportLabel);
+            if (day.report_author) {
+              const reportAuthor = document.createElement("p");
+              reportAuthor.className = "timeline-hint";
+              reportAuthor.textContent = `Verslag bijgewerkt door ${day.report_author}.`;
+              form.append(reportAuthor);
+            }
+          }
+          const photos = document.createElement("div");
+          photos.className = "timeline-photos";
+          (day.photos || []).forEach((photo, photoIndex) => {
+            const item = document.createElement("div");
+            item.className = "timeline-photo-item";
+            item.innerHTML = timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`, false, `day-${day.day_date}`);
+            if (authenticated && (!photo.legacy || photo.author === currentUser)) {
+              const deleteButton = document.createElement("button");
+              deleteButton.className = "timeline-photo-delete";
+              deleteButton.type = "button";
+              deleteButton.textContent = "×";
+              deleteButton.setAttribute("aria-label", `Verwijder foto ${photoIndex + 1} bij ${dateLabel.textContent}`);
+              deleteButton.title = "Foto verwijderen";
+              deleteButton.addEventListener("click", () => {
+                void deleteTimelinePhoto(day, photo, deleteButton);
+              });
+              item.append(deleteButton);
+            }
+            photos.append(item);
+          });
+          form.append(photos);
           if (day.day_date === "2026-12-04") {
             const flightSection = document.createElement("section");
             flightSection.className = "timeline-flight";
@@ -2987,75 +3151,6 @@
             activityLabel.append(publicActivities);
           }
           form.append(activityLabel);
-          if (day.plan_author) {
-            const planAuthor = document.createElement("p");
-            planAuthor.className = "timeline-hint";
-            planAuthor.textContent = `Planning bijgewerkt door ${day.plan_author}.`;
-            form.append(planAuthor);
-          }
-
-          if (completed || (day.report || "").trim()) {
-            const reportLabel = document.createElement("div");
-            reportLabel.className = "timeline-rich-field";
-            const reportTitle = document.createElement("label");
-            reportTitle.htmlFor = `timeline-report-${day.day_date}`;
-            reportTitle.textContent = "Dagverslag van deze dag";
-            reportLabel.append(reportTitle);
-            if (authenticated) {
-              const reportInput = document.createElement("textarea");
-              reportInput.name = "report";
-              reportInput.id = `timeline-report-${day.day_date}`;
-              reportInput.maxLength = 10000;
-              reportInput.value = day.report || "";
-              reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
-              reportLabel.append(reportInput);
-              const preview = appendLinkedText(
-                reportLabel,
-                reportInput.value,
-                "timeline-linked-text timeline-link-preview",
-                day.photos || []
-              );
-              preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(reportInput.value);
-              reportInput.addEventListener("input", () => {
-                preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(reportInput.value);
-                preview.innerHTML = !preview.hidden
-                  ? renderStoredText(reportInput.value, day.photos || [])
-                  : "";
-              });
-              createRichEditor(reportInput, "Hoe was de dag? Wat willen we onthouden?", 10000);
-            } else {
-              appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
-            }
-            form.append(reportLabel);
-            if (day.report_author) {
-              const reportAuthor = document.createElement("p");
-              reportAuthor.className = "timeline-hint";
-              reportAuthor.textContent = `Verslag bijgewerkt door ${day.report_author}.`;
-              form.append(reportAuthor);
-            }
-          }
-
-          const photos = document.createElement("div");
-          photos.className = "timeline-photos";
-          (day.photos || []).forEach((photo, photoIndex) => {
-            const item = document.createElement("div");
-            item.className = "timeline-photo-item";
-            item.innerHTML = timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`, false, `day-${day.day_date}`);
-            if (authenticated && (!photo.legacy || photo.author === currentUser)) {
-              const deleteButton = document.createElement("button");
-              deleteButton.className = "timeline-photo-delete";
-              deleteButton.type = "button";
-              deleteButton.textContent = "×";
-              deleteButton.setAttribute("aria-label", `Verwijder foto ${photoIndex + 1} bij ${dateLabel.textContent}`);
-              deleteButton.title = "Foto verwijderen";
-              deleteButton.addEventListener("click", () => {
-                void deleteTimelinePhoto(day, photo, deleteButton);
-              });
-              item.append(deleteButton);
-            }
-            photos.append(item);
-          });
-          form.append(photos);
 
           if (authenticated) {
             const photoLabel = document.createElement("label");
@@ -3099,7 +3194,7 @@
             commentsList.append(emptyComments);
           }
           commentsSection.append(commentsHeading, commentsList);
-          if (authenticated) {
+          if (signedIn) {
             const commentForm = document.createElement("form");
             commentForm.className = "timeline-comment-form";
             commentForm.dataset.date = day.day_date;
@@ -3940,7 +4035,7 @@
         const commentForm = event.target.closest(".timeline-comment-form");
         if (commentForm) {
           event.preventDefault();
-          if (!authenticated) return;
+          if (!signedIn) return;
           const submitButton = commentForm.querySelector("button[type=submit]");
           const content = new FormData(commentForm).get("content");
           if (typeof content !== "string" || !content.trim()) return;
@@ -3970,6 +4065,37 @@
           setTimelineStatus(error.message, true);
           const button = form.querySelector(".timeline-save");
           if (button) button.disabled = false;
+        }
+      });
+
+      document.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-photo-comment-submit]");
+        if (!button || !signedIn) return;
+        const form = button.closest(".photo-comment-form");
+        const textarea = form?.querySelector("[data-photo-comment-textarea]");
+        const content = textarea?.value.trim();
+        if (!content) return;
+        button.disabled = true;
+        try {
+          await apiRequest("photo-comment-save", {
+            method: "POST",
+            body: JSON.stringify({
+              photoType: button.dataset.photoType,
+              photoId: button.dataset.photoId,
+              content
+            })
+          });
+          if (button.dataset.photoType === "highlight") {
+            await refreshSharedHighlights();
+            setSyncStatus("Reactie op foto geplaatst.", "shared");
+          } else {
+            await loadTimeline();
+            setTimelineStatus("Reactie op foto geplaatst.");
+          }
+        } catch (error) {
+          button.disabled = false;
+          if (button.dataset.photoType === "highlight") setSyncStatus(error.message, "error");
+          else setTimelineStatus(error.message, true);
         }
       });
 
@@ -4089,7 +4215,7 @@
         popup.querySelectorAll("[data-comment-form]").forEach((form) => {
           form.addEventListener("submit", async (submitEvent) => {
             submitEvent.preventDefault();
-            if (!authenticated) return;
+            if (!signedIn) return;
             const content = new FormData(form).get("content");
             const submitButton = form.querySelector("button[type=submit]");
             if (typeof content !== "string" || !content.trim()) return;
