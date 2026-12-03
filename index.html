@@ -335,7 +335,24 @@
         <p class="hint" id="map-hint" role="status">Klik op de kaart waar je een highlight wilt zetten.</p>
         <form class="editor" id="highlight-editor" hidden>
           <h2 id="editor-heading">Nieuwe highlight</h2>
-          <div class="location-search">
+          <label for="highlight-color">Categorie</label>
+          <select id="highlight-color" name="color">
+            <option value="#e67e22">Route</option>
+            <option value="#7256a5">Overnachting</option>
+            <option value="#bd694e" selected>Bezienswaardigheid</option>
+            <option value="#c9a227">Eten &amp; drinken</option>
+            <option value="#3d8290">Natuur</option>
+          </select>
+          <div id="route-location-method" class="route-location-method" hidden>
+            <span class="route-location-method-label">Locatie bepalen via</span>
+            <div class="route-location-method-options" role="radiogroup" aria-label="Locatie bepalen via">
+              <button type="button" id="route-method-gpx" class="method-toggle" data-method="gpx" aria-pressed="true">GPX uploaden</button>
+              <button type="button" id="route-method-manual" class="method-toggle" data-method="manual" aria-pressed="false">Zoeken / handmatig plaatsen</button>
+            </div>
+          </div>
+          <label class="highlight-photo-field" id="route-gpx-field" hidden>GPX-track <input id="highlight-gpx-input" name="gpx" type="file" accept=".gpx,application/gpx+xml"><span class="timeline-hint">Exporteer de route of activiteit als GPX-bestand (max. 5 MB). De locatie van de highlight wordt automatisch overgenomen van de start van de track.</span><span id="highlight-gpx-preview"></span></label>
+          <label class="route-gpx-remove-field" id="route-gpx-remove-field" hidden><input id="route-gpx-remove" name="removeGpx" type="checkbox"> GPX-track verwijderen</label>
+          <div class="location-search" id="location-search-section">
             <label for="location-search-input">Zoek een plek op de kaart</label>
             <div class="location-search-row">
               <input id="location-search-input" type="search" maxlength="200" placeholder="Bijv. Yerevan of Lake Sevan">
@@ -353,14 +370,6 @@
           <label for="highlight-description">Algemene informatie</label>
           <textarea id="highlight-description" name="description" maxlength="5000" placeholder="Algemene informatie over deze plek"></textarea>
           <label class="highlight-photo-field">Foto’s <input id="highlight-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="timeline-hint">Maximaal 5 foto’s per highlight.</span><span class="highlight-photo-preview" id="highlight-photo-preview"></span></label>
-          <label for="highlight-color">Categorie</label>
-          <select id="highlight-color" name="color">
-            <option value="#e67e22">Route</option>
-            <option value="#7256a5">Overnachting</option>
-            <option value="#bd694e" selected>Bezienswaardigheid</option>
-            <option value="#c9a227">Eten &amp; drinken</option>
-            <option value="#3d8290">Natuur</option>
-          </select>
           <div id="route-fields" class="route-fields" hidden>
             <label for="route-status">Status van de route</label>
             <select id="route-status" name="routeStatus">
@@ -369,8 +378,6 @@
             </select>
             <label for="route-external-url">Link naar Strava of Komoot</label>
             <input id="route-external-url" name="routeExternalUrl" type="url" maxlength="500" placeholder="https://www.komoot.com/... of https://www.strava.com/...">
-            <label class="highlight-photo-field">GPX-track <input id="highlight-gpx-input" name="gpx" type="file" accept=".gpx,application/gpx+xml"><span class="timeline-hint">Exporteer de route of activiteit als GPX-bestand (max. 5 MB).</span><span id="highlight-gpx-preview"></span></label>
-            <label class="route-gpx-remove-field" id="route-gpx-remove-field" hidden><input id="route-gpx-remove" name="removeGpx" type="checkbox"> GPX-track verwijderen</label>
           </div>
           <div class="editor-buttons">
             <button class="delete-highlight-button" id="delete-highlight-button" type="button" hidden>Highlight verwijderen</button>

@@ -2,8 +2,33 @@
 
       function updateRouteFieldsVisibility() {
         routeFields.hidden = colorInput.value !== ROUTE_CATEGORY_COLOR;
+        updateRouteLocationMethodUI();
       }
-      colorInput.addEventListener("change", updateRouteFieldsVisibility);
+      colorInput.addEventListener("change", () => {
+        if (colorInput.value === ROUTE_CATEGORY_COLOR) routeLocationMethod = "gpx";
+        updateRouteFieldsVisibility();
+      });
+
+      function updateRouteLocationMethodUI() {
+        const isRoute = colorInput.value === ROUTE_CATEGORY_COLOR;
+        routeLocationMethodSection.hidden = !isRoute;
+        const useGpx = isRoute && routeLocationMethod === "gpx";
+        routeGpxField.hidden = !useGpx;
+        locationSearchSection.hidden = useGpx;
+        routeMethodGpxButton.classList.toggle("active", useGpx);
+        routeMethodGpxButton.setAttribute("aria-pressed", String(useGpx));
+        routeMethodManualButton.classList.toggle("active", !useGpx);
+        routeMethodManualButton.setAttribute("aria-pressed", String(!useGpx));
+      }
+      routeMethodGpxButton.addEventListener("click", () => {
+        routeLocationMethod = "gpx";
+        updateRouteLocationMethodUI();
+      });
+      routeMethodManualButton.addEventListener("click", () => {
+        routeLocationMethod = "manual";
+        updateRouteLocationMethodUI();
+        locationSearchInput.focus();
+      });
 
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
@@ -265,10 +290,34 @@
         await apiRequest("highlight-gpx-delete", { method: "POST", body: JSON.stringify({ highlightId }) });
       }
 
-      highlightGpxInput.addEventListener("change", () => {
+      function parseGpxPoints(gpxText) {
+        const xml = new DOMParser().parseFromString(gpxText, "application/xml");
+        return Array.from(xml.querySelectorAll("trkpt, rtept"))
+          .map((node) => [parseFloat(node.getAttribute("lat")), parseFloat(node.getAttribute("lon"))])
+          .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
+      }
+
+      highlightGpxInput.addEventListener("change", async () => {
         pendingRouteGpxFile = highlightGpxInput.files?.[0] || null;
         highlightGpxPreview.textContent = pendingRouteGpxFile ? pendingRouteGpxFile.name : "";
-        if (pendingRouteGpxFile) routeGpxRemoveInput.checked = false;
+        if (!pendingRouteGpxFile) return;
+        routeGpxRemoveInput.checked = false;
+        try {
+          const points = parseGpxPoints(await pendingRouteGpxFile.text());
+          if (!points.length) {
+            locationStatus.textContent = "Kon geen locatie uit de GPX-track halen; kies de locatie handmatig.";
+            return;
+          }
+          const [lat, lng] = points[0];
+          setPendingLocation(lat, lng);
+          map.flyTo([lat, lng], Math.max(map.getZoom(), 12));
+          locationStatus.textContent = editingId
+            ? "Locatie overgenomen van de start van de GPX-track. Bewaar de highlight om de locatie bij te werken."
+            : "Locatie overgenomen van de start van de GPX-track. Bewaar de highlight om deze plek op de kaart toe te voegen.";
+        } catch (error) {
+          console.error("Kon de locatie niet uit de GPX-track halen.", error);
+          locationStatus.textContent = "Kon de GPX-track niet lezen; kies de locatie handmatig.";
+        }
       });
 
       function renderHighlightPhotoPreviews(highlight = null) {
@@ -513,11 +562,7 @@
             credentials: "same-origin"
           });
           if (!response.ok) return;
-          const gpxText = await response.text();
-          const xml = new DOMParser().parseFromString(gpxText, "application/xml");
-          const points = Array.from(xml.querySelectorAll("trkpt, rtept"))
-            .map((node) => [parseFloat(node.getAttribute("lat")), parseFloat(node.getAttribute("lon"))])
-            .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
+          const points = parseGpxPoints(await response.text());
           routeTrackCache.set(highlight.id, points);
           drawRouteTrack(highlight, points);
         } catch (error) {
@@ -543,6 +588,7 @@
         highlightGpxPreview.textContent = "";
         routeGpxRemoveInput.checked = false;
         routeGpxRemoveField.hidden = !highlight?.route?.hasGpx;
+        routeLocationMethod = highlight ? (highlight.route?.hasGpx ? "gpx" : "manual") : "gpx";
         updateRouteFieldsVisibility();
         pendingHighlightPhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
         pendingHighlightPhotos = [];
@@ -787,6 +833,10 @@
         }
         const existing = highlights.find((item) => item.id === editingId);
         if (!existing && !pendingLocation) {
+          if (colorInput.value === ROUTE_CATEGORY_COLOR && routeLocationMethod === "gpx") {
+            routeLocationMethod = "manual";
+            updateRouteLocationMethodUI();
+          }
           locationStatus.textContent = "Zoek een plek of kies de locatie op de kaart voordat je de highlight bewaart.";
           locationSearchInput.focus();
           return;
