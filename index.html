@@ -211,17 +211,46 @@
       .login-error { margin: 0; color: #9c4e3b; font-size: 12px; }
       .login-error.success { color: var(--forest); }
       .auth-controls { position: fixed; top: 14px; right: max(14px, env(safe-area-inset-right, 0px)); z-index: 2000; display: flex; align-items: center; gap: 8px; }
-      .auth-controls .current-user { margin: 0; padding: 8px 11px; color: #fff6ee; background: rgba(31, 39, 31, .76); border-radius: 999px; font-size: 12px; }
+      .account-menu { position: relative; }
+      .account-menu .current-user { margin: 0; padding: 8px 11px; color: #fff6ee; background: rgba(31, 39, 31, .76); border: 0; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; }
+      .account-menu .current-user:disabled { cursor: default; }
+      .account-menu-options { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1; display: none; min-width: 180px; padding: 6px; background: white; border: 1px solid rgba(53, 74, 56, .18); border-radius: 10px; box-shadow: 0 6px 20px rgba(37, 41, 31, .22); }
+      .account-menu.open .account-menu-options { display: block; }
+      .account-menu-item { display: block; width: 100%; padding: 9px 10px; color: #25291f; background: transparent; border: 0; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 650; text-align: left; }
+      .account-menu-item:hover { background: #f2efe7; }
       .auth-button { min-height: 38px; padding: 0 15px; color: #fff; background: var(--forest); border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; box-shadow: 0 2px 10px rgba(20, 28, 20, .2); cursor: pointer; font-size: 12px; font-weight: 700; }
       .auth-button:hover { background: var(--forest-deep); }
       .auth-button:disabled { cursor: not-allowed; opacity: .6; }
-      .login-dialog { width: min(390px, calc(100vw - 28px)); padding: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 60px rgba(20, 28, 20, .28); }
-      .login-dialog::backdrop { background: rgba(25, 32, 25, .48); }
+      .login-dialog, .admin-dialog { width: min(390px, calc(100vw - 28px)); padding: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 60px rgba(20, 28, 20, .28); }
+      .admin-dialog { width: min(640px, calc(100vw - 28px)); max-height: calc(100vh - 56px); overflow-y: auto; }
+      .login-dialog::backdrop, .admin-dialog::backdrop { background: rgba(25, 32, 25, .48); }
       .login-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
       .login-dialog-heading h2 { margin: 0; color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: 22px; }
       .login-dialog-close { width: 32px; height: 32px; color: var(--muted); background: #f2efe7; border: 0; border-radius: 50%; cursor: pointer; font-size: 20px; }
       .login-dialog .login-row button { min-height: 38px; }
-      .auth-button:focus-visible, .login-dialog button:focus-visible, .login-dialog input:focus-visible, .login-dialog select:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 3px; }
+      .admin-status { margin: 0 0 14px; color: #9c4e3b; font-size: 12px; }
+      .admin-section { margin-bottom: 20px; }
+      .admin-section h3 { margin: 0 0 8px; color: var(--forest-deep); font-size: 14px; }
+      .admin-admin-list, .admin-guest-list, .admin-invitation-list { display: grid; gap: 8px; }
+      .admin-admin { padding: 9px 10px; color: #45483d; background: #fffefa; border: 1px solid #e8e4da; border-radius: 7px; font-size: 12px; }
+      .admin-admin strong { color: #25291f; }
+      .admin-guest, .admin-invitation { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 9px 10px; background: #fffefa; border: 1px solid #e8e4da; border-radius: 7px; }
+      .admin-guest-info, .admin-invitation-info { min-width: 0; color: #45483d; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+      .admin-guest-info strong, .admin-invitation-info strong { color: #25291f; }
+      .admin-guest-actions, .admin-invitation-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+      .admin-guest-actions button, .admin-invitation-actions button { padding: 5px 8px; color: #496044; background: #f2efe7; border: 0; border-radius: 5px; cursor: pointer; font: inherit; font-size: 11px; }
+      .admin-guest-actions [data-delete-guest], .admin-invitation-actions [data-cancel-invite] { color: #9c4e3b; background: #f8ece8; }
+      .admin-guest-edit-form, .admin-guest-delete-form { grid-column: 1 / -1; display: grid; gap: 6px; }
+      .admin-guest-edit-form[hidden], .admin-guest-delete-form[hidden] { display: none; }
+      .admin-guest-edit-form input, .admin-guest-delete-form input { width: 100%; min-height: 34px; padding: 7px 8px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; }
+      .admin-guest-edit-form-actions, .admin-guest-delete-form-actions { display: flex; gap: 7px; }
+      .admin-guest-edit-form-actions button, .admin-guest-delete-form-actions button { padding: 5px 8px; color: #496044; background: #f2efe7; border: 0; border-radius: 5px; cursor: pointer; font: inherit; font-size: 11px; }
+      .admin-guest-delete-form-actions button[type="submit"] { color: #9c4e3b; background: #f8ece8; }
+      .admin-guest-delete-form-actions button[type="submit"]:disabled { cursor: not-allowed; opacity: .5; }
+      .admin-invite-form { display: grid; gap: 7px; }
+      .admin-invite-form input { width: 100%; min-height: 36px; padding: 7px 9px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 6px; font: inherit; font-size: 12px; }
+      .auth-button:focus-visible, .login-dialog button:focus-visible, .login-dialog input:focus-visible, .login-dialog select:focus-visible,
+      .admin-dialog button:focus-visible, .admin-dialog input:focus-visible, .account-menu button:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 3px; }
 
       .add-button {
         display: flex;
@@ -1035,7 +1064,12 @@
     <div class="auth-controls" aria-label="Account">
       <button class="auth-button" id="login-open-button" type="button" aria-haspopup="dialog">Inloggen</button>
       <button class="auth-button" id="register-header-button" type="button" aria-haspopup="dialog">Registreren</button>
-      <p class="current-user" id="current-user" hidden></p>
+      <div class="account-menu" id="account-menu">
+        <button class="current-user" id="current-user" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button>
+        <div class="account-menu-options" id="account-menu-options" role="menu" hidden>
+          <button class="account-menu-item" id="admin-panel-open-button" type="button" role="menuitem">Beheerdersomgeving</button>
+        </div>
+      </div>
       <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
     </div>
     <dialog class="login-dialog" id="login-dialog" aria-labelledby="login-heading">
@@ -1085,6 +1119,45 @@
         <p class="login-error" id="password-reset-status" aria-live="polite" hidden></p>
         <button class="login-link" id="password-reset-back-button" type="button">Terug naar inloggen</button>
       </form>
+      <form class="login-form" id="invite-accept-form" hidden>
+        <p class="login-help">Je bent uitgenodigd voor de Armenië-reiskaart. Kies een wachtwoord om je account te activeren.</p>
+        <label class="login-label" for="invite-accept-password">Wachtwoord</label>
+        <input id="invite-accept-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <label class="login-label" for="invite-accept-confirm">Herhaal wachtwoord</label>
+        <input id="invite-accept-confirm" name="password-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <button type="submit">Account activeren</button>
+        <p class="login-error" id="invite-accept-status" aria-live="polite" hidden></p>
+      </form>
+    </dialog>
+    <dialog class="admin-dialog" id="admin-dialog" aria-labelledby="admin-heading">
+      <div class="login-dialog-heading">
+        <h2 id="admin-heading">Beheerdersomgeving</h2>
+        <button class="login-dialog-close" id="admin-close-button" type="button" aria-label="Beheerdersomgeving sluiten">×</button>
+      </div>
+      <p class="admin-status" id="admin-status" role="status" hidden></p>
+      <section class="admin-section" aria-labelledby="admin-admins-heading">
+        <h3 id="admin-admins-heading">Beheerders</h3>
+        <div class="admin-admin-list" id="admin-admin-list"></div>
+      </section>
+      <section class="admin-section" aria-labelledby="admin-guests-heading">
+        <h3 id="admin-guests-heading">Gastaccounts</h3>
+        <div class="admin-guest-list" id="admin-guest-list"></div>
+      </section>
+      <section class="admin-section" aria-labelledby="admin-invitations-heading">
+        <h3 id="admin-invitations-heading">Openstaande uitnodigingen</h3>
+        <div class="admin-invitation-list" id="admin-invitation-list"></div>
+      </section>
+      <section class="admin-section" aria-labelledby="admin-invite-heading">
+        <h3 id="admin-invite-heading">Nieuwe gast uitnodigen</h3>
+        <form class="admin-invite-form" id="admin-invite-form">
+          <label class="login-label" for="admin-invite-name">Naam</label>
+          <input id="admin-invite-name" name="name" type="text" maxlength="20" required>
+          <label class="login-label" for="admin-invite-email">E-mailadres</label>
+          <input id="admin-invite-email" name="email" type="email" maxlength="254" required>
+          <button type="submit">Uitnodiging versturen</button>
+          <p class="login-error" id="admin-invite-status" aria-live="polite" hidden></p>
+        </form>
+      </section>
     </dialog>
     <main class="app guest-mode" id="app">
       <section class="main-content">
@@ -1398,6 +1471,23 @@
       const passwordResetBackButton = document.getElementById("password-reset-back-button");
       const logoutButton = document.getElementById("logout-button");
       const currentUserLabel = document.getElementById("current-user");
+      const accountMenu = document.getElementById("account-menu");
+      const accountMenuOptions = document.getElementById("account-menu-options");
+      const adminPanelOpenButton = document.getElementById("admin-panel-open-button");
+      const adminDialog = document.getElementById("admin-dialog");
+      const adminCloseButton = document.getElementById("admin-close-button");
+      const adminStatus = document.getElementById("admin-status");
+      const adminAdminList = document.getElementById("admin-admin-list");
+      const adminGuestList = document.getElementById("admin-guest-list");
+      const adminInvitationList = document.getElementById("admin-invitation-list");
+      const adminInviteForm = document.getElementById("admin-invite-form");
+      const adminInviteName = document.getElementById("admin-invite-name");
+      const adminInviteEmail = document.getElementById("admin-invite-email");
+      const adminInviteStatus = document.getElementById("admin-invite-status");
+      const inviteAcceptForm = document.getElementById("invite-accept-form");
+      const inviteAcceptPassword = document.getElementById("invite-accept-password");
+      const inviteAcceptConfirm = document.getElementById("invite-accept-confirm");
+      const inviteAcceptStatus = document.getElementById("invite-accept-status");
       const roadtripStatus = document.getElementById("roadtrip-status");
       const roadtripFilter = document.getElementById("roadtrip-filter");
       const categoryFilters = [...document.querySelectorAll("[data-category-filter]")];
@@ -1477,6 +1567,7 @@
       let csrfToken = "";
       const currentUrlParameters = new URLSearchParams(window.location.search);
       let resetToken = currentUrlParameters.get("reset") || "";
+      let inviteToken = currentUrlParameters.get("invite") || "";
       const passwordWasChanged = currentUrlParameters.get("password-changed") === "1";
       let refreshInProgress = false;
       let geocodeRequestController = null;
@@ -1663,6 +1754,13 @@
         logoutButton.hidden = !signedIn;
         currentUserLabel.hidden = !signedIn;
         currentUserLabel.textContent = signedIn ? `Ingelogd als ${currentUser}.` : "";
+        currentUserLabel.disabled = !authenticated;
+        currentUserLabel.setAttribute("aria-haspopup", authenticated ? "menu" : "false");
+        if (!authenticated) {
+          accountMenu.classList.remove("open");
+          currentUserLabel.setAttribute("aria-expanded", "false");
+        }
+        if (!signedIn && adminDialog.open) adminDialog.close();
         const wasGuestMode = app.classList.contains("guest-mode");
         app.classList.toggle("guest-mode", !authenticated);
         if (wasGuestMode !== !authenticated) {
@@ -1689,12 +1787,34 @@
         registerForm.hidden = form !== "register";
         passwordResetRequestForm.hidden = form !== "request";
         passwordResetForm.hidden = form !== "reset";
+        inviteAcceptForm.hidden = form !== "invite";
         loginHeading.textContent = form === "login"
           ? "Inloggen"
           : form === "register"
             ? "Account aanmaken"
-            : form === "request" ? "Wachtwoord vergeten" : "Nieuw wachtwoord";
+            : form === "request"
+              ? "Wachtwoord vergeten"
+              : form === "invite" ? "Account activeren" : "Nieuw wachtwoord";
       }
+
+      currentUserLabel.addEventListener("click", () => {
+        if (currentUserLabel.disabled) return;
+        const open = accountMenu.classList.toggle("open");
+        currentUserLabel.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("click", (event) => {
+        if (!accountMenu.contains(event.target)) {
+          accountMenu.classList.remove("open");
+          currentUserLabel.setAttribute("aria-expanded", "false");
+        }
+      });
+      adminPanelOpenButton.addEventListener("click", () => {
+        accountMenu.classList.remove("open");
+        currentUserLabel.setAttribute("aria-expanded", "false");
+        adminDialog.showModal();
+        loadAccounts();
+      });
+      adminCloseButton.addEventListener("click", () => adminDialog.close());
 
       loginOpenButton.addEventListener("click", () => {
         if (!serverAvailable || signedIn) return;
@@ -1795,6 +1915,53 @@
         }
       });
 
+      inviteAcceptForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        inviteAcceptStatus.hidden = true;
+        const password = inviteAcceptPassword.value;
+        if (password !== inviteAcceptConfirm.value) {
+          inviteAcceptStatus.textContent = "De wachtwoorden zijn niet hetzelfde.";
+          inviteAcceptStatus.className = "login-error";
+          inviteAcceptStatus.hidden = false;
+          return;
+        }
+        if (new TextEncoder().encode(password).length > 72) {
+          inviteAcceptStatus.textContent = "Het wachtwoord mag maximaal 72 bytes bevatten.";
+          inviteAcceptStatus.className = "login-error";
+          inviteAcceptStatus.hidden = false;
+          return;
+        }
+
+        const submitButton = inviteAcceptForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          const result = await apiRequest("account-invite-accept", {
+            method: "POST",
+            body: JSON.stringify({ token: inviteToken, password })
+          });
+          inviteToken = "";
+          inviteAcceptForm.reset();
+          const url = new URL(window.location.href);
+          url.searchParams.delete("invite");
+          window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+          signedIn = Boolean(result.authenticated);
+          authenticated = Boolean(result.canEdit);
+          currentUser = result.user;
+          csrfToken = result.csrfToken;
+          updateAuthenticationUI();
+          if (timelineDays.length > 0) renderTimeline();
+          await refreshSharedHighlights();
+          await loadTimeline();
+          setSyncStatus("Account geactiveerd. Je kunt nu reageren op de reis, highlights en foto’s.", "shared");
+        } catch (error) {
+          inviteAcceptStatus.textContent = error.message;
+          inviteAcceptStatus.className = "login-error";
+          inviteAcceptStatus.hidden = false;
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
+
       function renderHelpfulLinks() {
         helpfulLinksList.replaceChildren();
         helpfulLinks.forEach((link) => {
@@ -1844,6 +2011,229 @@
         );
         renderHelpfulLinks();
       }
+
+      function formatAdminTimestamp(value) {
+        if (typeof value !== "string" || !value) return "";
+        const date = new Date(value.replace(" ", "T"));
+        if (Number.isNaN(date.getTime())) return "";
+        return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric" }).format(date);
+      }
+
+      function formatAdminExpiry(unixSeconds) {
+        const date = new Date(unixSeconds * 1000);
+        if (Number.isNaN(date.getTime())) return "";
+        return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+      }
+
+      function renderAdminAccounts(result) {
+        adminAdminList.replaceChildren();
+        (result.admins || []).forEach((admin) => {
+          const item = document.createElement("div");
+          item.className = "admin-admin";
+          const youSuffix = admin.username === currentUser ? " (jij)" : "";
+          item.innerHTML = `<strong>${escapeHtml(admin.username)}</strong>${escapeHtml(youSuffix)} — ${escapeHtml(admin.email || "Geen e-mailadres ingesteld")}`;
+          adminAdminList.append(item);
+        });
+
+        adminGuestList.replaceChildren();
+        (result.guests || []).forEach((guest) => {
+          const item = document.createElement("div");
+          item.className = "admin-guest";
+          item.dataset.email = guest.email;
+          const info = document.createElement("div");
+          info.className = "admin-guest-info";
+          info.innerHTML = `<strong>${escapeHtml(guest.name)}</strong> · ${escapeHtml(guest.email)}<br>Aangemaakt op ${escapeHtml(formatAdminTimestamp(guest.createdAt))} · ${Number(guest.reactionCount) || 0} reacties, ${Number(guest.commentCount) || 0} opmerkingen`;
+          item.append(info);
+          const actions = document.createElement("div");
+          actions.className = "admin-guest-actions";
+          actions.innerHTML = `<button type="button" data-edit-guest="${escapeHtml(guest.email)}">Bewerken</button><button type="button" data-delete-guest="${escapeHtml(guest.email)}">Verwijderen</button>`;
+          item.append(actions);
+          const editForm = document.createElement("form");
+          editForm.className = "admin-guest-edit-form";
+          editForm.hidden = true;
+          editForm.innerHTML = `<label class="login-label">Naam<input name="name" type="text" maxlength="20" value="${escapeHtml(guest.name)}" required></label><label class="login-label">E-mailadres<input name="email" type="email" maxlength="254" value="${escapeHtml(guest.email)}" required></label><div class="admin-guest-edit-form-actions"><button type="submit">Opslaan</button><button type="button" data-cancel-edit-guest>Annuleren</button></div>`;
+          item.append(editForm);
+          const deleteForm = document.createElement("form");
+          deleteForm.className = "admin-guest-delete-form";
+          deleteForm.hidden = true;
+          deleteForm.innerHTML = `<p class="login-help">Typ <strong>${escapeHtml(guest.name)}</strong> om het verwijderen te bevestigen.</p><input type="text" data-confirm-delete-name required><div class="admin-guest-delete-form-actions"><button type="submit" disabled>Definitief verwijderen</button><button type="button" data-cancel-delete-guest>Annuleren</button></div>`;
+          item.append(deleteForm);
+          adminGuestList.append(item);
+        });
+        if (!result.guests || result.guests.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "login-help";
+          empty.textContent = "Nog geen gastaccounts.";
+          adminGuestList.append(empty);
+        }
+
+        adminInvitationList.replaceChildren();
+        (result.invitations || []).forEach((invitation) => {
+          const item = document.createElement("div");
+          item.className = "admin-invitation";
+          item.dataset.email = invitation.email;
+          const info = document.createElement("div");
+          info.className = "admin-invitation-info";
+          info.innerHTML = `<strong>${escapeHtml(invitation.name)}</strong> · ${escapeHtml(invitation.email)}<br>Verloopt op ${escapeHtml(formatAdminExpiry(invitation.expiresAt))}`;
+          item.append(info);
+          const actions = document.createElement("div");
+          actions.className = "admin-invitation-actions";
+          actions.innerHTML = `<button type="button" data-resend-invite="${escapeHtml(invitation.email)}">Opnieuw versturen</button><button type="button" data-cancel-invite="${escapeHtml(invitation.email)}">Intrekken</button>`;
+          item.append(actions);
+          adminInvitationList.append(item);
+        });
+        if (!result.invitations || result.invitations.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "login-help";
+          empty.textContent = "Geen openstaande uitnodigingen.";
+          adminInvitationList.append(empty);
+        }
+      }
+
+      async function loadAccounts() {
+        adminStatus.hidden = true;
+        try {
+          const result = await apiRequest("accounts-list");
+          renderAdminAccounts({
+            admins: result.admins,
+            guests: (result.guests || []).map((guest) => ({
+              email: guest.email,
+              name: guest.display_name,
+              createdAt: guest.created_at,
+              commentCount: guest.commentCount,
+              reactionCount: guest.reactionCount
+            })),
+            invitations: (result.invitations || []).map((invitation) => ({
+              email: invitation.email,
+              name: invitation.display_name,
+              expiresAt: invitation.expires_at,
+              createdAt: invitation.created_at
+            }))
+          });
+        } catch (error) {
+          adminStatus.textContent = error.message;
+          adminStatus.hidden = false;
+        }
+      }
+
+      adminGuestList.addEventListener("click", (event) => {
+        const editButton = event.target.closest("[data-edit-guest]");
+        if (editButton) {
+          const item = editButton.closest(".admin-guest");
+          item.querySelector(".admin-guest-edit-form").hidden = false;
+          item.querySelector(".admin-guest-delete-form").hidden = true;
+          return;
+        }
+        const deleteButton = event.target.closest("[data-delete-guest]");
+        if (deleteButton) {
+          const item = deleteButton.closest(".admin-guest");
+          item.querySelector(".admin-guest-delete-form").hidden = false;
+          item.querySelector(".admin-guest-edit-form").hidden = true;
+          return;
+        }
+        const cancelEditButton = event.target.closest("[data-cancel-edit-guest]");
+        if (cancelEditButton) {
+          cancelEditButton.closest(".admin-guest-edit-form").hidden = true;
+          return;
+        }
+        const cancelDeleteButton = event.target.closest("[data-cancel-delete-guest]");
+        if (cancelDeleteButton) {
+          const form = cancelDeleteButton.closest(".admin-guest-delete-form");
+          form.hidden = true;
+          form.reset();
+          form.querySelector('button[type="submit"]').disabled = true;
+        }
+      });
+
+      adminGuestList.addEventListener("input", (event) => {
+        const confirmInput = event.target.closest("[data-confirm-delete-name]");
+        if (!confirmInput) return;
+        const item = confirmInput.closest(".admin-guest");
+        const expectedName = item.querySelector(".admin-guest-edit-form input[name=\"name\"]").defaultValue;
+        const submitButton = confirmInput.closest(".admin-guest-delete-form").querySelector('button[type="submit"]');
+        submitButton.disabled = confirmInput.value.trim() !== expectedName;
+      });
+
+      adminGuestList.addEventListener("submit", async (event) => {
+        const editForm = event.target.closest(".admin-guest-edit-form");
+        if (editForm) {
+          event.preventDefault();
+          const item = editForm.closest(".admin-guest");
+          const email = item.dataset.email;
+          const name = editForm.querySelector('input[name="name"]').value;
+          const newEmail = editForm.querySelector('input[name="email"]').value;
+          try {
+            await apiRequest("account-update", { method: "POST", body: JSON.stringify({ email, name, newEmail }) });
+            await loadAccounts();
+          } catch (error) {
+            adminStatus.textContent = error.message;
+            adminStatus.hidden = false;
+          }
+          return;
+        }
+        const deleteForm = event.target.closest(".admin-guest-delete-form");
+        if (deleteForm) {
+          event.preventDefault();
+          const item = deleteForm.closest(".admin-guest");
+          const email = item.dataset.email;
+          try {
+            await apiRequest("account-delete", { method: "POST", body: JSON.stringify({ email }) });
+            await loadAccounts();
+          } catch (error) {
+            adminStatus.textContent = error.message;
+            adminStatus.hidden = false;
+          }
+        }
+      });
+
+      adminInvitationList.addEventListener("click", async (event) => {
+        const resendButton = event.target.closest("[data-resend-invite]");
+        if (resendButton) {
+          try {
+            await apiRequest("account-invite-resend", { method: "POST", body: JSON.stringify({ email: resendButton.dataset.resendInvite }) });
+            await loadAccounts();
+          } catch (error) {
+            adminStatus.textContent = error.message;
+            adminStatus.hidden = false;
+          }
+          return;
+        }
+        const cancelButton = event.target.closest("[data-cancel-invite]");
+        if (cancelButton) {
+          if (!window.confirm("Deze uitnodiging intrekken?")) return;
+          try {
+            await apiRequest("account-invite-cancel", { method: "POST", body: JSON.stringify({ email: cancelButton.dataset.cancelInvite }) });
+            await loadAccounts();
+          } catch (error) {
+            adminStatus.textContent = error.message;
+            adminStatus.hidden = false;
+          }
+        }
+      });
+
+      adminInviteForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        adminInviteStatus.hidden = true;
+        const submitButton = adminInviteForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          await apiRequest("account-invite", {
+            method: "POST",
+            body: JSON.stringify({ name: adminInviteName.value, email: adminInviteEmail.value })
+          });
+          adminInviteForm.reset();
+          adminInviteStatus.textContent = "Uitnodiging verstuurd.";
+          adminInviteStatus.className = "login-error success";
+          adminInviteStatus.hidden = false;
+          await loadAccounts();
+        } catch (error) {
+          adminInviteStatus.textContent = error.message;
+          adminInviteStatus.className = "login-error";
+          adminInviteStatus.hidden = false;
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
 
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
@@ -1975,6 +2365,10 @@
             showLoginForm("reset");
             loginDialog.showModal();
             passwordResetNew.focus();
+          } else if (inviteToken && !signedIn) {
+            showLoginForm("invite");
+            loginDialog.showModal();
+            inviteAcceptPassword.focus();
           }
           const result = await refreshSharedHighlights();
           if (authenticated) {

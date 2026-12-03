@@ -83,42 +83,42 @@ function requireCsrfToken(): void
     if ($expected === '' || !is_string($provided) || !hash_equals($expected, $provided)) {
         respond(403, ['error' => 'Beveiligingscontrole mislukt. Vernieuw de pagina en probeer opnieuw.']);
     }
+}
 
-    function guestInviteMailConfig(array $config): ?array
-    {
-        $settings = $config['password_reset'] ?? [];
-        $fromEmail = is_array($settings) ? ($settings['from_email'] ?? '') : '';
-        $baseUrl = is_array($settings) ? ($settings['base_url'] ?? '') : '';
-        $baseParts = is_string($baseUrl) ? parse_url($baseUrl) : false;
-        if (
-            !is_string($fromEmail) ||
-            filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false ||
-            !is_string($baseUrl) ||
-            filter_var($baseUrl, FILTER_VALIDATE_URL) === false ||
-            !is_array($baseParts) ||
-            ($baseParts['scheme'] ?? '') !== 'https' ||
-            !isset($baseParts['host']) ||
-            isset($baseParts['query'], $baseParts['fragment'], $baseParts['user'], $baseParts['pass'])
-        ) {
-            return null;
-        }
-        return ['fromEmail' => $fromEmail, 'baseUrl' => rtrim($baseUrl, '/')];
+function guestInviteMailConfig(array $config): ?array
+{
+    $settings = $config['password_reset'] ?? [];
+    $fromEmail = is_array($settings) ? ($settings['from_email'] ?? '') : '';
+    $baseUrl = is_array($settings) ? ($settings['base_url'] ?? '') : '';
+    $baseParts = is_string($baseUrl) ? parse_url($baseUrl) : false;
+    if (
+        !is_string($fromEmail) ||
+        filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false ||
+        !is_string($baseUrl) ||
+        filter_var($baseUrl, FILTER_VALIDATE_URL) === false ||
+        !is_array($baseParts) ||
+        ($baseParts['scheme'] ?? '') !== 'https' ||
+        !isset($baseParts['host']) ||
+        isset($baseParts['query'], $baseParts['fragment'], $baseParts['user'], $baseParts['pass'])
+    ) {
+        return null;
     }
+    return ['fromEmail' => $fromEmail, 'baseUrl' => rtrim($baseUrl, '/')];
+}
 
-    function sendGuestSetupEmail(array $mailConfig, string $email, string $name, string $token, string $type): bool
-    {
-        $setupUrl = $mailConfig['baseUrl'] . '/account-uitnodiging.html?token=' . rawurlencode($token);
-        $expiresIn = $type === 'invite' ? '24 uur' : '1 uur';
-        $purpose = $type === 'invite'
-            ? 'Je bent uitgenodigd voor de Armenië-reiskaart. Stel via deze link je wachtwoord in:'
-            : 'Er is een verzoek gedaan om het wachtwoord van je Armenië-reiskaartaccount te wijzigen. Stel via deze link een nieuw wachtwoord in:';
-        $message = "Hoi {$name},\n\n{$purpose}\n\n"
-            . "De eenmalige link verloopt over {$expiresIn}:\n{$setupUrl}\n\n"
-            . "Heb je dit niet verwacht? Dan kun je deze e-mail negeren.";
-        $headers = "From: Armenie-reiskaart <{$mailConfig['fromEmail']}>\r\n"
-            . "Content-Type: text/plain; charset=UTF-8\r\n";
-        return mail($email, 'Uitnodiging Armenië-reiskaart', $message, $headers);
-    }
+function sendGuestSetupEmail(array $mailConfig, string $email, string $name, string $token, string $type): bool
+{
+    $setupUrl = $mailConfig['baseUrl'] . '/index.html?invite=' . rawurlencode($token);
+    $expiresIn = $type === 'invite' ? '24 uur' : '1 uur';
+    $purpose = $type === 'invite'
+        ? 'Je bent uitgenodigd voor de Armenië-reiskaart. Stel via deze link je wachtwoord in:'
+        : 'Er is een verzoek gedaan om het wachtwoord van je Armenië-reiskaartaccount te wijzigen. Stel via deze link een nieuw wachtwoord in:';
+    $message = "Hoi {$name},\n\n{$purpose}\n\n"
+        . "De eenmalige link verloopt over {$expiresIn}:\n{$setupUrl}\n\n"
+        . "Heb je dit niet verwacht? Dan kun je deze e-mail negeren.";
+    $headers = "From: Armenie-reiskaart <{$mailConfig['fromEmail']}>\r\n"
+        . "Content-Type: text/plain; charset=UTF-8\r\n";
+    return mail($email, 'Uitnodiging Armenië-reiskaart', $message, $headers);
 }
 
 function attachHighlightComments(PDO $pdo, array $highlights): array
@@ -1011,12 +1011,287 @@ try {
         respond(200, ['authenticated' => false, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 
+    if ($action === 'account-invite-accept' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $token = $input['token'] ?? null;
+        $password = $input['password'] ?? null;
+        if (
+            !is_string($token) ||
+            !preg_match('/^[a-f0-9]{64}$/', $token) ||
+            !is_string($password) ||
+            strlen($password) < 12 ||
+            strlen($password) > 72
+        ) {
+            respond(400, ['error' => 'De uitnodigingslink of het wachtwoord is ongeldig. Wachtwoorden moeten minimaal 12 tekens en maximaal 72 bytes bevatten.']);
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $findInvitation = $pdo->prepare(
+                'SELECT email, display_name FROM guest_invitations WHERE token_hash = ? AND expires_at >= ? FOR UPDATE'
+            );
+            $findInvitation->execute([hash('sha256', $token), time()]);
+            $invitation = $findInvitation->fetch();
+            if (!$invitation) {
+                $pdo->rollBack();
+                respond(400, ['error' => 'Deze uitnodiging is ongeldig of verlopen. Vraag de beheerder om een nieuwe uitnodiging.']);
+            }
+
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            try {
+                $createAccount = $pdo->prepare(
+                    'INSERT INTO guest_accounts (email, display_name, password_hash) VALUES (?, ?, ?)'
+                );
+                $createAccount->execute([$invitation['email'], $invitation['display_name'], $passwordHash]);
+            } catch (PDOException $error) {
+                if ($error->getCode() === '23000') {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+                }
+                throw $error;
+            }
+            $deleteInvitation = $pdo->prepare('DELETE FROM guest_invitations WHERE email = ?');
+            $deleteInvitation->execute([$invitation['email']]);
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['authenticated'] = true;
+        $_SESSION['role'] = 'guest';
+        $_SESSION['email'] = $invitation['email'];
+        $_SESSION['user'] = $invitation['display_name'];
+        $_SESSION['password_hash'] = $passwordHash;
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        respond(201, [
+            'authenticated' => true,
+            'canEdit' => false,
+            'user' => $invitation['display_name'],
+            'csrfToken' => $_SESSION['csrf_token'],
+        ]);
+    }
+
     if ($method === 'POST') {
         if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'reaction-toggle'], true)) {
             requireAuthentication($users, $pdo);
         } else {
             requireEditorAuthentication($users);
         }
+    }
+
+    if ($action === 'accounts-list' && $method === 'GET') {
+        requireEditorAuthentication($users);
+
+        $admins = [];
+        $adminEmails = $pdo->query('SELECT username, email FROM account_emails')->fetchAll();
+        $adminEmailsByUsername = [];
+        foreach ($adminEmails as $row) {
+            $adminEmailsByUsername[$row['username']] = $row['email'];
+        }
+        foreach (array_keys($users) as $username) {
+            $admins[] = [
+                'username' => $username,
+                'email' => $adminEmailsByUsername[$username] ?? null,
+            ];
+        }
+
+        $guests = $pdo->query(
+            'SELECT email, display_name, created_at FROM guest_accounts ORDER BY display_name'
+        )->fetchAll();
+        $commentCountsByAuthor = [];
+        foreach (['highlight_comments', 'travel_day_comments'] as $commentTable) {
+            $counts = $pdo->query("SELECT author, COUNT(*) AS total FROM {$commentTable} GROUP BY author")->fetchAll();
+            foreach ($counts as $row) {
+                $commentCountsByAuthor[$row['author']] = ($commentCountsByAuthor[$row['author']] ?? 0) + (int)$row['total'];
+            }
+        }
+        $reactionCountStatement = $pdo->prepare('SELECT COUNT(*) FROM reaction_votes WHERE user_key = ?');
+        foreach ($guests as &$guest) {
+            $reactionCountStatement->execute([hash('sha256', 'guest:' . $guest['email'])]);
+            $guest['commentCount'] = $commentCountsByAuthor[$guest['display_name']] ?? 0;
+            $guest['reactionCount'] = (int)$reactionCountStatement->fetchColumn();
+        }
+        unset($guest);
+
+        $invitations = $pdo->prepare(
+            'SELECT email, display_name, expires_at, created_at FROM guest_invitations
+             WHERE expires_at >= ? ORDER BY created_at'
+        );
+        $invitations->execute([time()]);
+
+        respond(200, [
+            'admins' => $admins,
+            'guests' => $guests,
+            'invitations' => $invitations->fetchAll(),
+        ]);
+    }
+
+    if ($action === 'account-invite' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $name = trim(is_string($input['name'] ?? null) ? $input['name'] : '');
+        $email = strtolower(trim(is_string($input['email'] ?? null) ? $input['email'] : ''));
+        if (
+            $name === '' ||
+            mb_strlen($name) > 20 ||
+            in_array(mb_strtolower($name), ['benoit', 'joeri'], true) ||
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false
+        ) {
+            respond(400, ['error' => 'Vul een geldige naam en e-mailadres in.']);
+        }
+
+        $existingAdminEmail = $pdo->prepare('SELECT 1 FROM account_emails WHERE email = ?');
+        $existingAdminEmail->execute([$email]);
+        if ($existingAdminEmail->fetchColumn()) {
+            respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+        }
+        $existingGuest = $pdo->prepare('SELECT 1 FROM guest_accounts WHERE email = ?');
+        $existingGuest->execute([$email]);
+        if ($existingGuest->fetchColumn()) {
+            respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+        }
+
+        $mailConfig = guestInviteMailConfig($config);
+        if ($mailConfig === null) {
+            respond(503, ['error' => 'E-mailinstellingen (password_reset.from_email/base_url) ontbreken of zijn ongeldig in config.php.']);
+        }
+
+        $token = bin2hex(random_bytes(32));
+        try {
+            $createInvitation = $pdo->prepare(
+                'INSERT INTO guest_invitations (email, display_name, token_hash, invitation_type, expires_at)
+                 VALUES (?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                     display_name = VALUES(display_name),
+                     token_hash = VALUES(token_hash),
+                     invitation_type = VALUES(invitation_type),
+                     expires_at = VALUES(expires_at)'
+            );
+            $createInvitation->execute([$email, $name, hash('sha256', $token), 'invite', time() + 86400]);
+        } catch (PDOException $error) {
+            if ($error->getCode() === '23000') {
+                respond(409, ['error' => 'Er staat al een andere uitnodiging open met dit token.']);
+            }
+            throw $error;
+        }
+
+        if (!sendGuestSetupEmail($mailConfig, $email, $name, $token, 'invite')) {
+            error_log('Armenië kaart API: uitnodigingsmail kon niet worden verzonden.');
+            respond(502, ['error' => 'De uitnodiging is opgeslagen, maar de e-mail kon niet worden verzonden.']);
+        }
+
+        respond(201, ['invited' => true]);
+    }
+
+    if ($action === 'account-invite-resend' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $email = strtolower(trim(is_string($input['email'] ?? null) ? $input['email'] : ''));
+        if ($email === '') {
+            respond(400, ['error' => 'Ongeldig e-mailadres.']);
+        }
+
+        $findInvitation = $pdo->prepare('SELECT display_name FROM guest_invitations WHERE email = ?');
+        $findInvitation->execute([$email]);
+        $displayName = $findInvitation->fetchColumn();
+        if (!is_string($displayName)) {
+            respond(404, ['error' => 'Voor dit e-mailadres staat geen uitnodiging open.']);
+        }
+
+        $mailConfig = guestInviteMailConfig($config);
+        if ($mailConfig === null) {
+            respond(503, ['error' => 'E-mailinstellingen (password_reset.from_email/base_url) ontbreken of zijn ongeldig in config.php.']);
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $updateInvitation = $pdo->prepare(
+            'UPDATE guest_invitations SET token_hash = ?, expires_at = ? WHERE email = ?'
+        );
+        $updateInvitation->execute([hash('sha256', $token), time() + 86400, $email]);
+
+        if (!sendGuestSetupEmail($mailConfig, $email, $displayName, $token, 'invite')) {
+            error_log('Armenië kaart API: uitnodigingsmail kon niet opnieuw worden verzonden.');
+            respond(502, ['error' => 'De uitnodiging is vernieuwd, maar de e-mail kon niet worden verzonden.']);
+        }
+
+        respond(200, ['resent' => true]);
+    }
+
+    if ($action === 'account-invite-cancel' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $email = strtolower(trim(is_string($input['email'] ?? null) ? $input['email'] : ''));
+        $deleteInvitation = $pdo->prepare('DELETE FROM guest_invitations WHERE email = ?');
+        $deleteInvitation->execute([$email]);
+        respond(200, ['cancelled' => true]);
+    }
+
+    if ($action === 'account-update' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $email = strtolower(trim(is_string($input['email'] ?? null) ? $input['email'] : ''));
+        $name = trim(is_string($input['name'] ?? null) ? $input['name'] : '');
+        $newEmail = strtolower(trim(is_string($input['newEmail'] ?? null) ? $input['newEmail'] : ''));
+        if (
+            $name === '' ||
+            mb_strlen($name) > 20 ||
+            in_array(mb_strtolower($name), ['benoit', 'joeri'], true) ||
+            filter_var($newEmail, FILTER_VALIDATE_EMAIL) === false
+        ) {
+            respond(400, ['error' => 'Vul een geldige naam en e-mailadres in.']);
+        }
+
+        if ($newEmail !== $email) {
+            $existingAdminEmail = $pdo->prepare('SELECT 1 FROM account_emails WHERE email = ?');
+            $existingAdminEmail->execute([$newEmail]);
+            if ($existingAdminEmail->fetchColumn()) {
+                respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+            }
+            $existingGuest = $pdo->prepare('SELECT 1 FROM guest_accounts WHERE email = ?');
+            $existingGuest->execute([$newEmail]);
+            if ($existingGuest->fetchColumn()) {
+                respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+            }
+            $existingInvitation = $pdo->prepare('SELECT 1 FROM guest_invitations WHERE email = ?');
+            $existingInvitation->execute([$newEmail]);
+            if ($existingInvitation->fetchColumn()) {
+                respond(409, ['error' => 'Er staat al een uitnodiging open voor dit e-mailadres.']);
+            }
+        }
+
+        try {
+            $updateGuest = $pdo->prepare(
+                'UPDATE guest_accounts SET email = ?, display_name = ? WHERE email = ?'
+            );
+            $updateGuest->execute([$newEmail, $name, $email]);
+        } catch (PDOException $error) {
+            if ($error->getCode() === '23000') {
+                respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+            }
+            throw $error;
+        }
+        if ($updateGuest->rowCount() === 0) {
+            respond(404, ['error' => 'Dit account bestaat niet meer.']);
+        }
+
+        respond(200, ['updated' => true]);
+    }
+
+    if ($action === 'account-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $email = strtolower(trim(is_string($input['email'] ?? null) ? $input['email'] : ''));
+        $deleteGuest = $pdo->prepare('DELETE FROM guest_accounts WHERE email = ?');
+        $deleteGuest->execute([$email]);
+        if ($deleteGuest->rowCount() === 0) {
+            respond(404, ['error' => 'Dit account bestaat niet meer.']);
+        }
+        respond(200, ['deleted' => true]);
     }
 
     if ($action === 'helpful-links' && $method === 'GET') {
