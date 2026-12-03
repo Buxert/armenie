@@ -137,6 +137,63 @@ function attachPhotoComments(PDO $pdo, array $photos, string $photoType): array
     return $photos;
 }
 
+function currentReactionUserKey(array $users, PDO $pdo): ?string
+{
+    if (!isAuthenticatedSession($users, $pdo)) {
+        return null;
+    }
+    if (isAdminSession($users)) {
+        return hash('sha256', 'admin:' . $_SESSION['user']);
+    }
+    return hash('sha256', 'guest:' . $_SESSION['email']);
+}
+
+function attachReactions(PDO $pdo, array $entities, string $entityType, string $keyField, ?string $userKey): array
+{
+    foreach ($entities as &$entity) {
+        $entity['reactions'] = [];
+    }
+    unset($entity);
+    if (!$entities) {
+        return $entities;
+    }
+
+    $keys = array_values(array_filter(
+        array_column($entities, $keyField),
+        static fn ($key): bool => is_string($key)
+    ));
+    if (!$keys) {
+        return $entities;
+    }
+
+    $placeholders = implode(',', array_fill(0, count($keys), '?'));
+    $statement = $pdo->prepare(
+        "SELECT entity_key, emoji, user_key FROM reaction_votes
+         WHERE entity_type = ? AND emoji <> '' AND entity_key IN ($placeholders)"
+    );
+    $statement->execute([$entityType, ...$keys]);
+    $reactionsByEntity = [];
+    foreach ($statement->fetchAll() as $vote) {
+        $key = $vote['entity_key'];
+        $emoji = $vote['emoji'];
+        $reactionsByEntity[$key][$emoji] ??= [
+            'emoji' => $emoji,
+            'count' => 0,
+            'reacted' => false,
+        ];
+        $reactionsByEntity[$key][$emoji]['count']++;
+        if ($userKey !== null && hash_equals($userKey, $vote['user_key'])) {
+            $reactionsByEntity[$key][$emoji]['reacted'] = true;
+        }
+    }
+
+    foreach ($entities as &$entity) {
+        $entity['reactions'] = array_values($reactionsByEntity[$entity[$keyField]] ?? []);
+    }
+    unset($entity);
+    return $entities;
+}
+
 try {
     $configPath = __DIR__ . '/config.php';
     if (!is_file($configPath)) {
@@ -339,6 +396,17 @@ try {
             INDEX travel_day_comments_date (day_date, created_at),
             CONSTRAINT travel_day_comments_day_fk FOREIGN KEY (day_date)
                 REFERENCES travel_days (day_date) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS reaction_votes (
+            entity_type VARCHAR(12) NOT NULL,
+            entity_key VARCHAR(80) NOT NULL,
+            user_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            emoji VARCHAR(16) NOT NULL,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (entity_type, entity_key, user_key),
+            INDEX reaction_votes_entity (entity_type, entity_key)
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $dayStatusColumn = $pdo->query(
@@ -889,7 +957,7 @@ try {
     }
 
     if ($method === 'POST') {
-        if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'photo-comment-save'], true)) {
+        if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'photo-comment-save', 'reaction-toggle'], true)) {
             requireAuthentication($users, $pdo);
         } else {
             requireEditorAuthentication($users);
@@ -1259,6 +1327,7 @@ try {
             $day['photos'] = attachPhotoComments($pdo, $day['photos'], 'day');
         }
         unset($day);
+        $days = attachReactions($pdo, $days, 'day', 'day_date', currentReactionUserKey($users, $pdo));
         respond(200, ['days' => $days]);
     }
 
@@ -1337,6 +1406,70 @@ try {
         );
         $statement->execute([$id, $date, $_SESSION['user'], $content]);
         respond(201, ['id' => $id]);
+    }
+
+    if ($action === 'reaction-toggle' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $entityType = $input['type'] ?? null;
+        $entityKey = $input['id'] ?? null;
+        $emoji = $input['emoji'] ?? null;
+        $allowedEmojis = ['👍', '❤️', '😂', '😮', '🙌'];
+        if (
+            !is_string($entityType) ||
+            !in_array($entityType, ['day', 'highlight'], true) ||
+            !is_string($entityKey) ||
+            !is_string($emoji) ||
+            !in_array($emoji, $allowedEmojis, true)
+        ) {
+            respond(400, ['error' => 'Ongeldige reactie.']);
+        }
+        if ($entityType === 'day') {
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $entityKey);
+            if (
+                $date === false ||
+                $date->format('Y-m-d') !== $entityKey ||
+                $entityKey < '2026-12-04' ||
+                $entityKey > '2026-12-14'
+            ) {
+                respond(400, ['error' => 'Kies een geldige reisdag.']);
+            }
+            $targetExists = $pdo->prepare('SELECT 1 FROM travel_days WHERE day_date = ?');
+        } else {
+            if (!preg_match('/^[A-Za-z0-9_-]{1,80}$/', $entityKey)) {
+                respond(400, ['error' => 'Ongeldige highlight-ID.']);
+            }
+            $targetExists = $pdo->prepare('SELECT 1 FROM highlights WHERE id = ?');
+        }
+        $targetExists->execute([$entityKey]);
+        if (!$targetExists->fetchColumn()) {
+            respond(404, ['error' => 'Deze dag of highlight bestaat niet meer.']);
+        }
+        $userKey = currentReactionUserKey($users, $pdo);
+        if ($userKey === null) {
+            respond(401, ['error' => 'Log eerst in om te reageren.']);
+        }
+        $saveVote = $pdo->prepare(
+            "INSERT INTO reaction_votes (entity_type, entity_key, user_key, emoji)
+             VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE emoji = IF(emoji = VALUES(emoji), '', VALUES(emoji))"
+        );
+        $saveVote->execute([$entityType, $entityKey, $userKey, $emoji]);
+        $reaction = $pdo->prepare(
+            'SELECT entity_key, emoji, user_key FROM reaction_votes
+             WHERE entity_type = ? AND entity_key = ? AND emoji <> \'\''
+        );
+        $reaction->execute([$entityType, $entityKey]);
+        $summary = [];
+        foreach ($reaction->fetchAll() as $vote) {
+            $voteEmoji = $vote['emoji'];
+            $summary[$voteEmoji] ??= ['emoji' => $voteEmoji, 'count' => 0, 'reacted' => false];
+            $summary[$voteEmoji]['count']++;
+            if (hash_equals($userKey, $vote['user_key'])) {
+                $summary[$voteEmoji]['reacted'] = true;
+            }
+        }
+        respond(200, ['reactions' => array_values($summary)]);
     }
 
     if ($action === 'timeline-comment-update' && $method === 'POST') {
@@ -1920,6 +2053,7 @@ try {
             $row['lng'] = (float)$row['lng'];
         }
         unset($row);
+        $rows = attachReactions($pdo, $rows, 'highlight', 'id', currentReactionUserKey($users, $pdo));
         respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup]);
     }
 
@@ -2194,6 +2328,10 @@ try {
         }
         $statement = $pdo->prepare('DELETE FROM highlights WHERE id = ?');
         $statement->execute([$id]);
+        $clearReactions = $pdo->prepare(
+            'DELETE FROM reaction_votes WHERE entity_type = \'highlight\' AND entity_key = ?'
+        );
+        $clearReactions->execute([$id]);
         respond(200, ['deleted' => true]);
     }
 
