@@ -2,12 +2,11 @@
       const DEFAULT_PIN_COLOR = "#bd694e";
       const REACTION_EMOJIS = ["👍", "❤️", "😂", "😮", "🙌"];
       const HIGHLIGHT_CATEGORIES = [
-        { color: "#526443", label: "Route" },
+        { color: "#e67e22", label: "Route" },
         { color: "#7256a5", label: "Overnachting" },
         { color: "#bd694e", label: "Bezienswaardigheid" },
-        { color: "#d58b32", label: "Eten & drinken" },
-        { color: "#3d8290", label: "Natuur" },
-        { color: "#6b7280", label: "Praktisch" }
+        { color: "#c9a227", label: "Eten & drinken" },
+        { color: "#3d8290", label: "Natuur" }
       ];
       const starterHighlight = {
         id: "dilijan-national-park",
@@ -70,7 +69,6 @@
       let activeBaseLayer = mapTileLayer;
 
       const markerLayer = L.featureGroup().addTo(map);
-      const roadtripLayer = L.featureGroup().addTo(map);
       const selectedLocationLayer = L.layerGroup().addTo(map);
       const highlightMarkers = new Map();
       const addButton = document.getElementById("add-button");
@@ -95,7 +93,7 @@
       let pendingHighlightPhotos = [];
       const addressInput = document.getElementById("highlight-address");
       const colorInput = document.getElementById("highlight-color");
-      const ROUTE_CATEGORY_COLOR = "#526443";
+      const ROUTE_CATEGORY_COLOR = "#e67e22";
       const routeFields = document.getElementById("route-fields");
       const routeStatusInput = document.getElementById("route-status");
       const routeExternalUrlInput = document.getElementById("route-external-url");
@@ -164,8 +162,6 @@
       const inviteAcceptPassword = document.getElementById("invite-accept-password");
       const inviteAcceptConfirm = document.getElementById("invite-accept-confirm");
       const inviteAcceptStatus = document.getElementById("invite-accept-status");
-      const roadtripStatus = document.getElementById("roadtrip-status");
-      const roadtripFilter = document.getElementById("roadtrip-filter");
       const categoryFilters = [...document.querySelectorAll("[data-category-filter]")];
       const baseMapInputs = [...document.querySelectorAll('input[name="base-map"]')];
       const mapLabel = document.getElementById("map-label");
@@ -211,6 +207,5 @@
       let lastGeocodeRequestAt = 0;
       const geocodeCache = new Map();
       let roadtripStops = new Map();
-      let roadtripVisible = true;
       const visibleCategories = new Set(HIGHLIGHT_CATEGORIES.map((category) => category.color));
 
