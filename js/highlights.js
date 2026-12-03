@@ -543,7 +543,8 @@
         })
           .addTo(routeTrackLayer)
           .bindTooltip("Klik voor routegegevens", { sticky: true })
-          .on("click", () => {
+          .on("click", (event) => {
+            L.DomEvent.stop(event);
             map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
             highlightMarkers.get(highlight.id)?.openPopup();
           });
