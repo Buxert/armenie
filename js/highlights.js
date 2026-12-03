@@ -2,8 +2,33 @@
 
       function updateRouteFieldsVisibility() {
         routeFields.hidden = colorInput.value !== ROUTE_CATEGORY_COLOR;
+        updateRouteLocationMethodUI();
       }
-      colorInput.addEventListener("change", updateRouteFieldsVisibility);
+      colorInput.addEventListener("change", () => {
+        if (colorInput.value === ROUTE_CATEGORY_COLOR) routeLocationMethod = "gpx";
+        updateRouteFieldsVisibility();
+      });
+
+      function updateRouteLocationMethodUI() {
+        const isRoute = colorInput.value === ROUTE_CATEGORY_COLOR;
+        routeLocationMethodSection.hidden = !isRoute;
+        const useGpx = isRoute && routeLocationMethod === "gpx";
+        routeGpxField.hidden = !useGpx;
+        locationSearchSection.hidden = useGpx;
+        routeMethodGpxButton.classList.toggle("active", useGpx);
+        routeMethodGpxButton.setAttribute("aria-pressed", String(useGpx));
+        routeMethodManualButton.classList.toggle("active", !useGpx);
+        routeMethodManualButton.setAttribute("aria-pressed", String(!useGpx));
+      }
+      routeMethodGpxButton.addEventListener("click", () => {
+        routeLocationMethod = "gpx";
+        updateRouteLocationMethodUI();
+      });
+      routeMethodManualButton.addEventListener("click", () => {
+        routeLocationMethod = "manual";
+        updateRouteLocationMethodUI();
+        locationSearchInput.focus();
+      });
 
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
@@ -563,6 +588,7 @@
         highlightGpxPreview.textContent = "";
         routeGpxRemoveInput.checked = false;
         routeGpxRemoveField.hidden = !highlight?.route?.hasGpx;
+        routeLocationMethod = highlight ? (highlight.route?.hasGpx ? "gpx" : "manual") : "gpx";
         updateRouteFieldsVisibility();
         pendingHighlightPhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
         pendingHighlightPhotos = [];
@@ -807,6 +833,10 @@
         }
         const existing = highlights.find((item) => item.id === editingId);
         if (!existing && !pendingLocation) {
+          if (colorInput.value === ROUTE_CATEGORY_COLOR && routeLocationMethod === "gpx") {
+            routeLocationMethod = "manual";
+            updateRouteLocationMethodUI();
+          }
           locationStatus.textContent = "Zoek een plek of kies de locatie op de kaart voordat je de highlight bewaart.";
           locationSearchInput.focus();
           return;

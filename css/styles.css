@@ -307,6 +307,25 @@
       }
 
       .count { color: #858779; font-size: 12px; }
+      .route-location-method { display: grid; gap: 6px; margin-bottom: 4px; }
+      .route-location-method[hidden] { display: none; }
+      .route-location-method-label { color: #56594e; font-size: 12px; font-weight: 650; }
+      .route-location-method-options { display: flex; gap: 7px; }
+      .method-toggle {
+        flex: 1;
+        padding: 9px 10px;
+        color: #45483d;
+        background: #e2dfd5;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .method-toggle.active { color: white; background: #526443; border-color: #526443; }
+      .method-toggle:focus-visible { outline: 3px solid #a9bd8f; outline-offset: 2px; }
+      #route-gpx-field[hidden] { display: none; }
+      .location-search[hidden] { display: none; }
       .location-search { display: grid; gap: 7px; }
       .location-search label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
       .location-search-row { display: flex; gap: 7px; }

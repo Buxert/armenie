@@ -102,6 +102,12 @@
       const routeGpxRemoveField = document.getElementById("route-gpx-remove-field");
       const routeGpxRemoveInput = document.getElementById("route-gpx-remove");
       let pendingRouteGpxFile = null;
+      const routeLocationMethodSection = document.getElementById("route-location-method");
+      const routeMethodGpxButton = document.getElementById("route-method-gpx");
+      const routeMethodManualButton = document.getElementById("route-method-manual");
+      const routeGpxField = document.getElementById("route-gpx-field");
+      const locationSearchSection = document.getElementById("location-search-section");
+      let routeLocationMethod = "gpx";
       const routeTrackLayer = L.featureGroup().addTo(map);
       const routeTrackCache = new Map();
       const routeTrackLoading = new Set();
