@@ -8,7 +8,15 @@ Een gedeelde, met wachtwoord beveiligde reisplanningssite voor een reis naar Arm
 
 ## Architectuur
 
-- **`index.html`** — de volledige frontend: een Leaflet-kaart van Armenië met highlight-pins/foto's, plus een dag-voor-dag reistijdlijn (planning vs. reisverslag-items), login/registratie-dialogen, weerwidget, enz. Alles in inline `<script>`/`<style>`, geen bundler. Communicatie met de backend gaat uitsluitend via `fetch('api.php?action=...')`.
+- **`index.html`** — de pagina-markup van de frontend (header, kaart-container, tijdlijn, login/registratie/admin-dialogen, enz.): een Leaflet-kaart van Armenië met highlight-pins/foto's, plus een dag-voor-dag reistijdlijn (planning vs. reisverslag-items), weerwidget, enz. Communicatie met de backend gaat uitsluitend via `fetch('api.php?action=...')`.
+- **`css/styles.css`** — alle styling voor `index.html`, als één bestand (geen preprocessor, geen bundler).
+- **`js/*.js`** — de frontend-logica, als gewone (niet-module) scripts die gezamenlijk één globale scope delen, geladen in vaste volgorde via `<script src>` in `index.html`. Indeling per domein, grofweg parallel aan de actiegroepen in `api.php`:
+  - `state.js` — constanten, de Leaflet-kaart/tile layers, DOM-elementreferenties en gedeelde mutable state. Laadt altijd eerst; andere bestanden lezen/schrijven deze globals.
+  - `utils.js` — generieke helpers: HTML-escaping/sanitization, rich-text-editor (Quill) wiring, foto-lightbox, timestamp/duration-formatters.
+  - `api-client.js` — `apiRequest`/`setSyncStatus`, lokale highlights-opslag (localStorage), bezoekstracking.
+  - `weather.js`, `roadtrip.js`, `helpful-links.js`, `highlights.js`, `timeline.js`, `auth.js`, `admin.js` — logica en event-listeners voor het gelijknamige domein.
+  - `main.js` — bootstrap die als laatste laadt (initiële render, databasesync-interval, enz.).
+  - Nieuwe frontend-logica hoort in het bestand van het betreffende domein; alleen puur generieke helpers horen in `utils.js`.
 - **`api.php`** — een single-file JSON-API. Er is geen router/framework: requests worden gerouteerd op `$_GET['action']` + HTTP-methode via een lange reeks `if ($action === '...' && $method === '...')`-blokken (grep op `action ===` om een endpoint te vinden). Bij elk request worden ook lazy `CREATE TABLE IF NOT EXISTS` / `ALTER TABLE`-statements uitgevoerd voor elke benodigde tabel, zodat het schema zichzelf migreert — er zijn geen losse migratiebestanden.
 - **`header.html`**, **`reisverslag.html`**, **`vlucht.html`** — kleine losstaande pagina's (decoratief header-snippet, een redirect-shim naar `index.html#trip-timeline`, en een vluchtstatus-widget). Geen onderdeel van de hoofd-SPA.
 - **`config.php`** (staat in `.gitignore`, nooit committen) — databasecredentials, het gedeelde wachtwoord, persoonlijke wachtwoord-hashes voor `Joeri` en `Benoit`, en mail-/wachtwoordherstelinstellingen. `config.example.php` wordt in de installatie-documentatie genoemd als sjabloon, maar staat momenteel niet in de repo — voeg je die toe, zorg dan dat er geen echte credentials in staan.
@@ -29,7 +37,7 @@ Een Nix-shell (`shell.nix`) is beschikbaar en bevat alleen `gh` — geen algemen
 
 ## Deployment
 
-Deployment gaat automatisch: `.github/workflows/deploy-siteground.yml` draait bij elke push naar `main` en upload via SFTP `index.html`, `header.html`, `reisverslag.html`, `vlucht.html`, `api.php` en `.htaccess` naar SiteGround-hosting. Het raakt `config.php` op de server nooit aan — nieuwe configsleutels (bijv. toegevoegde `emails`/`password_reset`-instellingen) moeten handmatig aan het serverbestand worden toegevoegd. Er is geen staging-omgeving; pushen naar `main` deployt direct naar productie.
+Deployment gaat automatisch: `.github/workflows/deploy-siteground.yml` draait bij elke push naar `main` en upload via SFTP `index.html`, `header.html`, `reisverslag.html`, `vlucht.html`, `api.php`, `.htaccess`, `css/styles.css` en alle bestanden in `js/` naar SiteGround-hosting. De workflow upload bestand-voor-bestand met losse `put`-commando's (geen wildcard) — **een nieuw bestand in `css/`/`js/` moet dus expliciet aan die lijst toegevoegd worden**, anders wordt het wel gecommit maar nooit gedeployed. Het raakt `config.php` op de server nooit aan — nieuwe configsleutels (bijv. toegevoegde `emails`/`password_reset`-instellingen) moeten handmatig aan het serverbestand worden toegevoegd. Er is geen staging-omgeving; pushen naar `main` deployt direct naar productie.
 
 ## Conventies om te behouden
 
