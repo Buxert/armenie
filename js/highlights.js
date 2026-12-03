@@ -1,5 +1,10 @@
       highlightSearch.addEventListener("input", render);
 
+      function updateRouteFieldsVisibility() {
+        routeFields.hidden = colorInput.value !== ROUTE_CATEGORY_COLOR;
+      }
+      colorInput.addEventListener("change", updateRouteFieldsVisibility);
+
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
         highlights = normalizeHighlights(result.highlights);
@@ -167,6 +172,7 @@
         const description = highlight.description
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
           : "";
+        const route = highlight.color === ROUTE_CATEGORY_COLOR ? routeInfoMarkup(highlight.route) : "";
         const photos = Array.isArray(highlight.photos) && highlight.photos.length
           ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`)).join("")}</div>`
           : "";
@@ -183,7 +189,22 @@
         const actions = authenticated
           ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button></div>`
           : "";
-        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${description}${photos}${reactions}${commentSection}${actions}</div>`;
+        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${route}${description}${photos}${reactions}${commentSection}${actions}</div>`;
+      }
+
+      function routeInfoMarkup(route) {
+        if (!route) return "";
+        const statusLabel = route.status === "completed" ? "Voltooid" : "Gepland";
+        const stats = [];
+        if (route.distanceKm != null) stats.push(`${route.distanceKm} km`);
+        if (route.elevationGainM != null) stats.push(`${route.elevationGainM} m stijging`);
+        const statsNote = stats.length
+          ? `<span class="popup-note"><strong>Afstand:</strong> ${escapeHtml(stats.join(" · "))}</span>`
+          : "";
+        const link = route.externalUrl
+          ? `<span class="popup-note"><a href="${escapeHtml(route.externalUrl)}" target="_blank" rel="noopener noreferrer">Bekijk op Strava/Komoot ↗</a></span>`
+          : "";
+        return `<span class="popup-note"><strong>Status:</strong> ${escapeHtml(statusLabel)}</span>${statsNote}${link}`;
       }
 
       function openHighlightOnMap(highlightId) {
@@ -227,6 +248,23 @@
         if (photo.thumbnail) body.append("thumbnail", photo.thumbnail, "highlightfoto-thumbnail.jpg");
         await apiRequest("highlight-photo-upload", { method: "POST", body });
       }
+
+      async function uploadHighlightGpx(highlightId, file) {
+        const body = new FormData();
+        body.append("highlightId", highlightId);
+        body.append("gpx", file, file.name || "route.gpx");
+        await apiRequest("highlight-gpx-upload", { method: "POST", body });
+      }
+
+      async function deleteHighlightGpx(highlightId) {
+        await apiRequest("highlight-gpx-delete", { method: "POST", body: JSON.stringify({ highlightId }) });
+      }
+
+      highlightGpxInput.addEventListener("change", () => {
+        pendingRouteGpxFile = highlightGpxInput.files?.[0] || null;
+        highlightGpxPreview.textContent = pendingRouteGpxFile ? pendingRouteGpxFile.name : "";
+        if (pendingRouteGpxFile) routeGpxRemoveInput.checked = false;
+      });
 
       function renderHighlightPhotoPreviews(highlight = null) {
         highlightPhotoPreview.replaceChildren();
@@ -349,6 +387,7 @@
         const openPopupContent = map.getContainer().querySelector(".highlight-detail-popup [data-highlight-popup]");
         const openHighlightId = openPopupContent?.dataset.highlightPopup || null;
         markerLayer.clearLayers();
+        routeTrackLayer.clearLayers();
         highlightMarkers.clear();
         list.replaceChildren();
         const searchTerm = highlightSearch.value.trim().toLocaleLowerCase("nl");
@@ -391,6 +430,9 @@
             maxWidth: Math.min(520, popupWidth),
             className: "highlight-detail-popup"
           });
+          if (highlight.color === ROUTE_CATEGORY_COLOR && highlight.route?.hasGpx) {
+            ensureRouteTrack(highlight);
+          }
           if (!filteredIds.has(highlight.id)) return;
 
           const row = document.createElement("div");
@@ -400,7 +442,10 @@
           const openButton = document.createElement("button");
           openButton.className = "highlight-select";
           openButton.type = "button";
-          const description = categoryLabel(highlight.color);
+          const routeSuffix = highlight.color === ROUTE_CATEGORY_COLOR && highlight.route
+            ? ` · ${highlight.route.status === "completed" ? "Voltooid" : "Gepland"}${highlight.route.distanceKm != null ? ` · ${highlight.route.distanceKm} km` : ""}`
+            : "";
+          const description = `${categoryLabel(highlight.color)}${routeSuffix}`;
           const extraDescription = highlight.description
             ? `<div class="highlight-description rich-content">${renderStoredText(highlight.description)}</div>`
             : "";
@@ -436,6 +481,43 @@
         updateAuthenticationUI();
       }
 
+      function drawRouteTrack(highlight, points) {
+        if (!points.length) return;
+        L.polyline(points, {
+          color: highlight.color || DEFAULT_PIN_COLOR,
+          weight: 4,
+          opacity: 0.75,
+          dashArray: highlight.route?.status === "completed" ? null : "6 6"
+        }).addTo(routeTrackLayer);
+      }
+
+      async function ensureRouteTrack(highlight) {
+        const cached = routeTrackCache.get(highlight.id);
+        if (cached) {
+          drawRouteTrack(highlight, cached);
+          return;
+        }
+        if (routeTrackLoading.has(highlight.id)) return;
+        routeTrackLoading.add(highlight.id);
+        try {
+          const response = await fetch(`api.php?action=highlight-gpx&id=${encodeURIComponent(highlight.id)}`, {
+            credentials: "same-origin"
+          });
+          if (!response.ok) return;
+          const gpxText = await response.text();
+          const xml = new DOMParser().parseFromString(gpxText, "application/xml");
+          const points = Array.from(xml.querySelectorAll("trkpt, rtept"))
+            .map((node) => [parseFloat(node.getAttribute("lat")), parseFloat(node.getAttribute("lon"))])
+            .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
+          routeTrackCache.set(highlight.id, points);
+          drawRouteTrack(highlight, points);
+        } catch (error) {
+          console.error("GPX-track kon niet worden geladen.", error);
+        } finally {
+          routeTrackLoading.delete(highlight.id);
+        }
+      }
+
       function showEditor(highlight = null) {
         if (!authenticated) return;
         editingId = highlight ? highlight.id : null;
@@ -445,6 +527,14 @@
         nameInput.value = highlight ? highlight.name : "";
         addressInput.value = highlight ? highlight.address || "" : "";
         colorInput.value = highlight ? highlight.color || DEFAULT_PIN_COLOR : DEFAULT_PIN_COLOR;
+        routeStatusInput.value = highlight?.route?.status || "planned";
+        routeExternalUrlInput.value = highlight?.route?.externalUrl || "";
+        pendingRouteGpxFile = null;
+        highlightGpxInput.value = "";
+        highlightGpxPreview.textContent = "";
+        routeGpxRemoveInput.checked = false;
+        routeGpxRemoveField.hidden = !highlight?.route?.hasGpx;
+        updateRouteFieldsVisibility();
         pendingHighlightPhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
         pendingHighlightPhotos = [];
         highlightPhotoInput.value = "";
@@ -693,6 +783,8 @@
           return;
         }
         const description = descriptionInput.value.trim();
+        const routeStatus = routeStatusInput.value;
+        const routeExternalUrl = routeExternalUrlInput.value.trim();
         if (existing) {
           existing.name = name;
           existing.address = addressInput.value.trim();
@@ -715,6 +807,8 @@
           });
         }
         const savedHighlight = existing || highlights[highlights.length - 1];
+        savedHighlight.routeStatus = routeStatus;
+        savedHighlight.routeExternalUrl = routeExternalUrl;
         if (!existing) {
           editingId = savedHighlight.id;
           editorHeading.textContent = "Highlight bewerken";
@@ -724,6 +818,19 @@
         try {
           if (!await saveHighlight(savedHighlight)) {
             throw new Error("De highlight kon niet worden opgeslagen. Controleer de verbindingsmelding.");
+          }
+          if (colorInput.value === ROUTE_CATEGORY_COLOR) {
+            if (pendingRouteGpxFile) {
+              await uploadHighlightGpx(savedHighlight.id, pendingRouteGpxFile);
+              pendingRouteGpxFile = null;
+              highlightGpxInput.value = "";
+              highlightGpxPreview.textContent = "";
+              routeTrackCache.delete(savedHighlight.id);
+            } else if (routeGpxRemoveInput.checked) {
+              await deleteHighlightGpx(savedHighlight.id);
+              routeGpxRemoveInput.checked = false;
+              routeTrackCache.delete(savedHighlight.id);
+            }
           }
           while (pendingHighlightPhotos.length) {
             const photo = pendingHighlightPhotos[0];

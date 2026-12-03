@@ -730,6 +730,10 @@
       .highlight-gallery .timeline-photo-button { height: 76px; padding: 2px; }
       .highlight-gallery .timeline-photo-button img { max-height: 70px; }
       .highlight-photo-field { display: grid; gap: 6px; }
+      .route-fields { display: grid; gap: 10px; }
+      .route-fields[hidden] { display: none; }
+      .route-gpx-remove-field { display: flex !important; align-items: center; gap: 6px; }
+      .route-gpx-remove-field[hidden] { display: none !important; }
       .highlight-photo-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
       .highlight-photo-preview:empty { display: none; }
       .highlight-photo-preview img { width: 100%; height: 58px; object-fit: cover; border-radius: 5px; }

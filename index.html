@@ -362,6 +362,17 @@
             <option value="#3d8290">Natuur</option>
             <option value="#6b7280">Praktisch</option>
           </select>
+          <div id="route-fields" class="route-fields" hidden>
+            <label for="route-status">Status van de route</label>
+            <select id="route-status" name="routeStatus">
+              <option value="planned">Gepland</option>
+              <option value="completed">Voltooid</option>
+            </select>
+            <label for="route-external-url">Link naar Strava of Komoot</label>
+            <input id="route-external-url" name="routeExternalUrl" type="url" maxlength="500" placeholder="https://www.komoot.com/... of https://www.strava.com/...">
+            <label class="highlight-photo-field">GPX-track <input id="highlight-gpx-input" name="gpx" type="file" accept=".gpx,application/gpx+xml"><span class="timeline-hint">Exporteer de route of activiteit als GPX-bestand (max. 5 MB).</span><span id="highlight-gpx-preview"></span></label>
+            <label class="route-gpx-remove-field" id="route-gpx-remove-field" hidden><input id="route-gpx-remove" name="removeGpx" type="checkbox"> GPX-track verwijderen</label>
+          </div>
           <div class="editor-buttons">
             <button class="delete-highlight-button" id="delete-highlight-button" type="button" hidden>Highlight verwijderen</button>
             <button class="save-button" type="submit">Bewaren</button>
