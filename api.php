@@ -1704,7 +1704,7 @@ try {
                 'name' => 'Yerevan',
                 'address' => 'Yerevan, Armenia',
                 'description' => 'Start en finish van de driedaagse rondrit.',
-                'color' => '#6b7280',
+                'color' => '#bd694e',
                 'lat' => 40.1777112,
                 'lng' => 44.5126233,
             ],
@@ -1776,7 +1776,7 @@ try {
                 'name' => 'Wings of Tatev — Halidzor station',
                 'address' => 'Halidzor, Syunik, Armenia',
                 'description' => 'Instapstation voor de kabelbaan naar Tatev.',
-                'color' => '#6b7280',
+                'color' => '#bd694e',
                 'lat' => 39.502331,
                 'lng' => 46.27676,
             ],
@@ -1801,7 +1801,7 @@ try {
                 . "Dag 1: Yerevan → Noravank → Vorotan Pass → Karahunj → Shaki Waterfall → Sisian.\n"
                 . "Dag 2: Sisian → Goris → Khndzoresk → Goris (overnachting).\n"
                 . "Dag 3: Goris → Halidzor → Tatev Monastery (Wings of Tatev) → Yerevan.",
-            '#526443',
+            '#e67e22',
             40.1777112,
             44.5126233,
         ]);
@@ -2843,7 +2843,7 @@ try {
         if ($color === false) {
             respond(404, ['error' => 'Highlight niet gevonden.']);
         }
-        if ($color !== '#526443') {
+        if ($color !== '#e67e22') {
             respond(400, ['error' => 'Alleen highlights met categorie Route kunnen een GPX-track hebben.']);
         }
         $upload = $_FILES['gpx'] ?? null;
@@ -2899,10 +2899,11 @@ try {
         if ($gpxData === false || $gpxData === null) {
             respond(404, ['error' => 'Geen GPX-track gevonden.']);
         }
+        $disposition = (($_GET['download'] ?? '') === '1') ? 'attachment' : 'inline';
         header_remove('Content-Type');
         header('Content-Type: application/gpx+xml');
         header('Content-Length: ' . strlen($gpxData));
-        header('Content-Disposition: inline; filename="route-' . $highlightId . '.gpx"');
+        header('Content-Disposition: ' . $disposition . '; filename="route-' . $highlightId . '.gpx"');
         header('Cache-Control: private, max-age=3600');
         echo $gpxData;
         exit;
@@ -3011,9 +3012,9 @@ try {
         if ($name === '' || mb_strlen($name) > 80 || mb_strlen($address) > 200 || strlen($description) > 30000) {
             respond(400, ['error' => 'Naam is verplicht (maximaal 80 tekens); adres maximaal 200 tekens; omschrijving is te lang.']);
         }
-        $allowedColors = ['#526443', '#7256a5', '#bd694e', '#d58b32', '#3d8290', '#6b7280'];
+        $allowedColors = ['#e67e22', '#7256a5', '#bd694e', '#c9a227', '#3d8290'];
         if (!is_string($color) || !in_array(strtolower($color), $allowedColors, true)) {
-            respond(400, ['error' => 'Kies een van de zes beschikbare highlight-categorieën.']);
+            respond(400, ['error' => 'Kies een van de vijf beschikbare highlight-categorieën.']);
         }
         $color = strtolower($color);
         if ($lat === false || $lng === false || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
@@ -3037,7 +3038,7 @@ try {
             'lng' => $lng,
         ]);
 
-        if ($color === '#526443') {
+        if ($color === '#e67e22') {
             $routeStatus = $input['routeStatus'] ?? 'planned';
             if (!is_string($routeStatus) || !in_array($routeStatus, ['planned', 'completed'], true)) {
                 $routeStatus = 'planned';

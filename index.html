@@ -355,12 +355,11 @@
           <label class="highlight-photo-field">Foto’s <input id="highlight-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="timeline-hint">Maximaal 5 foto’s per highlight.</span><span class="highlight-photo-preview" id="highlight-photo-preview"></span></label>
           <label for="highlight-color">Categorie</label>
           <select id="highlight-color" name="color">
-            <option value="#526443">Route</option>
+            <option value="#e67e22">Route</option>
             <option value="#7256a5">Overnachting</option>
             <option value="#bd694e" selected>Bezienswaardigheid</option>
-            <option value="#d58b32">Eten &amp; drinken</option>
+            <option value="#c9a227">Eten &amp; drinken</option>
             <option value="#3d8290">Natuur</option>
-            <option value="#6b7280">Praktisch</option>
           </select>
           <div id="route-fields" class="route-fields" hidden>
             <label for="route-status">Status van de route</label>
@@ -387,15 +386,12 @@
             <button id="disable-all-filters" type="button">Alles uit</button>
           </div>
           <div class="filter-options">
-            <label class="map-filter"><input type="checkbox" data-category-filter="#526443" checked><span class="filter-swatch" style="background:#526443"></span>Route</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#e67e22" checked><span class="filter-swatch" style="background:#e67e22"></span>Route</label>
             <label class="map-filter"><input type="checkbox" data-category-filter="#7256a5" checked><span class="filter-swatch" style="background:#7256a5"></span>Overnachting</label>
             <label class="map-filter"><input type="checkbox" data-category-filter="#bd694e" checked><span class="filter-swatch" style="background:#bd694e"></span>Bezienswaardigheid</label>
-            <label class="map-filter"><input type="checkbox" data-category-filter="#d58b32" checked><span class="filter-swatch" style="background:#d58b32"></span>Eten &amp; drinken</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#c9a227" checked><span class="filter-swatch" style="background:#c9a227"></span>Eten &amp; drinken</label>
             <label class="map-filter"><input type="checkbox" data-category-filter="#3d8290" checked><span class="filter-swatch" style="background:#3d8290"></span>Natuur</label>
-            <label class="map-filter"><input type="checkbox" data-category-filter="#6b7280" checked><span class="filter-swatch" style="background:#6b7280"></span>Praktisch</label>
-            <label class="map-filter"><input id="roadtrip-filter" type="checkbox" checked><span class="filter-swatch" style="background:linear-gradient(90deg,#526443 0 35%,transparent 35% 65%,#526443 65%)"></span>Roadtriproute</label>
           </div>
-          <p class="roadtrip-status" id="roadtrip-status" role="status">Route wordt geladen…</p>
         </section>
 
         <section aria-labelledby="highlights-heading">

@@ -172,7 +172,7 @@
         const description = highlight.description
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
           : "";
-        const route = highlight.color === ROUTE_CATEGORY_COLOR ? routeInfoMarkup(highlight.route) : "";
+        const route = highlight.color === ROUTE_CATEGORY_COLOR ? routeInfoMarkup(highlight) : "";
         const photos = Array.isArray(highlight.photos) && highlight.photos.length
           ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`)).join("")}</div>`
           : "";
@@ -192,19 +192,24 @@
         return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${route}${description}${photos}${reactions}${commentSection}${actions}</div>`;
       }
 
-      function routeInfoMarkup(route) {
+      function routeInfoMarkup(highlight) {
+        const route = highlight.route;
         if (!route) return "";
         const statusLabel = route.status === "completed" ? "Voltooid" : "Gepland";
         const stats = [];
         if (route.distanceKm != null) stats.push(`${route.distanceKm} km`);
         if (route.elevationGainM != null) stats.push(`${route.elevationGainM} m stijging`);
+        if (route.durationLabel) stats.push(route.durationLabel);
         const statsNote = stats.length
           ? `<span class="popup-note"><strong>Afstand:</strong> ${escapeHtml(stats.join(" · "))}</span>`
           : "";
         const link = route.externalUrl
           ? `<span class="popup-note"><a href="${escapeHtml(route.externalUrl)}" target="_blank" rel="noopener noreferrer">Bekijk op Strava/Komoot ↗</a></span>`
           : "";
-        return `<span class="popup-note"><strong>Status:</strong> ${escapeHtml(statusLabel)}</span>${statsNote}${link}`;
+        const downloadLink = route.hasGpx
+          ? `<span class="popup-note"><a href="api.php?action=highlight-gpx&amp;id=${encodeURIComponent(highlight.id)}&amp;download=1" download>GPX-track downloaden ↓</a></span>`
+          : "";
+        return `<span class="popup-note"><strong>Status:</strong> ${escapeHtml(statusLabel)}</span>${statsNote}${link}${downloadLink}`;
       }
 
       function openHighlightOnMap(highlightId) {
@@ -376,8 +381,6 @@
           if (enabled) visibleCategories.add(input.dataset.categoryFilter);
           else visibleCategories.delete(input.dataset.categoryFilter);
         });
-        roadtripFilter.checked = enabled;
-        setRoadtripVisibility(enabled);
         render();
       }
       document.getElementById("enable-all-filters").addEventListener("click", () => setAllMapFilters(true));
@@ -430,7 +433,7 @@
             maxWidth: Math.min(520, popupWidth),
             className: "highlight-detail-popup"
           });
-          if (highlight.color === ROUTE_CATEGORY_COLOR && highlight.route?.hasGpx) {
+          if (highlight.color === ROUTE_CATEGORY_COLOR && (highlight.route?.hasGpx || routeTrackCache.has(highlight.id))) {
             ensureRouteTrack(highlight);
           }
           if (!filteredIds.has(highlight.id)) return;
@@ -485,10 +488,16 @@
         if (!points.length) return;
         L.polyline(points, {
           color: highlight.color || DEFAULT_PIN_COLOR,
-          weight: 4,
-          opacity: 0.75,
-          dashArray: highlight.route?.status === "completed" ? null : "6 6"
-        }).addTo(routeTrackLayer);
+          weight: 5,
+          opacity: 0.8,
+          className: "route-track-line"
+        })
+          .addTo(routeTrackLayer)
+          .bindTooltip("Klik voor routegegevens", { sticky: true })
+          .on("click", () => {
+            map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
+            highlightMarkers.get(highlight.id)?.openPopup();
+          });
       }
 
       async function ensureRouteTrack(highlight) {

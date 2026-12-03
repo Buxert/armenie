@@ -24,9 +24,7 @@
         }
         addButton.disabled = !authenticated;
         if (!authenticated) {
-          roadtripStatus.textContent = "Log in om de volledige kaart en route te beheren.";
           setTimelineStatus("Openbare reisplanning met geplande en bezochte highlights.");
-          setRoadtripVisibility(false);
         }
         document.querySelectorAll(".highlight-actions, .popup-actions").forEach((actions) => {
           actions.hidden = !authenticated;
