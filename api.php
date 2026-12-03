@@ -309,6 +309,67 @@ function ensureAnalyticsTables(PDO $pdo): void
     );
 }
 
+function parseGpxTrackPoints(string $gpxXml): array
+{
+    $previousErrorSetting = libxml_use_internal_errors(true);
+    $xml = simplexml_load_string($gpxXml, SimpleXMLElement::class, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previousErrorSetting);
+    if ($xml === false) {
+        return [];
+    }
+    $nodes = $xml->xpath("//*[local-name()='trkpt' or local-name()='rtept']");
+    if (!$nodes) {
+        return [];
+    }
+    $points = [];
+    foreach ($nodes as $node) {
+        $attributes = $node->attributes();
+        $lat = isset($attributes['lat']) ? (float)$attributes['lat'] : null;
+        $lon = isset($attributes['lon']) ? (float)$attributes['lon'] : null;
+        if ($lat === null || $lon === null || $lat < -90 || $lat > 90 || $lon < -180 || $lon > 180) {
+            continue;
+        }
+        $eleNodes = $node->xpath("./*[local-name()='ele']");
+        $ele = $eleNodes && isset($eleNodes[0]) && is_numeric((string)$eleNodes[0]) ? (float)$eleNodes[0] : null;
+        $points[] = ['lat' => $lat, 'lon' => $lon, 'ele' => $ele];
+    }
+    return $points;
+}
+
+function haversineDistanceKm(float $lat1, float $lon1, float $lat2, float $lon2): float
+{
+    $earthRadiusKm = 6371.0;
+    $latDelta = deg2rad($lat2 - $lat1);
+    $lonDelta = deg2rad($lon2 - $lon1);
+    $a = sin($latDelta / 2) ** 2
+        + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($lonDelta / 2) ** 2;
+    return $earthRadiusKm * 2 * atan2(sqrt($a), sqrt(1 - $a));
+}
+
+function computeGpxRouteStats(array $points): array
+{
+    $distanceKm = 0.0;
+    $elevationGainM = null;
+    $previous = null;
+    foreach ($points as $point) {
+        if ($previous !== null) {
+            $distanceKm += haversineDistanceKm($previous['lat'], $previous['lon'], $point['lat'], $point['lon']);
+            if ($previous['ele'] !== null && $point['ele'] !== null) {
+                $delta = $point['ele'] - $previous['ele'];
+                if ($delta > 0) {
+                    $elevationGainM = ($elevationGainM ?? 0) + $delta;
+                }
+            }
+        }
+        $previous = $point;
+    }
+    return [
+        'distanceKm' => round($distanceKm, 2),
+        'elevationGainM' => $elevationGainM !== null ? (int)round($elevationGainM) : null,
+    ];
+}
+
 try {
     $configPath = __DIR__ . '/config.php';
     if (!is_file($configPath)) {
@@ -455,6 +516,19 @@ try {
     if ((int)$highlightCommentEditedColumn === 0) {
         $pdo->exec('ALTER TABLE highlight_comments ADD COLUMN edited_at TIMESTAMP NULL DEFAULT NULL AFTER created_at');
     }
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS highlight_routes (
+            highlight_id VARCHAR(80) NOT NULL PRIMARY KEY,
+            route_status VARCHAR(16) NOT NULL DEFAULT \'planned\',
+            external_url VARCHAR(500) NULL,
+            gpx_data MEDIUMTEXT NULL,
+            distance_km DECIMAL(6,2) NULL,
+            elevation_gain_m INT NULL,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT highlight_routes_highlight_fk FOREIGN KEY (highlight_id)
+                REFERENCES highlights (id) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS map_settings (
             setting_key VARCHAR(40) NOT NULL PRIMARY KEY,
@@ -2610,6 +2684,27 @@ try {
                 $rows[$highlightIndexes[$photo['highlight_id']]]['photos'][] = ['id' => $photo['id']];
             }
         }
+        foreach ($rows as &$row) {
+            $row['route'] = null;
+        }
+        unset($row);
+        $routeRows = $pdo->query(
+            'SELECT highlight_id, route_status, external_url, distance_km, elevation_gain_m,
+                    (gpx_data IS NOT NULL) AS has_gpx
+             FROM highlight_routes'
+        )->fetchAll();
+        foreach ($routeRows as $routeRow) {
+            if (!isset($highlightIndexes[$routeRow['highlight_id']])) {
+                continue;
+            }
+            $rows[$highlightIndexes[$routeRow['highlight_id']]]['route'] = [
+                'status' => $routeRow['route_status'],
+                'externalUrl' => $routeRow['external_url'],
+                'hasGpx' => (bool)$routeRow['has_gpx'],
+                'distanceKm' => $routeRow['distance_km'] !== null ? (float)$routeRow['distance_km'] : null,
+                'elevationGainM' => $routeRow['elevation_gain_m'] !== null ? (int)$routeRow['elevation_gain_m'] : null,
+            ];
+        }
         if (isAuthenticatedSession($users, $pdo)) {
             $rows = attachHighlightComments($pdo, $rows);
         } else {
@@ -2733,6 +2828,83 @@ try {
         header('Content-Disposition: inline; filename="highlight-' . $photoId . '"');
         header('Cache-Control: private, max-age=3600');
         echo $imageData;
+        exit;
+    }
+
+    if ($action === 'highlight-gpx-upload' && $method === 'POST') {
+        requireCsrfToken();
+        $highlightId = $_POST['highlightId'] ?? '';
+        if (!is_string($highlightId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId)) {
+            respond(400, ['error' => 'Ongeldige highlight-ID.']);
+        }
+        $highlightColor = $pdo->prepare('SELECT color FROM highlights WHERE id = ?');
+        $highlightColor->execute([$highlightId]);
+        $color = $highlightColor->fetchColumn();
+        if ($color === false) {
+            respond(404, ['error' => 'Highlight niet gevonden.']);
+        }
+        if ($color !== '#526443') {
+            respond(400, ['error' => 'Alleen highlights met categorie Route kunnen een GPX-track hebben.']);
+        }
+        $upload = $_FILES['gpx'] ?? null;
+        if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_string($upload['tmp_name'] ?? null) || !is_uploaded_file($upload['tmp_name'])) {
+            respond(400, ['error' => 'Selecteer een geldig GPX-bestand om te uploaden.']);
+        }
+        $gpxData = file_get_contents($upload['tmp_name']);
+        if (!is_string($gpxData) || strlen($gpxData) === 0 || strlen($gpxData) > 5242880) {
+            respond(413, ['error' => 'Het GPX-bestand is te groot. Gebruik een bestand van maximaal 5 MB.']);
+        }
+        $points = parseGpxTrackPoints($gpxData);
+        if (count($points) < 2) {
+            respond(400, ['error' => 'Dit bestand is geen geldig GPX-bestand met een route of track.']);
+        }
+        $stats = computeGpxRouteStats($points);
+        $saveRoute = $pdo->prepare(
+            'INSERT INTO highlight_routes (highlight_id, gpx_data, distance_km, elevation_gain_m)
+             VALUES (:highlight_id, :gpx_data, :distance_km, :elevation_gain_m)
+             ON DUPLICATE KEY UPDATE gpx_data = VALUES(gpx_data), distance_km = VALUES(distance_km),
+                 elevation_gain_m = VALUES(elevation_gain_m)'
+        );
+        $saveRoute->execute([
+            'highlight_id' => $highlightId,
+            'gpx_data' => $gpxData,
+            'distance_km' => $stats['distanceKm'],
+            'elevation_gain_m' => $stats['elevationGainM'],
+        ]);
+        respond(200, ['uploaded' => true, 'distanceKm' => $stats['distanceKm'], 'elevationGainM' => $stats['elevationGainM']]);
+    }
+
+    if ($action === 'highlight-gpx-delete' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $highlightId = $input['highlightId'] ?? '';
+        if (!is_string($highlightId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId)) {
+            respond(400, ['error' => 'Ongeldige highlight-ID.']);
+        }
+        $clearRoute = $pdo->prepare(
+            'UPDATE highlight_routes SET gpx_data = NULL, distance_km = NULL, elevation_gain_m = NULL WHERE highlight_id = ?'
+        );
+        $clearRoute->execute([$highlightId]);
+        respond(200, ['deleted' => true]);
+    }
+
+    if ($action === 'highlight-gpx' && $method === 'GET') {
+        $highlightId = $_GET['id'] ?? '';
+        if (!is_string($highlightId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId)) {
+            respond(400, ['error' => 'Ongeldige highlight-ID.']);
+        }
+        $findRoute = $pdo->prepare('SELECT gpx_data FROM highlight_routes WHERE highlight_id = ?');
+        $findRoute->execute([$highlightId]);
+        $gpxData = $findRoute->fetchColumn();
+        if ($gpxData === false || $gpxData === null) {
+            respond(404, ['error' => 'Geen GPX-track gevonden.']);
+        }
+        header_remove('Content-Type');
+        header('Content-Type: application/gpx+xml');
+        header('Content-Length: ' . strlen($gpxData));
+        header('Content-Disposition: inline; filename="route-' . $highlightId . '.gpx"');
+        header('Cache-Control: private, max-age=3600');
+        echo $gpxData;
         exit;
     }
 
@@ -2864,6 +3036,37 @@ try {
             'lat' => $lat,
             'lng' => $lng,
         ]);
+
+        if ($color === '#526443') {
+            $routeStatus = $input['routeStatus'] ?? 'planned';
+            if (!is_string($routeStatus) || !in_array($routeStatus, ['planned', 'completed'], true)) {
+                $routeStatus = 'planned';
+            }
+            $externalUrlValue = $input['routeExternalUrl'] ?? '';
+            $externalUrl = is_string($externalUrlValue) ? trim($externalUrlValue) : '';
+            if ($externalUrl !== '') {
+                if (
+                    mb_strlen($externalUrl) > 500 ||
+                    !preg_match('/^https?:\/\//i', $externalUrl) ||
+                    filter_var($externalUrl, FILTER_VALIDATE_URL) === false
+                ) {
+                    respond(400, ['error' => 'Geef een geldige link (beginnend met http:// of https://) naar Strava of Komoot.']);
+                }
+            }
+            $saveRoute = $pdo->prepare(
+                'INSERT INTO highlight_routes (highlight_id, route_status, external_url)
+                 VALUES (:highlight_id, :route_status, :external_url)
+                 ON DUPLICATE KEY UPDATE route_status = VALUES(route_status), external_url = VALUES(external_url)'
+            );
+            $saveRoute->execute([
+                'highlight_id' => $id,
+                'route_status' => $routeStatus,
+                'external_url' => $externalUrl !== '' ? $externalUrl : null,
+            ]);
+        } else {
+            $deleteRoute = $pdo->prepare('DELETE FROM highlight_routes WHERE highlight_id = ?');
+            $deleteRoute->execute([$id]);
+        }
         respond(200, ['saved' => true]);
     }
 
