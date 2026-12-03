@@ -2803,11 +2803,19 @@
       function commentMarkup(comment, kind) {
         const id = escapeHtml(comment.id);
         const content = escapeHtml(comment.content);
-        const canManageComment = kind !== "photo" && signedIn && comment.author === currentUser;
-        const controls = canManageComment
-          ? `<span class="comment-actions"><button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button><button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button></span>`
+        const isOwnComment = signedIn && comment.author === currentUser;
+        const canEditComment = kind !== "photo" && isOwnComment;
+        const canDeleteComment = kind !== "photo" && (isOwnComment || authenticated);
+        const editButton = canEditComment
+          ? `<button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button>`
           : "";
-        const editForm = canManageComment
+        const deleteButton = canDeleteComment
+          ? `<button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button>`
+          : "";
+        const controls = editButton || deleteButton
+          ? `<span class="comment-actions">${editButton}${deleteButton}</span>`
+          : "";
+        const editForm = canEditComment
           ? `<form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form>`
           : "";
         const edited = Boolean(comment.edited_at);

@@ -1077,7 +1077,15 @@ try {
     }
 
     if ($method === 'POST') {
-        if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'reaction-toggle'], true)) {
+        if (in_array($action, [
+            'highlight-comment',
+            'highlight-comment-update',
+            'highlight-comment-delete',
+            'timeline-comment-save',
+            'timeline-comment-update',
+            'timeline-comment-delete',
+            'reaction-toggle',
+        ], true)) {
             requireAuthentication($users, $pdo);
         } else {
             requireEditorAuthentication($users);
@@ -1842,10 +1850,20 @@ try {
         if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
             respond(400, ['error' => 'Ongeldige dagopmerking-ID.']);
         }
-        $statement = $pdo->prepare('DELETE FROM travel_day_comments WHERE id = ? AND author = ?');
-        $statement->execute([$id, $_SESSION['user']]);
+        $isAdmin = isAdminSession($users);
+        if ($isAdmin) {
+            $statement = $pdo->prepare('DELETE FROM travel_day_comments WHERE id = ?');
+            $statement->execute([$id]);
+        } else {
+            $statement = $pdo->prepare('DELETE FROM travel_day_comments WHERE id = ? AND author = ?');
+            $statement->execute([$id, $_SESSION['user']]);
+        }
         if ($statement->rowCount() === 0) {
-            respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen verwijderen.']);
+            respond($isAdmin ? 404 : 403, [
+                'error' => $isAdmin
+                    ? 'Deze dagopmerking bestaat niet meer.'
+                    : 'Je kunt alleen je eigen opmerkingen verwijderen.',
+            ]);
         }
         respond(200, ['deleted' => true]);
     }
@@ -2549,10 +2567,20 @@ try {
         if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/', $id)) {
             respond(400, ['error' => 'Ongeldige opmerking-ID.']);
         }
-        $statement = $pdo->prepare('DELETE FROM highlight_comments WHERE id = ? AND author = ?');
-        $statement->execute([$id, $_SESSION['user']]);
+        $isAdmin = isAdminSession($users);
+        if ($isAdmin) {
+            $statement = $pdo->prepare('DELETE FROM highlight_comments WHERE id = ?');
+            $statement->execute([$id]);
+        } else {
+            $statement = $pdo->prepare('DELETE FROM highlight_comments WHERE id = ? AND author = ?');
+            $statement->execute([$id, $_SESSION['user']]);
+        }
         if ($statement->rowCount() === 0) {
-            respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen verwijderen.']);
+            respond($isAdmin ? 404 : 403, [
+                'error' => $isAdmin
+                    ? 'Deze highlight-opmerking bestaat niet meer.'
+                    : 'Je kunt alleen je eigen opmerkingen verwijderen.',
+            ]);
         }
         respond(200, ['deleted' => true]);
     }
