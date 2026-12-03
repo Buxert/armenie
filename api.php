@@ -83,12 +83,48 @@ function requireCsrfToken(): void
     if ($expected === '' || !is_string($provided) || !hash_equals($expected, $provided)) {
         respond(403, ['error' => 'Beveiligingscontrole mislukt. Vernieuw de pagina en probeer opnieuw.']);
     }
+
+    function guestInviteMailConfig(array $config): ?array
+    {
+        $settings = $config['password_reset'] ?? [];
+        $fromEmail = is_array($settings) ? ($settings['from_email'] ?? '') : '';
+        $baseUrl = is_array($settings) ? ($settings['base_url'] ?? '') : '';
+        $baseParts = is_string($baseUrl) ? parse_url($baseUrl) : false;
+        if (
+            !is_string($fromEmail) ||
+            filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false ||
+            !is_string($baseUrl) ||
+            filter_var($baseUrl, FILTER_VALIDATE_URL) === false ||
+            !is_array($baseParts) ||
+            ($baseParts['scheme'] ?? '') !== 'https' ||
+            !isset($baseParts['host']) ||
+            isset($baseParts['query'], $baseParts['fragment'], $baseParts['user'], $baseParts['pass'])
+        ) {
+            return null;
+        }
+        return ['fromEmail' => $fromEmail, 'baseUrl' => rtrim($baseUrl, '/')];
+    }
+
+    function sendGuestSetupEmail(array $mailConfig, string $email, string $name, string $token, string $type): bool
+    {
+        $setupUrl = $mailConfig['baseUrl'] . '/account-uitnodiging.html?token=' . rawurlencode($token);
+        $expiresIn = $type === 'invite' ? '24 uur' : '1 uur';
+        $purpose = $type === 'invite'
+            ? 'Je bent uitgenodigd voor de Armenië-reiskaart. Stel via deze link je wachtwoord in:'
+            : 'Er is een verzoek gedaan om het wachtwoord van je Armenië-reiskaartaccount te wijzigen. Stel via deze link een nieuw wachtwoord in:';
+        $message = "Hoi {$name},\n\n{$purpose}\n\n"
+            . "De eenmalige link verloopt over {$expiresIn}:\n{$setupUrl}\n\n"
+            . "Heb je dit niet verwacht? Dan kun je deze e-mail negeren.";
+        $headers = "From: Armenie-reiskaart <{$mailConfig['fromEmail']}>\r\n"
+            . "Content-Type: text/plain; charset=UTF-8\r\n";
+        return mail($email, 'Uitnodiging Armenië-reiskaart', $message, $headers);
+    }
 }
 
 function attachHighlightComments(PDO $pdo, array $highlights): array
 {
     $comments = $pdo->query(
-        'SELECT id, highlight_id, author, content, created_at
+        'SELECT id, highlight_id, author, content, created_at, edited_at
          FROM highlight_comments ORDER BY created_at'
     )->fetchAll();
     $commentsByHighlight = [];
@@ -247,6 +283,17 @@ try {
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS guest_invitations (
+            email VARCHAR(254) NOT NULL PRIMARY KEY,
+            display_name VARCHAR(20) NOT NULL,
+            token_hash CHAR(64) NOT NULL UNIQUE,
+            invitation_type VARCHAR(12) NOT NULL,
+            expires_at INT UNSIGNED NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX guest_invitations_expiry (expires_at)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
         'CREATE TABLE IF NOT EXISTS account_emails (
             username VARCHAR(40) NOT NULL PRIMARY KEY,
             email VARCHAR(254) NOT NULL UNIQUE
@@ -314,11 +361,19 @@ try {
             author VARCHAR(20) NOT NULL,
             content VARCHAR(1000) NOT NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            edited_at TIMESTAMP NULL DEFAULT NULL,
             INDEX highlight_comments_highlight (highlight_id, created_at),
             CONSTRAINT highlight_comments_highlight_fk FOREIGN KEY (highlight_id)
                 REFERENCES highlights (id) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $highlightCommentEditedColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'highlight_comments' AND COLUMN_NAME = 'edited_at'"
+    )->fetchColumn();
+    if ((int)$highlightCommentEditedColumn === 0) {
+        $pdo->exec('ALTER TABLE highlight_comments ADD COLUMN edited_at TIMESTAMP NULL DEFAULT NULL AFTER created_at');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS map_settings (
             setting_key VARCHAR(40) NOT NULL PRIMARY KEY,
@@ -380,11 +435,19 @@ try {
             author VARCHAR(20) NOT NULL,
             content VARCHAR(1000) NOT NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            edited_at TIMESTAMP NULL DEFAULT NULL,
             INDEX travel_day_comments_date (day_date, created_at),
             CONSTRAINT travel_day_comments_day_fk FOREIGN KEY (day_date)
                 REFERENCES travel_days (day_date) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $travelDayCommentEditedColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_day_comments' AND COLUMN_NAME = 'edited_at'"
+    )->fetchColumn();
+    if ((int)$travelDayCommentEditedColumn === 0) {
+        $pdo->exec('ALTER TABLE travel_day_comments ADD COLUMN edited_at TIMESTAMP NULL DEFAULT NULL AFTER created_at');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS reaction_votes (
             entity_type VARCHAR(12) NOT NULL,
@@ -702,6 +765,11 @@ try {
         $existingAdminEmail->execute([$email]);
         if ($existingAdminEmail->fetchColumn()) {
             respond(409, ['error' => 'Er bestaat al een account met dit e-mailadres.']);
+        }
+        $pendingInvitation = $pdo->prepare('SELECT 1 FROM guest_invitations WHERE email = ?');
+        $pendingInvitation->execute([$email]);
+        if ($pendingInvitation->fetchColumn()) {
+            respond(409, ['error' => 'Voor dit e-mailadres staat al een uitnodiging open. Gebruik de uitnodigingslink.']);
         }
         try {
             $createAccount = $pdo->prepare(
@@ -1254,7 +1322,7 @@ try {
         }
         unset($day);
         $dayComments = $pdo->query(
-            "SELECT id, DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, author, content
+            "SELECT id, DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, author, content, created_at, edited_at
              FROM travel_day_comments ORDER BY day_date, created_at"
         )->fetchAll();
         foreach ($dayComments as $comment) {
@@ -1487,7 +1555,7 @@ try {
         if ($author !== $_SESSION['user']) {
             respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen bewerken.']);
         }
-        $statement = $pdo->prepare('UPDATE travel_day_comments SET content = ? WHERE id = ?');
+        $statement = $pdo->prepare('UPDATE travel_day_comments SET content = ?, edited_at = CURRENT_TIMESTAMP WHERE id = ?');
         $statement->execute([$content, $id]);
         respond(200, ['updated' => true]);
     }
@@ -2194,7 +2262,7 @@ try {
         if ($author !== $_SESSION['user']) {
             respond(403, ['error' => 'Je kunt alleen je eigen opmerkingen bewerken.']);
         }
-        $statement = $pdo->prepare('UPDATE highlight_comments SET content = ? WHERE id = ?');
+        $statement = $pdo->prepare('UPDATE highlight_comments SET content = ?, edited_at = CURRENT_TIMESTAMP WHERE id = ?');
         $statement->execute([$content, $id]);
         respond(200, ['updated' => true]);
     }

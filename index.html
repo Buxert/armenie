@@ -389,6 +389,7 @@
       .helpful-link-edit, .helpful-link-remove, .comment-edit, .comment-delete { padding: 0 3px; background: transparent; border: 0; cursor: pointer; font-size: 16px; line-height: 1.2; }
       .helpful-link-edit, .comment-edit { color: #526443; }
       .helpful-link-remove, .comment-delete { color: #9c4e3b; }
+      .comment-meta { margin-left: 6px; color: #8a8575; font-size: 11px; white-space: nowrap; }
       .helpful-link-edit-form { grid-column: 1 / -1; display: grid; gap: 6px; }
       .helpful-link-edit-form[hidden], .comment-edit-form[hidden] { display: none; }
       .helpful-link-edit-form input, .comment-edit-form textarea { width: 100%; min-height: 34px; padding: 7px 8px; color: #25291f; background: #fffefa; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; }
@@ -2393,17 +2394,34 @@
         return HIGHLIGHT_CATEGORIES.find((category) => category.color === color)?.label || "Bezienswaardigheid";
       }
 
+      function formatCommentTimestamp(value) {
+        if (typeof value !== "string" || !value) return "";
+        const date = new Date(value.replace(" ", "T"));
+        if (Number.isNaN(date.getTime())) return "";
+        return new Intl.DateTimeFormat("nl-NL", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(date);
+      }
+
       function commentMarkup(comment, kind) {
         const id = escapeHtml(comment.id);
         const content = escapeHtml(comment.content);
-        const canManageComment = kind !== "photo" && authenticated && comment.author === currentUser;
+        const canManageComment = kind !== "photo" && signedIn && comment.author === currentUser;
         const controls = canManageComment
           ? `<span class="comment-actions"><button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button><button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button></span>`
           : "";
-        const editForm = kind !== "photo" && authenticated
+        const editForm = canManageComment
           ? `<form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form>`
           : "";
-        return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}</span>${controls}</p>${editForm}</div>`;
+        const edited = Boolean(comment.edited_at);
+        const timestampText = formatCommentTimestamp(edited ? comment.edited_at : comment.created_at);
+        const meta = timestampText
+          ? `<span class="comment-meta">${edited ? "bewerkt " : ""}${escapeHtml(timestampText)}</span>`
+          : "";
+        return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}${meta}</span>${controls}</p>${editForm}</div>`;
       }
 
       function reactionMarkup(type, id, reactions = []) {
@@ -4242,7 +4260,7 @@
         }
         const editButton = event.target.closest("[data-comment-edit]");
         if (editButton) {
-          if (!authenticated) return;
+          if (!signedIn) return;
           const commentItem = editButton.closest(".comment-item");
           const editForm = commentItem.querySelector(".comment-edit-form");
           commentItem.querySelector(".comment-body").hidden = true;
@@ -4251,7 +4269,7 @@
           return;
         }
         const deleteButton = event.target.closest("[data-comment-delete]");
-        if (!deleteButton || !authenticated) return;
+        if (!deleteButton || !signedIn) return;
         deleteButton.disabled = true;
         const kind = deleteButton.dataset.commentKind;
         try {
@@ -4284,7 +4302,7 @@
         const form = event.target.closest(".comment-edit-form");
         if (!form) return;
         event.preventDefault();
-        if (!authenticated) return;
+        if (!signedIn) return;
         const content = new FormData(form).get("content");
         const submitButton = form.querySelector("button[type=submit]");
         if (typeof content !== "string" || !content.trim()) return;
