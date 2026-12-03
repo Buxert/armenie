@@ -111,6 +111,7 @@
       const routeTrackLayer = L.featureGroup().addTo(map);
       const routeTrackCache = new Map();
       const routeTrackLoading = new Set();
+      let suppressNextMapClick = false;
       const locationSearchInput = document.getElementById("location-search-input");
       const locationSearchButton = document.getElementById("location-search-button");
       const locationStatus = document.getElementById("location-status");

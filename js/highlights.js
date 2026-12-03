@@ -545,6 +545,8 @@
           .bindTooltip("Klik voor routegegevens", { sticky: true })
           .on("click", (event) => {
             L.DomEvent.stop(event);
+            suppressNextMapClick = true;
+            window.setTimeout(() => { suppressNextMapClick = false; }, 0);
             map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
             highlightMarkers.get(highlight.id)?.openPopup();
           });
@@ -808,6 +810,10 @@
       });
 
       map.on("click", (event) => {
+        if (suppressNextMapClick) {
+          suppressNextMapClick = false;
+          return;
+        }
         if (placementMode) {
           setPendingLocation(event.latlng.lat, event.latlng.lng);
           stopPlacement();
