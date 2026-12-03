@@ -266,14 +266,19 @@
             photos.append(item);
           });
           form.append(photos);
-          if (day.day_date === "2026-12-04") {
+          const flightInfo = day.day_date === "2026-12-04"
+            ? { richting: "heen", heading: "Heenvlucht Eindhoven → Yerevan", title: "Vluchtinformatie Eindhoven naar Yerevan" }
+            : day.day_date === "2026-12-14"
+              ? { richting: "terug", heading: "Terugvlucht Yerevan → Eindhoven", title: "Vluchtinformatie Yerevan naar Eindhoven" }
+              : null;
+          if (flightInfo) {
             const flightSection = document.createElement("section");
             flightSection.className = "timeline-flight";
             const flightHeading = document.createElement("h4");
-            flightHeading.textContent = "Heenvlucht Eindhoven → Yerevan";
+            flightHeading.textContent = flightInfo.heading;
             const flightFrame = document.createElement("iframe");
-            flightFrame.src = "vlucht.html";
-            flightFrame.title = "Vluchtinformatie Eindhoven naar Yerevan";
+            flightFrame.src = `vlucht.html?richting=${flightInfo.richting}`;
+            flightFrame.title = flightInfo.title;
             flightFrame.loading = "lazy";
             flightFrame.addEventListener("load", () => {
               const flightCard = flightFrame.contentDocument?.querySelector(".flight-card");
