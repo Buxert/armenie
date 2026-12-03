@@ -649,24 +649,21 @@
       .timeline-comments h4 { margin: 0; color: #45483d; font-size: 12px; }
       .timeline-comment-list { display: grid; gap: 8px; }
       .reaction-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
-      .reaction-button { display: inline-flex; min-width: 42px; min-height: 34px; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; color: #45483d; background: rgba(255,255,255,.7); border: 1px solid #dcd8cd; border-radius: 18px; cursor: pointer; font: inherit; font-size: 15px; }
+      .reaction-button { position: relative; display: inline-flex; min-width: 42px; min-height: 34px; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; color: #45483d; background: rgba(255,255,255,.7); border: 1px solid #dcd8cd; border-radius: 18px; cursor: pointer; font: inherit; font-size: 15px; }
       .reaction-button:hover:not(:disabled), .reaction-button[aria-pressed="true"] { background: #f3eadc; border-color: #b89368; }
       .reaction-button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #b89368; }
       .reaction-button:disabled { cursor: default; opacity: .8; }
+      .reaction-button[data-reaction-users]:not([data-reaction-users=""])::after { position: absolute; bottom: calc(100% + 7px); left: 50%; z-index: 20; width: max-content; max-width: min(260px, 80vw); padding: 7px 10px; color: #fff; background: #30362d; border-radius: 6px; box-shadow: 0 3px 12px rgba(0,0,0,.2); content: attr(data-reaction-users); font-size: 12px; font-weight: 500; line-height: 1.4; text-align: left; white-space: normal; transform: translateX(-50%); pointer-events: none; visibility: hidden; opacity: 0; }
+      .reaction-button.show-reaction-users::after { visibility: visible; opacity: 1; }
+      @media (hover: hover) and (pointer: fine) {
+        .reaction-button[data-reaction-users]:not([data-reaction-users=""]):hover::after,
+        .reaction-button[data-reaction-users]:not([data-reaction-users=""]):focus-visible::after { visibility: visible; opacity: 1; }
+      }
       .reaction-count { font-size: 11px; font-weight: 650; }
       .reaction-login-hint { color: #77796e; font-size: 10px; }
-      .reaction-details { flex-basis: 100%; color: #5c5e52; font-size: 11px; }
-      .reaction-details summary { width: fit-content; cursor: pointer; }
-      .reaction-details ul { display: grid; gap: 3px; margin: 5px 0 0; padding-left: 18px; }
       .timeline-comment-form { display: grid; gap: 6px; }
       .timeline-comment-form textarea { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
       .timeline-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
-      .photo-comments { display: grid; gap: 6px; margin-top: 6px; }
-      .photo-comments .comment-list { display: grid; gap: 5px; }
-      .photo-comment-form { display: grid; gap: 5px; }
-      .photo-comment-form label { display: grid; gap: 4px; color: #56594e; font-size: 10px; font-weight: 650; }
-      .photo-comment-form textarea { width: 100%; min-height: 42px; padding: 6px 7px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 11px; resize: vertical; }
-      .photo-comment-form button { justify-self: start; padding: 5px 8px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-photo-button { display: flex; width: 100%; height: 180px; align-items: center; justify-content: center; overflow: hidden; padding: 5px; background: #efede5; border: 1px solid #e3dfd4; border-radius: 7px; cursor: zoom-in; }
       .timeline-photo-button img { display: block; width: auto; height: auto; max-width: 100%; max-height: 168px; object-fit: contain; }
       .timeline-photo-button:hover { border-color: #9baa8d; }
@@ -1036,6 +1033,7 @@
     </header>
     <div class="auth-controls" aria-label="Account">
       <button class="auth-button" id="login-open-button" type="button" aria-haspopup="dialog">Inloggen</button>
+      <button class="auth-button" id="register-header-button" type="button" aria-haspopup="dialog">Registreren</button>
       <p class="current-user" id="current-user" hidden></p>
       <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
     </div>
@@ -1456,6 +1454,7 @@
       const app = document.getElementById("app");
       const loginDialog = document.getElementById("login-dialog");
       const loginOpenButton = document.getElementById("login-open-button");
+      const registerHeaderButton = document.getElementById("register-header-button");
       const loginCloseButton = document.getElementById("login-close-button");
       let placementMode = null;
       let editingId = null;
@@ -1657,6 +1656,9 @@
         loginOpenButton.hidden = signedIn;
         loginOpenButton.disabled = !serverAvailable;
         loginOpenButton.title = serverAvailable ? "" : "Inloggen is niet beschikbaar zolang de database niet bereikbaar is.";
+        registerHeaderButton.hidden = signedIn;
+        registerHeaderButton.disabled = !serverAvailable;
+        registerHeaderButton.title = serverAvailable ? "" : "Registreren is niet beschikbaar zolang de database niet bereikbaar is.";
         logoutButton.hidden = !signedIn;
         currentUserLabel.hidden = !signedIn;
         currentUserLabel.textContent = signedIn ? `Ingelogd als ${currentUser}.` : "";
@@ -1701,12 +1703,16 @@
       });
 
       loginCloseButton.addEventListener("click", () => loginDialog.close());
-      registerOpenButton.addEventListener("click", () => {
+      function openRegistrationDialog() {
+        if (!serverAvailable || signedIn) return;
         registerForm.reset();
         registerStatus.hidden = true;
         showLoginForm("register");
+        loginDialog.showModal();
         registerName.focus();
-      });
+      }
+      registerHeaderButton.addEventListener("click", openRegistrationDialog);
+      registerOpenButton.addEventListener("click", openRegistrationDialog);
       registerCancelButton.addEventListener("click", () => {
         showLoginForm("login");
         usernameInput.focus();
@@ -2290,24 +2296,14 @@
         return `api.php?action=timeline-photo&id=${encodeURIComponent(photo.id)}${variantParameter}`;
       }
 
-      function photoCommentsMarkup(photo, photoType) {
-        if (!signedIn) return "";
-        const comments = Array.isArray(photo.comments)
-          ? photo.comments.map((comment) => commentMarkup(comment, "photo")).join("")
-          : "";
-        const emptyMessage = comments ? "" : '<p class="timeline-hint">Nog geen reacties op deze foto.</p>';
-        return `<section class="photo-comments"><div class="comment-list">${comments}${emptyMessage}</div><div class="photo-comment-form"><label>Reageren op deze foto<textarea maxlength="1000" data-photo-comment-textarea></textarea></label><button type="button" data-photo-comment-submit data-photo-id="${escapeHtml(photo.id)}" data-photo-type="${photoType}">Reageren</button></div></section>`;
-      }
-
-      function timelinePhotoMarkup(photo, altText, inline = false, group = "", photoType = "day") {
+      function timelinePhotoMarkup(photo, altText, inline = false, group = "") {
         const thumbnail = timelinePhotoUrl(photo, "thumbnail");
         const fullImage = timelinePhotoUrl(photo, "full");
         const groupAttribute = group ? ` data-lightbox-group="${escapeHtml(group)}"` : "";
         const button = `<button class="timeline-photo-button" type="button" data-lightbox-src="${escapeHtml(fullImage)}"${groupAttribute} aria-label="Bekijk foto op volledig formaat: ${escapeHtml(altText)}"><img src="${escapeHtml(thumbnail)}" alt="${escapeHtml(altText)}" loading="lazy"></button>`;
-        const comments = photoCommentsMarkup(photo, photoType);
         return inline
-          ? `<figure class="timeline-inline-photo">${button}${comments}</figure>`
-          : `${button}${comments}`;
+          ? `<figure class="timeline-inline-photo">${button}</figure>`
+          : button;
       }
 
       function removePhotoMarker(text, photoId) {
@@ -2419,23 +2415,11 @@
           const reactionCount = Number(reaction?.count) || 0;
           const reacted = Boolean(reaction?.reacted);
           const label = `${emoji}, ${reactionCount} reacties${reacted ? ", jouw reactie" : ""}${signedIn ? "" : ", log in om te reageren"}`;
-          return `<button class="reaction-button" type="button" data-reaction-emoji="${escapeHtml(emoji)}" aria-label="${escapeHtml(label)}" aria-pressed="${reacted}" title="${signedIn ? "Reageer met " + emoji : "Log in om te reageren"}"${signedIn ? "" : " disabled"}>${emoji}<span class="reaction-count">${reactionCount || ""}</span></button>`;
+          const users = signedIn && Array.isArray(reaction?.users) ? reaction.users.join(", ") : "";
+          return `<button class="reaction-button" type="button" data-reaction-emoji="${escapeHtml(emoji)}" data-reaction-users="${escapeHtml(users)}" aria-label="${escapeHtml(label)}" aria-description="${users ? escapeHtml("Reageerden: " + users) : ""}" aria-pressed="${reacted}"${signedIn ? "" : " disabled"}>${emoji}<span class="reaction-count">${reactionCount || ""}</span></button>`;
         }).join("");
         const loginHint = signedIn ? "" : '<span class="reaction-login-hint">Log in om te reageren.</span>';
-        return `<div class="reaction-group" role="group" aria-label="Emoji-reacties" data-reaction-group data-reaction-type="${escapeHtml(type)}" data-reaction-id="${escapeHtml(id)}">${buttons}${loginHint}${reactionParticipantsMarkup(reactions)}</div>`;
-      }
-
-      function reactionParticipantsMarkup(reactions) {
-        if (!signedIn) return "";
-        const reactionsWithUsers = reactions.filter(
-          (reaction) => Number(reaction.count) > 0 && Array.isArray(reaction.users) && reaction.users.length
-        );
-        if (!reactionsWithUsers.length) return "";
-        const participants = reactionsWithUsers.map((reaction) => {
-          const users = reaction.users.map((name) => escapeHtml(name)).join(", ");
-          return `<li><strong>${escapeHtml(reaction.emoji)} ${Number(reaction.count)}:</strong> ${users}</li>`;
-        }).join("");
-        return `<details class="reaction-details"><summary>Wie reageerde?</summary><ul>${participants}</ul></details>`;
+        return `<div class="reaction-group" role="group" aria-label="Emoji-reacties" data-reaction-group data-reaction-type="${escapeHtml(type)}" data-reaction-id="${escapeHtml(id)}">${buttons}${loginHint}</div>`;
       }
 
       function updateReactionGroup(group, reactions) {
@@ -2449,11 +2433,12 @@
             "aria-label",
             `${button.dataset.reactionEmoji}, ${reactionCount} reacties${reacted ? ", jouw reactie" : ""}`
           );
+          const users = signedIn && Array.isArray(reaction?.users) ? reaction.users.join(", ") : "";
+          button.dataset.reactionUsers = users;
+          button.setAttribute("aria-description", users ? `Reageerden: ${users}` : "");
           button.disabled = !signedIn;
           button.querySelector(".reaction-count").textContent = reactionCount || "";
         });
-        group.querySelector(".reaction-details")?.remove();
-        group.insertAdjacentHTML("beforeend", reactionParticipantsMarkup(reactions));
         const entities = group.dataset.reactionType === "day" ? timelineDays : highlights;
         const entity = entities.find((item) =>
           (group.dataset.reactionType === "day" ? item.day_date : item.id) === group.dataset.reactionId
@@ -2472,7 +2457,7 @@
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
           : "";
         const photos = Array.isArray(highlight.photos) && highlight.photos.length
-          ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`, "highlight")).join("")}</div>`
+          ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`)).join("")}</div>`
           : "";
         const reactions = reactionMarkup("highlight", highlight.id, highlight.reactions);
         const comments = signedIn
@@ -4143,39 +4128,73 @@
         }
       });
 
-      document.addEventListener("click", async (event) => {
-        const button = event.target.closest("[data-photo-comment-submit]");
-        if (!button || !signedIn) return;
-        const form = button.closest(".photo-comment-form");
-        const textarea = form?.querySelector("[data-photo-comment-textarea]");
-        const content = textarea?.value.trim();
-        if (!content) return;
-        button.disabled = true;
-        try {
-          await apiRequest("photo-comment-save", {
-            method: "POST",
-            body: JSON.stringify({
-              photoType: button.dataset.photoType,
-              photoId: button.dataset.photoId,
-              content
-            })
-          });
-          if (button.dataset.photoType === "highlight") {
-            await refreshSharedHighlights();
-            setSyncStatus("Reactie op foto geplaatst.", "shared");
-          } else {
-            await loadTimeline();
-            setTimelineStatus("Reactie op foto geplaatst.");
-          }
-        } catch (error) {
-          button.disabled = false;
-          if (button.dataset.photoType === "highlight") setSyncStatus(error.message, "error");
-          else setTimelineStatus(error.message, true);
+      let reactionLongPressTimer = null;
+      let reactionLongPressButton = null;
+      let suppressedReactionClick = null;
+      let suppressedReactionClickTimer = null;
+      document.addEventListener("pointerdown", (event) => {
+        const button = event.target.closest("[data-reaction-emoji][data-reaction-users]:not([data-reaction-users=''])");
+        if (!button || event.pointerType !== "touch" || button.disabled) return;
+        window.clearTimeout(reactionLongPressTimer);
+        reactionLongPressButton?.classList.remove("show-reaction-users");
+        reactionLongPressButton = button;
+        reactionLongPressTimer = window.setTimeout(() => {
+          button.classList.add("show-reaction-users");
+          suppressedReactionClick = button;
+        }, 550);
+      });
+      document.addEventListener("pointermove", (event) => {
+        const button = reactionLongPressButton;
+        if (event.pointerType !== "touch" || !button) return;
+        const bounds = button.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom
+        ) {
+          window.clearTimeout(reactionLongPressTimer);
+          button.classList.remove("show-reaction-users");
+          reactionLongPressTimer = null;
+          reactionLongPressButton = null;
+          if (suppressedReactionClick === button) suppressedReactionClick = null;
         }
       });
-
+      document.addEventListener("pointerup", (event) => {
+        if (event.pointerType !== "touch" || !reactionLongPressButton) return;
+        const button = reactionLongPressButton;
+        window.clearTimeout(reactionLongPressTimer);
+        reactionLongPressTimer = null;
+        reactionLongPressButton = null;
+        if (suppressedReactionClick === button) {
+          window.setTimeout(() => button.classList.remove("show-reaction-users"), 1400);
+          window.clearTimeout(suppressedReactionClickTimer);
+          suppressedReactionClickTimer = window.setTimeout(() => {
+            suppressedReactionClick = null;
+          }, 1500);
+        }
+      });
+      document.addEventListener("pointercancel", () => {
+        window.clearTimeout(reactionLongPressTimer);
+        reactionLongPressButton?.classList.remove("show-reaction-users");
+        reactionLongPressTimer = null;
+        reactionLongPressButton = null;
+        suppressedReactionClick = null;
+        window.clearTimeout(suppressedReactionClickTimer);
+      });
+      document.addEventListener("contextmenu", (event) => {
+        if (event.target.closest("[data-reaction-emoji][data-reaction-users]:not([data-reaction-users=''])")) {
+          event.preventDefault();
+        }
+      });
       document.addEventListener("click", async (event) => {
         const button = event.target.closest("[data-reaction-emoji]");
+        if (button && button === suppressedReactionClick) {
+          event.preventDefault();
+          event.stopPropagation();
+          button.classList.remove("show-reaction-users");
+          suppressedReactionClick = null;
+          window.clearTimeout(suppressedReactionClickTimer);
+          return;
+        }
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();

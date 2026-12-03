@@ -102,41 +102,6 @@ function attachHighlightComments(PDO $pdo, array $highlights): array
     return $highlights;
 }
 
-function attachPhotoComments(PDO $pdo, array $photos, string $photoType): array
-{
-    if (!$photos) {
-        return [];
-    }
-    $photoIds = array_values(array_filter(
-        array_column($photos, 'id'),
-        static fn ($id): bool => is_string($id)
-    ));
-    if (!$photoIds) {
-        return $photos;
-    }
-    $placeholders = implode(',', array_fill(0, count($photoIds), '?'));
-    $statement = $pdo->prepare(
-        "SELECT id, photo_id, author, content, created_at
-         FROM photo_comments WHERE photo_type = ? AND photo_id IN ($placeholders)
-         ORDER BY created_at"
-    );
-    $statement->execute([$photoType, ...$photoIds]);
-    $commentsByPhoto = [];
-    foreach ($statement->fetchAll() as $comment) {
-        $commentsByPhoto[$comment['photo_id']][] = [
-            'id' => $comment['id'],
-            'author' => $comment['author'],
-            'content' => $comment['content'],
-            'created_at' => $comment['created_at'],
-        ];
-    }
-    foreach ($photos as &$photo) {
-        $photo['comments'] = $commentsByPhoto[$photo['id']] ?? [];
-    }
-    unset($photo);
-    return $photos;
-}
-
 function currentReactionUserKey(array $users, PDO $pdo): ?string
 {
     if (!isAuthenticatedSession($users, $pdo)) {
@@ -352,17 +317,6 @@ try {
             INDEX highlight_comments_highlight (highlight_id, created_at),
             CONSTRAINT highlight_comments_highlight_fk FOREIGN KEY (highlight_id)
                 REFERENCES highlights (id) ON DELETE CASCADE
-        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
-    );
-    $pdo->exec(
-        'CREATE TABLE IF NOT EXISTS photo_comments (
-            id CHAR(32) NOT NULL PRIMARY KEY,
-            photo_type VARCHAR(12) NOT NULL,
-            photo_id CHAR(32) NOT NULL,
-            author VARCHAR(20) NOT NULL,
-            content VARCHAR(1000) NOT NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX photo_comments_photo (photo_type, photo_id, created_at)
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo->exec(
@@ -990,7 +944,7 @@ try {
     }
 
     if ($method === 'POST') {
-        if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'photo-comment-save', 'reaction-toggle'], true)) {
+        if (in_array($action, ['highlight-comment', 'timeline-comment-save', 'reaction-toggle'], true)) {
             requireAuthentication($users, $pdo);
         } else {
             requireEditorAuthentication($users);
@@ -1356,10 +1310,6 @@ try {
                 'author' => $photo['author'],
             ];
         }
-        foreach ($days as &$day) {
-            $day['photos'] = attachPhotoComments($pdo, $day['photos'], 'day');
-        }
-        unset($day);
         $reactionUserKey = currentReactionUserKey($users, $pdo);
         $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
         $days = attachReactions($pdo, $days, 'day', 'day_date', $reactionUserKey, $reactionNames);
@@ -2068,22 +2018,6 @@ try {
                 $rows[$highlightIndexes[$photo['highlight_id']]]['photos'][] = ['id' => $photo['id']];
             }
         }
-        $allPhotos = [];
-        foreach ($rows as $row) {
-            $allPhotos = array_merge($allPhotos, $row['photos']);
-        }
-        $photosWithComments = attachPhotoComments($pdo, $allPhotos, 'highlight');
-        $photosById = [];
-        foreach ($photosWithComments as $photo) {
-            $photosById[$photo['id']] = $photo;
-        }
-        foreach ($rows as &$row) {
-            $row['photos'] = array_map(
-                static fn ($photo): array => $photosById[$photo['id']],
-                $row['photos']
-            );
-        }
-        unset($row);
         if (isAuthenticatedSession($users, $pdo)) {
             $rows = attachHighlightComments($pdo, $rows);
         } else {
@@ -2236,40 +2170,6 @@ try {
             'INSERT INTO highlight_comments (id, highlight_id, author, content) VALUES (?, ?, ?, ?)'
         );
         $statement->execute([$id, $highlightId, $_SESSION['user'], $content]);
-        respond(201, ['id' => $id]);
-    }
-
-    if ($action === 'photo-comment-save' && $method === 'POST') {
-        requireCsrfToken();
-        $input = requestData();
-        $photoType = $input['photoType'] ?? null;
-        $photoId = $input['photoId'] ?? null;
-        $contentValue = $input['content'] ?? null;
-        if (
-            !is_string($photoType) ||
-            !in_array($photoType, ['day', 'highlight'], true) ||
-            !is_string($photoId) ||
-            !preg_match('/^[a-f0-9]{32}$/', $photoId) ||
-            !is_string($contentValue)
-        ) {
-            respond(400, ['error' => 'Ongeldige foto-opmerking.']);
-        }
-        $content = trim($contentValue);
-        if ($content === '' || mb_strlen($content) > 1000) {
-            respond(400, ['error' => 'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.']);
-        }
-        $photoExists = $photoType === 'day'
-            ? $pdo->prepare('SELECT 1 FROM travel_day_photos WHERE id = ? UNION SELECT 1 FROM travel_photos WHERE id = ?')
-            : $pdo->prepare('SELECT 1 FROM highlight_photos WHERE id = ?');
-        $photoExists->execute($photoType === 'day' ? [$photoId, $photoId] : [$photoId]);
-        if (!$photoExists->fetchColumn()) {
-            respond(404, ['error' => 'Deze foto bestaat niet meer.']);
-        }
-        $id = bin2hex(random_bytes(16));
-        $saveComment = $pdo->prepare(
-            'INSERT INTO photo_comments (id, photo_type, photo_id, author, content) VALUES (?, ?, ?, ?, ?)'
-        );
-        $saveComment->execute([$id, $photoType, $photoId, $_SESSION['user'], $content]);
         respond(201, ['id' => $id]);
     }
 
