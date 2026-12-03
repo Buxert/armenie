@@ -638,6 +638,9 @@
       .timeline-status-toggle { order: 3; padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
       .timeline-status-toggle:hover { background: #e9eee2; }
       .timeline-status-toggle:disabled { cursor: wait; opacity: .6; }
+      .timeline-edit-toggle { order: 2; padding: 5px 8px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 10px; font-weight: 650; }
+      .timeline-edit-toggle:hover { background: #e9eee2; }
+      .timeline-edit-toggle:disabled { cursor: wait; opacity: .6; }
       .timeline-form { display: grid; gap: 11px; }
       .timeline-form label { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
       .timeline-rich-field { display: grid; gap: 5px; color: #56594e; font-size: 12px; font-weight: 650; }
@@ -1559,6 +1562,7 @@
       let currentUser = "";
       let timelineDays = [];
       let activeTimelineDate = null;
+      const editingTimelineDays = new Set();
       const weatherForecasts = new Map();
       const weatherForecastErrors = new Map();
       const weatherForecastStale = new Set();
@@ -3212,6 +3216,7 @@
         timelineContainer.replaceChildren();
         timelineDays.forEach((day, index) => {
           const completed = day.day_status === "report";
+          const dayEditing = authenticated && editingTimelineDays.has(day.day_date);
           const date = new Date(`${day.day_date}T12:00:00`);
           const dateText = new Intl.DateTimeFormat("nl-NL", {
             weekday: "short",
@@ -3265,12 +3270,31 @@
           titleGroup.append(dateLabel, title);
           heading.append(titleGroup);
           if (authenticated) {
-            const statusButton = document.createElement("button");
-            statusButton.className = "timeline-status-toggle";
-            statusButton.type = "button";
-            statusButton.dataset.toggleDayStatus = day.day_date;
-            statusButton.textContent = completed ? "Terug naar planning" : "Zet om naar dagverslag";
-            heading.append(statusButton);
+            const editToggleButton = document.createElement("button");
+            editToggleButton.className = "timeline-edit-toggle";
+            editToggleButton.type = "button";
+            editToggleButton.textContent = dayEditing ? "Gereed" : "✎ Bewerken";
+            editToggleButton.setAttribute(
+              "aria-label",
+              dayEditing ? "Bewerken van deze dag afronden" : "Deze dag bewerken"
+            );
+            editToggleButton.addEventListener("click", () => {
+              if (dayEditing) {
+                editingTimelineDays.delete(day.day_date);
+              } else {
+                editingTimelineDays.add(day.day_date);
+              }
+              renderTimeline();
+            });
+            heading.append(editToggleButton);
+            if (dayEditing) {
+              const statusButton = document.createElement("button");
+              statusButton.className = "timeline-status-toggle";
+              statusButton.type = "button";
+              statusButton.dataset.toggleDayStatus = day.day_date;
+              statusButton.textContent = completed ? "Terug naar planning" : "Zet om naar dagverslag";
+              heading.append(statusButton);
+            }
           }
           const badge = document.createElement("span");
           badge.className = "timeline-badge";
@@ -3283,7 +3307,7 @@
             header.append(weatherCard);
           }
 
-          const form = document.createElement(authenticated ? "form" : "div");
+          const form = document.createElement(dayEditing ? "form" : "div");
           form.className = "timeline-form";
           form.dataset.date = day.day_date;
           form.dataset.dayStatus = day.day_status || "planning";
@@ -3293,7 +3317,7 @@
           planTitle.htmlFor = `timeline-plan-${day.day_date}`;
           planTitle.textContent = completed ? "Planning" : "Planning voor deze dag";
           planLabel.append(planTitle);
-          if (authenticated) {
+          if (dayEditing) {
             const planInput = document.createElement("textarea");
             planInput.name = "plan";
             planInput.id = `timeline-plan-${day.day_date}`;
@@ -3332,7 +3356,7 @@
             reportTitle.htmlFor = `timeline-report-${day.day_date}`;
             reportTitle.textContent = "Dagverslag van deze dag";
             reportLabel.append(reportTitle);
-            if (authenticated) {
+            if (dayEditing) {
               const reportInput = document.createElement("textarea");
               reportInput.name = "report";
               reportInput.id = `timeline-report-${day.day_date}`;
@@ -3371,7 +3395,7 @@
             const item = document.createElement("div");
             item.className = "timeline-photo-item";
             item.innerHTML = timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`, false, `day-${day.day_date}`);
-            if (authenticated && (!photo.legacy || photo.author === currentUser)) {
+            if (dayEditing && (!photo.legacy || photo.author === currentUser)) {
               const deleteButton = document.createElement("button");
               deleteButton.className = "timeline-photo-delete";
               deleteButton.type = "button";
@@ -3432,10 +3456,10 @@
           const overnightEditButton = document.createElement("button");
           overnightEditButton.className = "overnight-edit-button";
           overnightEditButton.type = "button";
-          overnightEditButton.hidden = !authenticated || !day.overnight_id;
+          overnightEditButton.hidden = !dayEditing || !day.overnight_id;
           const updateOvernightControls = () => {
-            overnightSelect.disabled = !authenticated || (!!day.overnight_id && !overnightEditing);
-            overnightEditButton.hidden = !authenticated || !day.overnight_id;
+            overnightSelect.disabled = !dayEditing || (!!day.overnight_id && !overnightEditing);
+            overnightEditButton.hidden = !dayEditing || !day.overnight_id;
             overnightEditButton.textContent = overnightEditing ? "Gereed" : "✎ Bewerken";
             overnightEditButton.setAttribute(
               "aria-label",
@@ -3444,7 +3468,7 @@
           };
           updateOvernightControls();
           overnightEditButton.addEventListener("click", () => {
-            if (!authenticated || !day.overnight_id) return;
+            if (!dayEditing || !day.overnight_id) return;
             overnightEditing = !overnightEditing;
             updateOvernightControls();
             if (overnightEditing) overnightSelect.focus();
@@ -3500,7 +3524,7 @@
               updateOvernightControls();
             }
           });
-          if (authenticated) {
+          if (dayEditing) {
             form.append(overnightControls, overnightMapLink);
           } else {
             const publicOvernight = document.createElement("div");
@@ -3540,7 +3564,7 @@
           const activityToggle = document.createElement("button");
           activityToggle.className = "activity-picker-toggle";
           activityToggle.type = "button";
-          activityToggle.disabled = !authenticated;
+          activityToggle.disabled = !dayEditing;
           activityToggle.setAttribute("aria-expanded", "false");
           activityToggle.setAttribute("aria-label", "Selecteer activiteiten en bezienswaardigheden");
           const activitySummary = document.createElement("span");
@@ -3568,7 +3592,7 @@
               checkbox.name = "activity_ids";
               checkbox.value = highlight.id;
               checkbox.checked = selectedActivityIds.has(highlight.id);
-              checkbox.disabled = !authenticated;
+              checkbox.disabled = !dayEditing;
               checkbox.addEventListener("change", () => {
                 const selectedNames = Array.from(activityOptions.querySelectorAll('input[name="activity_ids"]:checked'))
                   .map((input) => input.dataset.name);
@@ -3598,7 +3622,7 @@
             activityToggle.setAttribute("aria-expanded", String(isOpening));
           });
           activityLabel.append(activityHeading);
-          if (authenticated) {
+          if (dayEditing) {
             activityPicker.append(activityToggle, activityOptions);
             activityLabel.append(activityPicker);
           } else {
@@ -3630,7 +3654,7 @@
           }
           form.append(activityLabel);
 
-          if (authenticated) {
+          if (dayEditing) {
             const photoLabel = document.createElement("label");
             photoLabel.textContent = "Foto’s";
             const photoInput = document.createElement("input");
