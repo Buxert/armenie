@@ -655,6 +655,9 @@
       .reaction-button:disabled { cursor: default; opacity: .8; }
       .reaction-count { font-size: 11px; font-weight: 650; }
       .reaction-login-hint { color: #77796e; font-size: 10px; }
+      .reaction-details { flex-basis: 100%; color: #5c5e52; font-size: 11px; }
+      .reaction-details summary { width: fit-content; cursor: pointer; }
+      .reaction-details ul { display: grid; gap: 3px; margin: 5px 0 0; padding-left: 18px; }
       .timeline-comment-form { display: grid; gap: 6px; }
       .timeline-comment-form textarea { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #dcd8cd; border-radius: 5px; font: inherit; font-size: 12px; resize: vertical; }
       .timeline-comment-form button { justify-self: start; padding: 6px 9px; color: white; background: #526443; border: 0; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 650; }
@@ -1054,7 +1057,7 @@
         <p class="login-error" id="login-error" hidden></p>
       </form>
       <form class="login-form" id="register-form" hidden>
-        <p class="login-help">Maak een account aan om op de reis, highlights en foto’s te reageren. Je kunt niets bewerken.</p>
+        <p class="login-help">Maak een account aan om op verslagen, highlights en foto’s te reageren.</p>
         <label class="login-label" for="register-name">Naam</label>
         <input id="register-name" name="name" type="text" maxlength="20" autocomplete="name" required>
         <label class="login-label" for="register-email">E-mailadres</label>
@@ -1487,14 +1490,14 @@
         try {
           const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
           if (saved && saved.version === 2 && Array.isArray(saved.highlights)) {
-            return normalizeHighlights(saved.highlights);
+            return normalizeHighlights(stripReactionUsers(saved.highlights));
           }
           if (Array.isArray(saved)) {
-            return normalizeHighlights([
+            return normalizeHighlights(stripReactionUsers([
               starterHighlight,
               sevanHighlight,
               ...saved.filter((item) => item && item.id !== starterHighlight.id && item.id !== sevanHighlight.id)
-            ]);
+            ]));
           }
         } catch (error) {
           console.warn("Opgeslagen highlights konden niet worden gelezen.", error);
@@ -1523,11 +1526,19 @@
 
       function saveHighlights() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, highlights }));
+          const highlightsForStorage = stripReactionUsers(highlights);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, highlights: highlightsForStorage }));
         } catch (error) {
           console.error("Highlights konden niet op dit apparaat worden bewaard.", error);
           window.alert("Je highlight kon niet worden bewaard. Controleer de opslaginstellingen van je browser.");
         }
+      }
+
+      function stripReactionUsers(items) {
+        return items.map((item) => ({
+          ...item,
+          reactions: (item.reactions || []).map(({ users, ...reaction }) => reaction)
+        }));
       }
 
       function setSyncStatus(message, state = "") {
@@ -2411,7 +2422,20 @@
           return `<button class="reaction-button" type="button" data-reaction-emoji="${escapeHtml(emoji)}" aria-label="${escapeHtml(label)}" aria-pressed="${reacted}" title="${signedIn ? "Reageer met " + emoji : "Log in om te reageren"}"${signedIn ? "" : " disabled"}>${emoji}<span class="reaction-count">${reactionCount || ""}</span></button>`;
         }).join("");
         const loginHint = signedIn ? "" : '<span class="reaction-login-hint">Log in om te reageren.</span>';
-        return `<div class="reaction-group" role="group" aria-label="Emoji-reacties" data-reaction-group data-reaction-type="${escapeHtml(type)}" data-reaction-id="${escapeHtml(id)}">${buttons}${loginHint}</div>`;
+        return `<div class="reaction-group" role="group" aria-label="Emoji-reacties" data-reaction-group data-reaction-type="${escapeHtml(type)}" data-reaction-id="${escapeHtml(id)}">${buttons}${loginHint}${reactionParticipantsMarkup(reactions)}</div>`;
+      }
+
+      function reactionParticipantsMarkup(reactions) {
+        if (!signedIn) return "";
+        const reactionsWithUsers = reactions.filter(
+          (reaction) => Number(reaction.count) > 0 && Array.isArray(reaction.users) && reaction.users.length
+        );
+        if (!reactionsWithUsers.length) return "";
+        const participants = reactionsWithUsers.map((reaction) => {
+          const users = reaction.users.map((name) => escapeHtml(name)).join(", ");
+          return `<li><strong>${escapeHtml(reaction.emoji)} ${Number(reaction.count)}:</strong> ${users}</li>`;
+        }).join("");
+        return `<details class="reaction-details"><summary>Wie reageerde?</summary><ul>${participants}</ul></details>`;
       }
 
       function updateReactionGroup(group, reactions) {
@@ -2428,6 +2452,8 @@
           button.disabled = !signedIn;
           button.querySelector(".reaction-count").textContent = reactionCount || "";
         });
+        group.querySelector(".reaction-details")?.remove();
+        group.insertAdjacentHTML("beforeend", reactionParticipantsMarkup(reactions));
         const entities = group.dataset.reactionType === "day" ? timelineDays : highlights;
         const entity = entities.find((item) =>
           (group.dataset.reactionType === "day" ? item.day_date : item.id) === group.dataset.reactionId

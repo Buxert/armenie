@@ -148,7 +148,27 @@ function currentReactionUserKey(array $users, PDO $pdo): ?string
     return hash('sha256', 'guest:' . $_SESSION['email']);
 }
 
-function attachReactions(PDO $pdo, array $entities, string $entityType, string $keyField, ?string $userKey): array
+function reactionDisplayNames(PDO $pdo, array $users): array
+{
+    $namesByUserKey = [];
+    foreach ($users as $username => $_passwordHash) {
+        $namesByUserKey[hash('sha256', 'admin:' . $username)] = $username;
+    }
+    $guests = $pdo->query('SELECT email, display_name FROM guest_accounts')->fetchAll();
+    foreach ($guests as $guest) {
+        $namesByUserKey[hash('sha256', 'guest:' . $guest['email'])] = $guest['display_name'];
+    }
+    return $namesByUserKey;
+}
+
+function attachReactions(
+    PDO $pdo,
+    array $entities,
+    string $entityType,
+    string $keyField,
+    ?string $userKey,
+    array $namesByUserKey
+): array
 {
     foreach ($entities as &$entity) {
         $entity['reactions'] = [];
@@ -180,12 +200,25 @@ function attachReactions(PDO $pdo, array $entities, string $entityType, string $
             'emoji' => $emoji,
             'count' => 0,
             'reacted' => false,
+            'users' => [],
         ];
         $reactionsByEntity[$key][$emoji]['count']++;
+        if ($userKey !== null && isset($namesByUserKey[$vote['user_key']])) {
+            $reactionsByEntity[$key][$emoji]['users'][] = $namesByUserKey[$vote['user_key']];
+        }
         if ($userKey !== null && hash_equals($userKey, $vote['user_key'])) {
             $reactionsByEntity[$key][$emoji]['reacted'] = true;
         }
     }
+
+    foreach ($reactionsByEntity as &$entityReactions) {
+        foreach ($entityReactions as &$reaction) {
+            $reaction['users'] = array_values($reaction['users']);
+            sort($reaction['users'], SORT_NATURAL | SORT_FLAG_CASE);
+        }
+        unset($reaction);
+    }
+    unset($entityReactions);
 
     foreach ($entities as &$entity) {
         $entity['reactions'] = array_values($reactionsByEntity[$entity[$keyField]] ?? []);
@@ -1327,7 +1360,9 @@ try {
             $day['photos'] = attachPhotoComments($pdo, $day['photos'], 'day');
         }
         unset($day);
-        $days = attachReactions($pdo, $days, 'day', 'day_date', currentReactionUserKey($users, $pdo));
+        $reactionUserKey = currentReactionUserKey($users, $pdo);
+        $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
+        $days = attachReactions($pdo, $days, 'day', 'day_date', $reactionUserKey, $reactionNames);
         respond(200, ['days' => $days]);
     }
 
@@ -1460,15 +1495,24 @@ try {
              WHERE entity_type = ? AND entity_key = ? AND emoji <> \'\''
         );
         $reaction->execute([$entityType, $entityKey]);
+        $reactionNames = reactionDisplayNames($pdo, $users);
         $summary = [];
         foreach ($reaction->fetchAll() as $vote) {
             $voteEmoji = $vote['emoji'];
-            $summary[$voteEmoji] ??= ['emoji' => $voteEmoji, 'count' => 0, 'reacted' => false];
+            $summary[$voteEmoji] ??= ['emoji' => $voteEmoji, 'count' => 0, 'reacted' => false, 'users' => []];
             $summary[$voteEmoji]['count']++;
+            if (isset($reactionNames[$vote['user_key']])) {
+                $summary[$voteEmoji]['users'][] = $reactionNames[$vote['user_key']];
+            }
             if (hash_equals($userKey, $vote['user_key'])) {
                 $summary[$voteEmoji]['reacted'] = true;
             }
         }
+        foreach ($summary as &$reactionSummary) {
+            $reactionSummary['users'] = array_values($reactionSummary['users']);
+            sort($reactionSummary['users'], SORT_NATURAL | SORT_FLAG_CASE);
+        }
+        unset($reactionSummary);
         respond(200, ['reactions' => array_values($summary)]);
     }
 
@@ -2053,7 +2097,9 @@ try {
             $row['lng'] = (float)$row['lng'];
         }
         unset($row);
-        $rows = attachReactions($pdo, $rows, 'highlight', 'id', currentReactionUserKey($users, $pdo));
+        $reactionUserKey = currentReactionUserKey($users, $pdo);
+        $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
+        $rows = attachReactions($pdo, $rows, 'highlight', 'id', $reactionUserKey, $reactionNames);
         respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup]);
     }
 
