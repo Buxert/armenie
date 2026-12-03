@@ -4672,6 +4672,7 @@
         }
         const deleteButton = event.target.closest("[data-comment-delete]");
         if (!deleteButton || !signedIn) return;
+        if (!window.confirm("Weet je zeker dat je deze opmerking wilt verwijderen?")) return;
         deleteButton.disabled = true;
         const kind = deleteButton.dataset.commentKind;
         try {
