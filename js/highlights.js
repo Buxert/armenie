@@ -33,6 +33,8 @@
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
         highlights = normalizeHighlights(result.highlights);
+        highlightsAllVisible = Boolean(result.allHighlightsVisible);
+        if (adminHighlightsVisibilityToggle) adminHighlightsVisibilityToggle.checked = highlightsAllVisible;
         render();
         return result;
       }
@@ -154,7 +156,7 @@
           await loadTimeline();
           if (authenticated) await loadHelpfulLinks();
           setSyncStatus(
-            authenticated
+            authenticated || highlightsAllVisible
               ? "Verbonden met de gedeelde kaart."
               : "Openbare kaart: alleen highlights die aan reisdagen zijn gekoppeld.",
             "shared"
@@ -423,9 +425,9 @@
         highlightMarkers.clear();
         list.replaceChildren();
         const searchTerm = highlightSearch.value.trim().toLocaleLowerCase("nl");
-        const scheduledIds = authenticated ? null : scheduledHighlightIds();
+        const scheduledIds = authenticated || highlightsAllVisible ? null : scheduledHighlightIds();
         const eligibleHighlights = highlights.filter((highlight) =>
-          (authenticated || scheduledIds.has(highlight.id)) &&
+          (authenticated || highlightsAllVisible || scheduledIds.has(highlight.id)) &&
           (!authenticated || visibleCategories.has(highlight.color))
         );
         const filteredHighlights = eligibleHighlights.filter((highlight) =>
@@ -441,7 +443,7 @@
           ? "Geen highlights binnen deze filters."
           : searchTerm
             ? "Geen highlights gevonden voor deze zoekopdracht."
-            : authenticated
+            : authenticated || highlightsAllVisible
               ? "Er staan nog geen plekken op je lijst."
               : "Er zijn nog geen highlights aan de dagen gekoppeld.";
 
