@@ -140,18 +140,26 @@
             const editToggleButton = document.createElement("button");
             editToggleButton.className = "timeline-edit-toggle";
             editToggleButton.type = "button";
-            editToggleButton.textContent = dayEditing ? "Gereed" : "✎ Bewerken";
+            editToggleButton.textContent = dayEditing ? "Opslaan" : "✎ Bewerken";
             editToggleButton.setAttribute(
               "aria-label",
-              dayEditing ? "Bewerken van deze dag afronden" : "Deze dag bewerken"
+              dayEditing ? "Wijzigingen aan deze dag bewaren" : "Deze dag bewerken"
             );
-            editToggleButton.addEventListener("click", () => {
+            editToggleButton.addEventListener("click", async () => {
               if (dayEditing) {
-                editingTimelineDays.delete(day.day_date);
+                editToggleButton.disabled = true;
+                try {
+                  setTimelineStatus("Dag wordt bewaard…");
+                  await saveTimelineDay(form);
+                } catch (error) {
+                  console.error("De reisdag kon niet worden bewaard.", error);
+                  setTimelineStatus(error.message, true);
+                  editToggleButton.disabled = false;
+                }
               } else {
                 editingTimelineDays.add(day.day_date);
+                renderTimeline();
               }
-              renderTimeline();
             });
             heading.append(editToggleButton);
           }
@@ -540,7 +548,7 @@
             const saveButton = document.createElement("button");
             saveButton.className = "timeline-save";
             saveButton.type = "submit";
-            saveButton.textContent = completed ? "Dag bewaren" : "Planning bewaren";
+            saveButton.textContent = "Opslaan";
             const statusButton = document.createElement("button");
             statusButton.className = "timeline-status-toggle";
             statusButton.type = "button";
@@ -721,6 +729,7 @@
           for (const photo of pendingInlinePhotos) {
             await uploadTimelinePhoto(date, photo);
           }
+          editingTimelineDays.delete(date);
           await loadTimeline();
           pendingInlinePhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
           setTimelineStatus("Planning, dagverslag en foto’s zijn bewaard.");
