@@ -19,7 +19,7 @@ DirectoryIndex index.html
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   Header always set Content-Security-Policy "frame-ancestors 'none'"
 
-  <FilesMatch "\.(html|php)$">
+  <FilesMatch "\.(html|php|js|css)$">
     Header set Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate"
     Header set Pragma "no-cache"
     Header set Expires "0"
