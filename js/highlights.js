@@ -841,6 +841,14 @@
             existing.lng = pendingLocation.lng;
           }
         } else if (pendingLocation) {
+          const duplicate = highlights.find(
+            (item) => item.name.trim().toLocaleLowerCase("nl") === name.toLocaleLowerCase("nl")
+          );
+          if (duplicate && !window.confirm(
+            `Er bestaat al een highlight met de naam “${duplicate.name}”. Wil je toch een nieuwe, aparte highlight met deze naam toevoegen?`
+          )) {
+            return;
+          }
           highlights.push({
             id: `place-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             name,
