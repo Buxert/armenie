@@ -241,9 +241,6 @@
           updateAuthenticationUI();
           if (timelineDays.length > 0) renderTimeline();
           await refreshSharedHighlights();
-          if (authenticated) {
-            await loadRoadtripRoute();
-          }
           await loadTimeline();
           if (authenticated) await loadHelpfulLinks();
           setSyncStatus(authenticated

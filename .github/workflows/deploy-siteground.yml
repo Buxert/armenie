@@ -88,7 +88,7 @@ jobs:
             ssh-add "$key_file"
           fi
 
-          printf 'cd %s\n-mkdir css\n-mkdir js\nput index.html\nput header.html\nput reisverslag.html\nput vlucht.html\nput api.php\nput .htaccess\nput css/styles.css css/styles.css\nput js/state.js js/state.js\nput js/utils.js js/utils.js\nput js/api-client.js js/api-client.js\nput js/weather.js js/weather.js\nput js/comments-reactions.js js/comments-reactions.js\nput js/roadtrip.js js/roadtrip.js\nput js/helpful-links.js js/helpful-links.js\nput js/highlights.js js/highlights.js\nput js/timeline.js js/timeline.js\nput js/auth.js js/auth.js\nput js/admin.js js/admin.js\nput js/main.js js/main.js\n' "$SFTP_TARGET_DIR" |
+          printf 'cd %s\n-mkdir css\n-mkdir js\n-rm js/roadtrip.js\nput index.html\nput header.html\nput reisverslag.html\nput vlucht.html\nput api.php\nput .htaccess\nput css/styles.css css/styles.css\nput js/state.js js/state.js\nput js/utils.js js/utils.js\nput js/api-client.js js/api-client.js\nput js/weather.js js/weather.js\nput js/comments-reactions.js js/comments-reactions.js\nput js/helpful-links.js js/helpful-links.js\nput js/highlights.js js/highlights.js\nput js/timeline.js js/timeline.js\nput js/auth.js js/auth.js\nput js/admin.js js/admin.js\nput js/main.js js/main.js\n' "$SFTP_TARGET_DIR" |
             sftp \
               -b - \
               -o BatchMode=yes \

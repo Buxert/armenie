@@ -7,20 +7,6 @@
         { color: "#c9a227", label: "Eten & drinken" },
         { color: "#3d8290", label: "Natuur" }
       ];
-      const ROADTRIP_DRIVING_WAYPOINTS = [
-        "route-yerevan",
-        "route-noravank",
-        "route-vorotan-pass",
-        "route-karahunj",
-        "route-shaki-waterfall",
-        "route-sisian",
-        "route-goris",
-        "route-khndzoresk",
-        "route-goris",
-        "route-halidzor",
-        "route-yerevan"
-      ];
-
       const map = L.map("map", { zoomControl: false, scrollWheelZoom: false }).setView([40.2, 44.6], 8);
       map.getContainer().addEventListener("wheel", (event) => {
         if (!event.ctrlKey) return;
@@ -198,6 +184,5 @@
       let geocodeRequestController = null;
       let lastGeocodeRequestAt = 0;
       const geocodeCache = new Map();
-      let roadtripStops = new Map();
       const visibleCategories = new Set(HIGHLIGHT_CATEGORIES.map((category) => category.color));
 
