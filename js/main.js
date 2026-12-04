@@ -4,3 +4,6 @@
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") refreshIfIdle();
       });
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) refreshIfIdle();
+      });
