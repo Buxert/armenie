@@ -975,3 +975,12 @@
         .highlight-detail-popup .leaflet-popup-content { padding-right: 4px; }
         .highlight-detail-popup .popup-title { font-size: 20px; }
       }
+
+      @media (max-width: 480px) {
+        .timeline-day.has-weather { grid-template-columns: 1fr; gap: 12px; }
+        .timeline-day.has-weather > .timeline-day-header,
+        .timeline-day.has-weather > .timeline-weather,
+        .timeline-day.has-weather > .timeline-form { grid-column: 1; grid-row: auto; }
+        .timeline-day.has-weather > .timeline-weather { order: 1; align-self: stretch; }
+        .timeline-day.has-weather > .timeline-form { order: 2; }
+      }
