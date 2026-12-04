@@ -1,4 +1,3 @@
-      const STORAGE_KEY = "armenie-reiskaart-highlights";
       const DEFAULT_PIN_COLOR = "#bd694e";
       const REACTION_EMOJIS = ["👍", "❤️", "😂", "😮", "🙌"];
       const HIGHLIGHT_CATEGORIES = [
@@ -8,20 +7,6 @@
         { color: "#c9a227", label: "Eten & drinken" },
         { color: "#3d8290", label: "Natuur" }
       ];
-      const starterHighlight = {
-        id: "dilijan-national-park",
-        name: "Dilijan National Park",
-        lat: 40.741,
-        lng: 44.879,
-        starter: true
-      };
-      const sevanHighlight = {
-        id: "lake-sevan",
-        name: "Sevan — Lake Sevan",
-        lat: 40.3667,
-        lng: 45.35,
-        starter: true
-      };
       const ROADTRIP_DRIVING_WAYPOINTS = [
         "route-yerevan",
         "route-noravank",

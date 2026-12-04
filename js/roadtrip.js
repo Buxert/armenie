@@ -10,7 +10,6 @@
           }
           roadtripStops = new Map(result.stops.map((stop) => [stop.routeId, stop]));
           highlights = normalizeHighlights(result.highlights);
-          saveHighlights();
           render();
 
           const orderedStops = ROADTRIP_DRIVING_WAYPOINTS.map((id) => roadtripStops.get(id));

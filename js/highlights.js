@@ -33,22 +33,8 @@
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
         highlights = normalizeHighlights(result.highlights);
-        saveHighlights();
         render();
         return result;
-      }
-
-      async function migrateLocalHighlightsIfNeeded(result) {
-        if (!result.firstSetup) return;
-        const localOnly = localHighlightsAtStart.filter((item) =>
-          item.id !== starterHighlight.id && item.id !== sevanHighlight.id
-        );
-        if (localOnly.length === 0) return;
-        setSyncStatus("Je bestaande highlights overzetten…");
-        for (const highlight of localOnly) {
-          await apiRequest("save", { method: "POST", body: JSON.stringify(highlight) });
-        }
-        await refreshSharedHighlights();
       }
 
       async function refreshIfIdle() {
@@ -83,7 +69,6 @@
           setSyncStatus("Log in om wijzigingen aan te brengen.", "error");
           return false;
         }
-        saveHighlights();
         if (!serverAvailable) return false;
         setSyncStatus("Wijzigingen opslaan…");
         try {
@@ -111,7 +96,6 @@
 
       async function deleteHighlight(id) {
         if (!authenticated) return false;
-        saveHighlights();
         if (!serverAvailable) return false;
         setSyncStatus("Wijzigingen opslaan…");
         try {
@@ -166,10 +150,7 @@
             loginDialog.showModal();
             inviteAcceptPassword.focus();
           }
-          const result = await refreshSharedHighlights();
-          if (authenticated) {
-            await migrateLocalHighlightsIfNeeded(result);
-          }
+          await refreshSharedHighlights();
           if (authenticated) await loadRoadtripRoute();
           await loadTimeline();
           if (authenticated) await loadHelpfulLinks();

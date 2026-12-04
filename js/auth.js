@@ -240,9 +240,8 @@
           passwordInput.value = "";
           updateAuthenticationUI();
           if (timelineDays.length > 0) renderTimeline();
-          const sharedResult = await refreshSharedHighlights();
+          await refreshSharedHighlights();
           if (authenticated) {
-            await migrateLocalHighlightsIfNeeded(sharedResult);
             await loadRoadtripRoute();
           }
           await loadTimeline();
