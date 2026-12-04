@@ -9,8 +9,6 @@
             throw new Error("De routegegevens hebben een ongeldig formaat.");
           }
           roadtripStops = new Map(result.stops.map((stop) => [stop.routeId, stop]));
-          highlights = normalizeHighlights(result.highlights);
-          render();
 
           const orderedStops = ROADTRIP_DRIVING_WAYPOINTS.map((id) => roadtripStops.get(id));
           if (orderedStops.some((stop) => !stop)) {
