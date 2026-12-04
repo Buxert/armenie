@@ -213,6 +213,7 @@
       .admin-status { margin: 0 0 14px; color: #9c4e3b; font-size: 12px; }
       .admin-section { margin-bottom: 20px; }
       .admin-section h3 { margin: 0 0 8px; color: var(--forest-deep); font-size: 14px; }
+      .admin-toggle-field { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; color: #45483d; }
       .admin-admin-list, .admin-guest-list, .admin-invitation-list { display: grid; gap: 8px; }
       .admin-admin { padding: 9px 10px; color: #45483d; background: #fffefa; border: 1px solid #e8e4da; border-radius: 7px; font-size: 12px; }
       .admin-admin strong { color: #25291f; }

@@ -65,6 +65,7 @@
 
       async function loadAccounts() {
         adminStatus.hidden = true;
+        adminHighlightsVisibilityToggle.checked = highlightsAllVisible;
         try {
           const result = await apiRequest("accounts-list");
           renderAdminAccounts({
@@ -188,6 +189,23 @@
           statsStatus.hidden = false;
         }
       }
+
+      adminHighlightsVisibilityToggle.addEventListener("change", async () => {
+        const allVisible = adminHighlightsVisibilityToggle.checked;
+        adminHighlightsVisibilityToggle.disabled = true;
+        adminStatus.hidden = true;
+        try {
+          await apiRequest("highlights-visibility-update", { method: "POST", body: JSON.stringify({ allVisible }) });
+          highlightsAllVisible = allVisible;
+          render();
+        } catch (error) {
+          adminHighlightsVisibilityToggle.checked = !allVisible;
+          adminStatus.textContent = error.message;
+          adminStatus.hidden = false;
+        } finally {
+          adminHighlightsVisibilityToggle.disabled = false;
+        }
+      });
 
       adminGuestList.addEventListener("click", (event) => {
         const editButton = event.target.closest("[data-edit-guest]");

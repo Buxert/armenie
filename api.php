@@ -2492,7 +2492,11 @@ try {
             }
         }
 
-        $highlightQuery = isAdminSession($users) || isAuthenticatedSession($users, $pdo)
+        $allHighlightsVisible = $pdo->query(
+            "SELECT setting_value FROM map_settings WHERE setting_key = 'highlights_all_visible'"
+        )->fetchColumn() === 'yes';
+
+        $highlightQuery = $allHighlightsVisible || isAdminSession($users) || isAuthenticatedSession($users, $pdo)
             ? "SELECT id, name, address, description, created_by, color, lat, lng
                FROM highlights ORDER BY name"
             : "SELECT id, name, address, description, created_by, color, lat, lng
@@ -2559,7 +2563,19 @@ try {
         $reactionUserKey = currentReactionUserKey($users, $pdo);
         $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
         $rows = attachReactions($pdo, $rows, 'highlight', 'id', $reactionUserKey, $reactionNames);
-        respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup]);
+        respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup, 'allHighlightsVisible' => $allHighlightsVisible]);
+    }
+
+    if ($action === 'highlights-visibility-update' && $method === 'POST') {
+        requireCsrfToken();
+        requireEditorAuthentication($users);
+        $input = requestData();
+        $allVisible = !empty($input['allVisible']);
+        $pdo->prepare(
+            'INSERT INTO map_settings (setting_key, setting_value) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
+        )->execute(['highlights_all_visible', $allVisible ? 'yes' : 'no']);
+        respond(200, ['allHighlightsVisible' => $allVisible]);
     }
 
     if ($action === 'highlight-photo-upload' && $method === 'POST') {
