@@ -768,6 +768,18 @@
         });
       }
 
+      function scrollTimelineToToday() {
+        const today = new Date();
+        const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        if (!timelineDays.some((day) => day.day_date === todayDate)) return;
+        const article = timelineContainer.querySelector(`#timeline-day-${CSS.escape(todayDate)}`);
+        if (!article) return;
+        setActiveTimelineDate(todayDate);
+        const containerTop = timelineContainer.getBoundingClientRect().top;
+        const dayTop = article.getBoundingClientRect().top;
+        timelineContainer.scrollTo({ top: timelineContainer.scrollTop + dayTop - containerTop - 8 });
+      }
+
       timelineContainer.addEventListener("input", markTimelineFormDirty);
       timelineContainer.addEventListener("change", markTimelineFormDirty);
 

@@ -154,6 +154,7 @@
           }
           await refreshSharedHighlights();
           await loadTimeline();
+          scrollTimelineToToday();
           if (authenticated) await loadHelpfulLinks();
           setSyncStatus(
             authenticated || highlightsAllVisible
