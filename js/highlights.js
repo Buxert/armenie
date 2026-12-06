@@ -44,7 +44,7 @@
         refreshInProgress = true;
         try {
           await refreshSharedHighlights();
-          if (!timelineContainer.contains(document.activeElement)) {
+          if (editingTimelineDays.size === 0 && !timelineContainer.contains(document.activeElement)) {
             await loadTimeline();
           }
           if (timelineDays.some((day) => day.overnight_id)) {
