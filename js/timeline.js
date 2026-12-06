@@ -772,12 +772,20 @@
         const today = new Date();
         const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
         if (!timelineDays.some((day) => day.day_date === todayDate)) return;
-        const article = timelineContainer.querySelector(`#timeline-day-${CSS.escape(todayDate)}`);
-        if (!article) return;
         setActiveTimelineDate(todayDate);
-        const containerTop = timelineContainer.getBoundingClientRect().top;
-        const dayTop = article.getBoundingClientRect().top;
-        timelineContainer.scrollTo({ top: timelineContainer.scrollTop + dayTop - containerTop - 8 });
+        const alignToToday = () => {
+          const article = timelineContainer.querySelector(`#timeline-day-${CSS.escape(todayDate)}`);
+          if (!article) return;
+          const containerTop = timelineContainer.getBoundingClientRect().top;
+          const dayTop = article.getBoundingClientRect().top;
+          timelineContainer.scrollTo({ top: timelineContainer.scrollTop + dayTop - containerTop, behavior: "auto" });
+        };
+        alignToToday();
+        // Weervoorspelling en vluchtinfo-iframes passen hun hoogte pas later aan, waardoor
+        // de dagen onder dag 1 kort na het laden nog verspringen. Blijf daarom even herijken.
+        const resizeObserver = new ResizeObserver(alignToToday);
+        Array.from(timelineContainer.children).forEach((child) => resizeObserver.observe(child));
+        window.setTimeout(() => resizeObserver.disconnect(), 2500);
       }
 
       timelineContainer.addEventListener("input", markTimelineFormDirty);
