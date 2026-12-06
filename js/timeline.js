@@ -255,7 +255,8 @@
           }
           const photos = document.createElement("div");
           photos.className = "timeline-photos";
-          (day.photos || []).forEach((photo, photoIndex) => {
+          const appendPhotoItem = (photo) => {
+            const photoIndex = photos.children.length;
             const item = document.createElement("div");
             item.className = "timeline-photo-item";
             item.innerHTML = timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`, false, `day-${day.day_date}`);
@@ -272,7 +273,8 @@
               item.append(deleteButton);
             }
             photos.append(item);
-          });
+          };
+          (day.photos || []).forEach(appendPhotoItem);
           form.append(photos);
           const flightInfo = day.day_date === "2026-12-04"
             ? { richting: "heen", heading: "Heenvlucht Eindhoven → Yerevan", title: "Vluchtinformatie Eindhoven naar Yerevan" }
@@ -531,16 +533,36 @@
             photoInput.type = "file";
             photoInput.accept = "image/jpeg,image/png,image/webp";
             photoInput.multiple = true;
-            photoInput.addEventListener("change", () => {
-              if (day.photos.length + photoInput.files.length <= 5) return;
+            photoInput.addEventListener("change", async () => {
+              const files = Array.from(photoInput.files || []);
               photoInput.value = "";
-              setTimelineStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
+              if (!files.length) return;
+              if (day.photos.length + files.length > 5) {
+                setTimelineStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
+                return;
+              }
+              photoInput.disabled = true;
+              setTimelineStatus("Foto’s worden geüpload…");
+              try {
+                for (const file of files) {
+                  const photoBlobs = await compressTimelinePhoto(file);
+                  const photo = { id: newPhotoId(), ...photoBlobs, legacy: false };
+                  await uploadTimelinePhoto(day.day_date, photo);
+                  day.photos.push({ id: photo.id, legacy: false });
+                  appendPhotoItem({ id: photo.id, legacy: false });
+                }
+                setTimelineStatus("Foto’s toegevoegd.");
+              } catch (error) {
+                setTimelineStatus(error.message, true);
+              } finally {
+                photoInput.disabled = false;
+              }
             });
             photoLabel.append(photoInput);
             form.append(photoLabel);
             const photoHelp = document.createElement("p");
             photoHelp.className = "timeline-hint";
-            photoHelp.textContent = "Maximaal 5 foto’s per dag. Grote foto’s worden verkleind voordat ze worden geüpload.";
+            photoHelp.textContent = "Maximaal 5 foto’s per dag. Foto’s worden direct na selecteren geüpload en verkleind.";
             form.append(photoHelp);
 
             const formActions = document.createElement("div");
@@ -692,8 +714,6 @@
         const dayStatus = form.dataset.dayStatus || existingDay?.day_status || "planning";
         const overnightId = formData.get("overnight_id");
         const activityIds = formData.getAll("activity_ids");
-        const photoInput = form.elements.namedItem("photos");
-        const files = Array.from(photoInput.files || []);
         if (
           typeof plan !== "string" ||
           typeof report !== "string" ||
@@ -703,9 +723,6 @@
           throw new Error("Vul geldige tekst in voor planning en reisverslag.");
         }
         const pendingInlinePhotos = form.pendingInlinePhotos || [];
-        if (files.length + (existingDay?.photos.length || 0) > 5) {
-          throw new Error("Per dag kun je maximaal 5 foto’s toevoegen.");
-        }
         const button = form.querySelector(".timeline-save");
         const statusButton = form.querySelector(".timeline-status-toggle");
         button.disabled = true;
@@ -722,10 +739,6 @@
               activity_ids: activityIds
             })
           });
-          for (const file of files) {
-            const photoBlobs = await compressTimelinePhoto(file);
-            await uploadTimelinePhoto(date, { id: newPhotoId(), ...photoBlobs });
-          }
           for (const photo of pendingInlinePhotos) {
             await uploadTimelinePhoto(date, photo);
           }
