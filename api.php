@@ -2144,17 +2144,6 @@ try {
             }
             respond(200, ['uploaded' => true]);
         }
-        $photoCount = $pdo->prepare(
-            'SELECT
-                (SELECT COUNT(*) FROM travel_day_photos WHERE day_date = ?)
-                + (SELECT COUNT(*) FROM travel_photos photo
-                   JOIN travel_posts post ON post.id = photo.post_id
-                   WHERE post.post_date = ?)'
-        );
-        $photoCount->execute([$date, $date]);
-        if ((int)$photoCount->fetchColumn() >= 5) {
-            respond(400, ['error' => 'Per dag kun je maximaal 5 foto’s toevoegen.']);
-        }
         $upload = $_FILES['photo'] ?? null;
         if (
             !is_array($upload) ||

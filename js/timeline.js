@@ -15,13 +15,7 @@
           const file = input.files?.[0];
           input.value = "";
           if (!file) return;
-          const galleryInput = form.elements.namedItem("photos");
-          const galleryPhotoCount = galleryInput ? galleryInput.files.length : 0;
           const pendingPhotos = form.pendingInlinePhotos || [];
-          if (day.photos.length + galleryPhotoCount >= 5) {
-            setTimelineStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
-            return;
-          }
           form.pendingInlinePhotos = pendingPhotos;
           form.querySelectorAll(".timeline-inline-photo-button").forEach((photoButton) => {
             photoButton.disabled = true;
@@ -548,10 +542,6 @@
                 setPhotoUploadStatus("Geen foto geselecteerd.");
                 return;
               }
-              if (day.photos.length + files.length > 5) {
-                setPhotoUploadStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
-                return;
-              }
               photoInput.disabled = true;
               setPhotoUploadStatus(`${files.length === 1 ? "Foto" : "Foto’s"} wordt geüpload…`);
               try {
@@ -574,7 +564,7 @@
             form.append(photoLabel);
             const photoHelp = document.createElement("p");
             photoHelp.className = "timeline-hint";
-            photoHelp.textContent = "Maximaal 5 foto’s per dag. Foto’s worden direct na selecteren geüpload en verkleind.";
+            photoHelp.textContent = "Foto’s worden direct na selecteren geüpload en verkleind.";
             form.append(photoHelp);
             form.append(photoUploadStatus);
 
