@@ -533,27 +533,39 @@
             photoInput.type = "file";
             photoInput.accept = "image/jpeg,image/png,image/webp";
             photoInput.multiple = true;
+            const photoUploadStatus = document.createElement("p");
+            photoUploadStatus.className = "timeline-hint timeline-photo-upload-status";
+            photoUploadStatus.setAttribute("aria-live", "polite");
+            const setPhotoUploadStatus = (message, isError = false) => {
+              photoUploadStatus.textContent = message;
+              photoUploadStatus.classList.toggle("error", isError);
+              setTimelineStatus(message, isError);
+            };
             photoInput.addEventListener("change", async () => {
               const files = Array.from(photoInput.files || []);
               photoInput.value = "";
-              if (!files.length) return;
+              if (!files.length) {
+                setPhotoUploadStatus("Geen foto geselecteerd.");
+                return;
+              }
               if (day.photos.length + files.length > 5) {
-                setTimelineStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
+                setPhotoUploadStatus("Per dag kun je maximaal 5 foto’s toevoegen.", true);
                 return;
               }
               photoInput.disabled = true;
-              setTimelineStatus("Foto’s worden geüpload…");
+              setPhotoUploadStatus(`${files.length === 1 ? "Foto" : "Foto’s"} wordt geüpload…`);
               try {
-                for (const file of files) {
+                for (const [index, file] of files.entries()) {
+                  setPhotoUploadStatus(`Foto ${index + 1} van ${files.length} wordt verwerkt (${file.name})…`);
                   const photoBlobs = await compressTimelinePhoto(file);
                   const photo = { id: newPhotoId(), ...photoBlobs, legacy: false };
                   await uploadTimelinePhoto(day.day_date, photo);
                   day.photos.push({ id: photo.id, legacy: false });
                   appendPhotoItem({ id: photo.id, legacy: false });
                 }
-                setTimelineStatus("Foto’s toegevoegd.");
+                setPhotoUploadStatus(`${files.length === 1 ? "Foto" : "Foto’s"} toegevoegd.`);
               } catch (error) {
-                setTimelineStatus(error.message, true);
+                setPhotoUploadStatus(error.message, true);
               } finally {
                 photoInput.disabled = false;
               }
@@ -564,6 +576,7 @@
             photoHelp.className = "timeline-hint";
             photoHelp.textContent = "Maximaal 5 foto’s per dag. Foto’s worden direct na selecteren geüpload en verkleind.";
             form.append(photoHelp);
+            form.append(photoUploadStatus);
 
             const formActions = document.createElement("div");
             formActions.className = "timeline-form-actions";
