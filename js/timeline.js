@@ -58,6 +58,8 @@
           throw new Error("De reisplanning heeft een ongeldig formaat.");
         }
         timelineDays = result.days;
+        scrollToTodayEnabled = Boolean(result.scrollToTodayEnabled);
+        if (adminScrollTodayToggle) adminScrollTodayToggle.checked = scrollToTodayEnabled;
         render();
         renderTimeline();
         if (timelineDays.some((day) => day.overnight_id)) {
