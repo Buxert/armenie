@@ -61,6 +61,7 @@
 
       function timelineWeatherCard(day) {
         if (!day.overnight_id) return null;
+        if (day.day_date < localDateString()) return null;
         const card = document.createElement("section");
         card.className = "timeline-weather";
         const heading = document.createElement("div");

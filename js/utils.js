@@ -84,6 +84,10 @@
         return minutes > 0 ? `${minutes}m ${remainingSeconds}s` : `${remainingSeconds}s`;
       }
 
+      function localDateString(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+
       function escapeHtml(value) {
         return value.replace(/[&<>"']/g, (character) => ({
           "&": "&amp;",
