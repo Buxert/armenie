@@ -212,7 +212,7 @@
           ? `<span class="popup-note"><strong>Afstand:</strong> ${escapeHtml(stats.join(" · "))}</span>`
           : "";
         const link = route.externalUrl
-          ? `<span class="popup-note"><a href="${escapeHtml(route.externalUrl)}" target="_blank" rel="noopener noreferrer">Bekijk op Strava/Komoot ↗</a></span>`
+          ? `<span class="popup-note"><a href="${escapeHtml(route.externalUrl)}" target="_blank" rel="noopener noreferrer">Bekijk op Strava ↗</a></span>`
           : "";
         const downloadLink = route.hasGpx
           ? `<span class="popup-note"><a href="api.php?action=highlight-gpx&amp;id=${encodeURIComponent(highlight.id)}&amp;download=1" download>GPX-track downloaden ↓</a></span>`
