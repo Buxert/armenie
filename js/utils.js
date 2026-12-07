@@ -152,16 +152,27 @@
         return `<p>${plain.innerHTML.replace(/\r?\n/g, "<br>")}</p>`;
       }
 
+      function highlightLinkMarkup(id, innerHtml) {
+        return `<button type="button" class="timeline-highlight-link" data-open-highlight-link="${escapeHtml(id)}">${innerHtml}</button>`;
+      }
+
+      const storedTextMarkerPattern = /\[\[photo:([a-f0-9]{32})]]|\[\[highlight:([A-Za-z0-9_-]{1,80})]](.*?)\[\[\/highlight]]/gi;
+      const anyStoredMarkerPattern = /\[\[(?:photo:[a-f0-9]{32}|highlight:[A-Za-z0-9_-]{1,80})]]/i;
+
       function renderStoredText(value, photos = []) {
         if (/<\/?(?:p|br|strong|b|em|i|u|s|ol|ul|li|a|h[1-3]|blockquote)\b/i.test(value)) {
           const photoById = new Map(
             photos.filter((photo) => typeof photo.id === "string").map((photo) => [photo.id, photo])
           );
-          return sanitizeRichHtml(value).replace(/\[\[photo:([a-f0-9]{32})]]/gi, (marker, id) => {
-            const photo = photoById.get(id);
-            return photo
-              ? `<span class="timeline-inline-photo">${timelinePhotoMarkup(photo, "Foto bij de daginformatie")}</span>`
-              : escapeHtml(marker);
+          return sanitizeRichHtml(value).replace(storedTextMarkerPattern, (marker, photoId, highlightId, innerHtml) => {
+            if (photoId) {
+              const photo = photoById.get(photoId);
+              return photo
+                ? `<span class="timeline-inline-photo">${timelinePhotoMarkup(photo, "Foto bij de daginformatie")}</span>`
+                : escapeHtml(marker);
+            }
+            if (highlightId) return highlightLinkMarkup(highlightId, innerHtml);
+            return escapeHtml(marker);
           });
         }
         return renderTimelineText(value, photos);
@@ -311,14 +322,21 @@
         const photoById = new Map(
           photos.filter((photo) => typeof photo.id === "string").map((photo) => [photo.id, photo])
         );
-        const markerPattern = /\[\[photo:([a-f0-9]{32})\]\]/gi;
         let output = "";
         let lastIndex = 0;
-        for (const match of value.matchAll(markerPattern)) {
-          const photo = photoById.get(match[1]);
-          if (!photo) continue;
+        for (const match of value.matchAll(storedTextMarkerPattern)) {
+          const [marker, photoId, highlightId, innerText] = match;
           output += linkifyText(value.slice(lastIndex, match.index));
-          output += timelinePhotoMarkup(photo, "Foto bij de daginformatie", true);
+          if (photoId) {
+            const photo = photoById.get(photoId);
+            output += photo
+              ? timelinePhotoMarkup(photo, "Foto bij de daginformatie", true)
+              : escapeHtml(marker);
+          } else if (highlightId) {
+            output += highlightLinkMarkup(highlightId, linkifyText(innerText));
+          } else {
+            output += escapeHtml(marker);
+          }
           lastIndex = match.index + match[0].length;
         }
         return output + linkifyText(value.slice(lastIndex));

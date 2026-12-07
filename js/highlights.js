@@ -242,6 +242,12 @@
         marker.openPopup();
       }
 
+      document.addEventListener("click", (event) => {
+        const link = event.target.closest("[data-open-highlight-link]");
+        if (!link) return;
+        openHighlightOnMap(link.dataset.openHighlightLink);
+      });
+
       function scheduledHighlightIds() {
         const ids = new Set();
         timelineDays.forEach((day) => {

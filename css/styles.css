@@ -419,7 +419,11 @@
       .highlight { display: grid; flex: 1; gap: 0; }
       .highlight-select { display: flex; width: 100%; align-items: flex-start; gap: 11px; min-width: 0; padding: 0; color: inherit; text-align: left; background: transparent; border: 0; cursor: pointer; }
       .highlight-copy { min-width: 0; }
-      .highlight a, .popup-note a, .highlight-comment a, .timeline-linked-text a { color: #496044; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+      .highlight a, .popup-note a, .highlight-comment a, .timeline-linked-text a, .timeline-highlight-link { color: #496044; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+      .timeline-highlight-link { display: inline; padding: 0; margin: 0; background: none; border: none; font: inherit; cursor: pointer; }
+      .timeline-highlight-link:hover { color: #2f4030; }
+      .timeline-highlight-picker { margin-top: 6px; }
+      .timeline-highlight-picker-toggle { width: auto; display: inline-flex; }
       .comment-text a { color: #496044; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
       .timeline-linked-text { margin: 0; color: #25291f; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
       .timeline-link-preview { margin-top: 5px; padding: 8px 10px; background: #f7f5ef; border-radius: 6px; }

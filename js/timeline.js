@@ -47,6 +47,58 @@
         label.append(controls);
       }
 
+      function addHighlightLinkControls(label, textarea) {
+        if (highlights.length === 0) return;
+        const picker = document.createElement("div");
+        picker.className = "activity-picker timeline-highlight-picker";
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "activity-picker-toggle timeline-highlight-picker-toggle";
+        toggle.textContent = "Koppel aan highlight";
+        toggle.setAttribute("aria-expanded", "false");
+        const options = document.createElement("div");
+        options.className = "activity-picker-options";
+        options.hidden = true;
+        let storedRange = null;
+        toggle.addEventListener("click", () => {
+          const quill = richTextEditors.get(textarea);
+          const range = quill?.getSelection();
+          if (!quill || !range || range.length === 0) {
+            setTimelineStatus("Selecteer eerst tekst om aan een highlight te koppelen.", true);
+            return;
+          }
+          storedRange = range;
+          const isOpening = options.hidden;
+          timelineContainer.querySelectorAll(".activity-picker-options").forEach((openOptions) => {
+            openOptions.hidden = true;
+            openOptions.previousElementSibling?.setAttribute("aria-expanded", "false");
+          });
+          options.hidden = !isOpening;
+          toggle.setAttribute("aria-expanded", String(isOpening));
+        });
+        highlights
+          .slice()
+          .sort((first, second) => first.name.localeCompare(second.name, "nl"))
+          .forEach((highlight) => {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "activity-picker-option";
+            option.textContent = highlight.name;
+            option.addEventListener("click", () => {
+              const quill = richTextEditors.get(textarea);
+              if (!quill || !storedRange) return;
+              quill.insertText(storedRange.index + storedRange.length, "[[/highlight]]", "user");
+              quill.insertText(storedRange.index, `[[highlight:${highlight.id}]]`, "user");
+              options.hidden = true;
+              toggle.setAttribute("aria-expanded", "false");
+              setTimelineStatus(`Tekst gekoppeld aan highlight “${highlight.name}”.`);
+            });
+            options.append(option);
+          });
+        picker.append(toggle, options);
+        label.append(picker);
+      }
+
       function setTimelineStatus(message, isError = false) {
         timelineStatus.textContent = message;
         timelineStatus.classList.toggle("error", isError);
@@ -191,14 +243,15 @@
               "timeline-linked-text timeline-link-preview",
               day.photos || []
             );
-            preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(planInput.value);
+            preview.hidden = !anyStoredMarkerPattern.test(planInput.value);
             planInput.addEventListener("input", () => {
-              preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(planInput.value);
+              preview.hidden = !anyStoredMarkerPattern.test(planInput.value);
               preview.innerHTML = !preview.hidden
                 ? renderStoredText(planInput.value, day.photos || [])
                 : "";
             });
             createRichEditor(planInput, "Wat willen we deze dag doen?", 5000);
+            addHighlightLinkControls(planLabel, planInput);
           } else {
             appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
           }
@@ -230,14 +283,15 @@
                 "timeline-linked-text timeline-link-preview",
                 day.photos || []
               );
-              preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(reportInput.value);
+              preview.hidden = !anyStoredMarkerPattern.test(reportInput.value);
               reportInput.addEventListener("input", () => {
-                preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(reportInput.value);
+                preview.hidden = !anyStoredMarkerPattern.test(reportInput.value);
                 preview.innerHTML = !preview.hidden
                   ? renderStoredText(reportInput.value, day.photos || [])
                   : "";
               });
               createRichEditor(reportInput, "Hoe was de dag? Wat willen we onthouden?", 10000);
+              addHighlightLinkControls(reportLabel, reportInput);
             } else {
               appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
             }
@@ -741,7 +795,7 @@
             input.value = removePhotoMarker(input.value, photo.id);
             const preview = input.closest("label")?.querySelector(".timeline-link-preview");
             if (!preview) return;
-            preview.hidden = !/\[\[photo:[a-f0-9]{32}]]/i.test(input.value);
+            preview.hidden = !anyStoredMarkerPattern.test(input.value);
             preview.innerHTML = !preview.hidden
               ? renderStoredText(input.value, day.photos)
               : "";
