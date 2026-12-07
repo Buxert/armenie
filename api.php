@@ -641,6 +641,13 @@ try {
     if ((int)$dayPhotoThumbnailColumn === 0) {
         $pdo->exec('ALTER TABLE travel_day_photos ADD COLUMN thumbnail_data MEDIUMBLOB NULL AFTER image_data');
     }
+    $dayPhotoSortOrderColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_day_photos' AND COLUMN_NAME = 'sort_order'"
+    )->fetchColumn();
+    if ((int)$dayPhotoSortOrderColumn === 0) {
+        $pdo->exec('ALTER TABLE travel_day_photos ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER created_at');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_overnights (
             day_date DATE NOT NULL PRIMARY KEY,
@@ -1778,7 +1785,7 @@ try {
         $dayPhotos = $pdo->query(
             "SELECT id, DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date
              FROM travel_day_photos WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
-             ORDER BY created_at"
+             ORDER BY day_date, sort_order, created_at"
         )->fetchAll();
         $legacyPhotos = $pdo->query(
             "SELECT photo.id, DATE_FORMAT(post.post_date, '%Y-%m-%d') AS day_date, post.author
@@ -2200,17 +2207,52 @@ try {
                 respond(400, ['error' => 'De kleinere voorbeeldfoto heeft een ongeldig formaat.']);
             }
         }
+        $nextSortOrder = $pdo->prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 FROM travel_day_photos WHERE day_date = ?');
+        $nextSortOrder->execute([$date]);
         $statement = $pdo->prepare(
-            'INSERT INTO travel_day_photos (id, day_date, mime_type, image_data, thumbnail_data)
-             VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO travel_day_photos (id, day_date, mime_type, image_data, thumbnail_data, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?)'
         );
         $statement->bindValue(1, $photoId);
         $statement->bindValue(2, $date);
         $statement->bindValue(3, $imageInfo['mime']);
         $statement->bindValue(4, $imageData, PDO::PARAM_LOB);
         $statement->bindValue(5, $thumbnailData, $thumbnailData === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
+        $statement->bindValue(6, (int)$nextSortOrder->fetchColumn(), PDO::PARAM_INT);
         $statement->execute();
         respond(201, ['id' => $photoId]);
+    }
+
+    if ($action === 'timeline-photo-reorder' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $date = $input['date'] ?? '';
+        $order = $input['order'] ?? null;
+        if (!is_string($date) || !preg_match('/^2026-12-(0[4-9]|1[0-4])$/', $date)) {
+            respond(400, ['error' => 'Ongeldige dag.']);
+        }
+        if (!is_array($order) || count($order) === 0) {
+            respond(400, ['error' => 'Ongeldige foto-volgorde.']);
+        }
+        foreach ($order as $photoId) {
+            if (!is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)) {
+                respond(400, ['error' => 'Ongeldige foto-volgorde.']);
+            }
+        }
+        if (count($order) !== count(array_unique($order))) {
+            respond(400, ['error' => 'Ongeldige foto-volgorde.']);
+        }
+        $existingIds = $pdo->prepare('SELECT id FROM travel_day_photos WHERE day_date = ?');
+        $existingIds->execute([$date]);
+        $existingIdList = $existingIds->fetchAll(PDO::FETCH_COLUMN);
+        if (array_diff($existingIdList, $order) !== [] || array_diff($order, $existingIdList) !== []) {
+            respond(400, ['error' => 'De opgegeven volgorde komt niet overeen met de foto’s van deze dag.']);
+        }
+        $updateOrder = $pdo->prepare('UPDATE travel_day_photos SET sort_order = ? WHERE id = ? AND day_date = ?');
+        foreach ($order as $index => $photoId) {
+            $updateOrder->execute([$index, $photoId, $date]);
+        }
+        respond(200, ['saved' => true]);
     }
 
     if ($action === 'timeline-photo-delete' && $method === 'POST') {

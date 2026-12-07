@@ -708,6 +708,10 @@
       .timeline-photo-delete { position: absolute; top: 8px; right: 8px; display: grid; width: 30px; height: 30px; place-items: center; padding: 0; color: #fff; background: rgba(36, 39, 32, .84); border: 1px solid rgba(255,255,255,.65); border-radius: 50%; cursor: pointer; font-size: 19px; line-height: 1; }
       .timeline-photo-delete:hover { background: #9c4e3b; }
       .timeline-photo-delete:disabled { cursor: wait; opacity: .65; }
+      .timeline-photo-move { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+      .timeline-photo-move button { display: grid; width: 26px; height: 26px; place-items: center; padding: 0; color: #fff; background: rgba(36, 39, 32, .84); border: 1px solid rgba(255,255,255,.65); border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; }
+      .timeline-photo-move button:hover { background: #496044; }
+      .timeline-photo-move button:disabled { cursor: wait; opacity: .65; }
       .timeline-comments { display: grid; gap: 9px; padding-top: 12px; border-top: 1px solid #e6e2d7; }
       .timeline-comments h4 { margin: 0; color: #45483d; font-size: 12px; }
       .timeline-comment-list { display: grid; gap: 8px; }

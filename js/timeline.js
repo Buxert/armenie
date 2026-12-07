@@ -254,6 +254,31 @@
             const item = document.createElement("div");
             item.className = "timeline-photo-item";
             item.innerHTML = timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`, false, `day-${day.day_date}`);
+            if (dayEditing && !photo.legacy) {
+              const orderableCount = (day.photos || []).filter((dayPhoto) => !dayPhoto.legacy).length;
+              if (orderableCount > 1) {
+                const moveControls = document.createElement("div");
+                moveControls.className = "timeline-photo-move";
+                const moveBackButton = document.createElement("button");
+                moveBackButton.type = "button";
+                moveBackButton.textContent = "‹";
+                moveBackButton.title = "Foto naar voren verplaatsen";
+                moveBackButton.setAttribute("aria-label", `Foto ${photoIndex + 1} bij ${dateLabel.textContent} naar voren verplaatsen`);
+                moveBackButton.addEventListener("click", () => {
+                  void moveTimelinePhoto(day, photo, -1);
+                });
+                const moveForwardButton = document.createElement("button");
+                moveForwardButton.type = "button";
+                moveForwardButton.textContent = "›";
+                moveForwardButton.title = "Foto naar achteren verplaatsen";
+                moveForwardButton.setAttribute("aria-label", `Foto ${photoIndex + 1} bij ${dateLabel.textContent} naar achteren verplaatsen`);
+                moveForwardButton.addEventListener("click", () => {
+                  void moveTimelinePhoto(day, photo, 1);
+                });
+                moveControls.append(moveBackButton, moveForwardButton);
+                item.append(moveControls);
+              }
+            }
             if (dayEditing && (!photo.legacy || photo.author === currentUser)) {
               const deleteButton = document.createElement("button");
               deleteButton.className = "timeline-photo-delete";
@@ -268,6 +293,29 @@
             }
             photos.append(item);
           };
+          async function moveTimelinePhoto(day, photo, direction) {
+            const nonLegacy = day.photos.filter((item) => !item.legacy);
+            const legacy = day.photos.filter((item) => item.legacy);
+            const currentIndex = nonLegacy.findIndex((item) => item.id === photo.id);
+            const targetIndex = currentIndex + direction;
+            if (currentIndex === -1 || targetIndex < 0 || targetIndex >= nonLegacy.length) return;
+            [nonLegacy[currentIndex], nonLegacy[targetIndex]] = [nonLegacy[targetIndex], nonLegacy[currentIndex]];
+            const previousOrder = day.photos;
+            day.photos = [...nonLegacy, ...legacy];
+            photos.replaceChildren();
+            day.photos.forEach(appendPhotoItem);
+            try {
+              await apiRequest("timeline-photo-reorder", {
+                method: "POST",
+                body: JSON.stringify({ date: day.day_date, order: nonLegacy.map((item) => item.id) })
+              });
+            } catch (error) {
+              day.photos = previousOrder;
+              photos.replaceChildren();
+              day.photos.forEach(appendPhotoItem);
+              setTimelineStatus(error.message, true);
+            }
+          }
           (day.photos || []).forEach(appendPhotoItem);
           form.append(photos);
           const flightInfo = day.day_date === "2026-12-04"
