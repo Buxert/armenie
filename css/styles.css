@@ -575,6 +575,8 @@
       }
       .map-filter input { flex: 0 0 auto; accent-color: #526443; }
       .filter-swatch { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
+      .filter-icon { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; }
+      .filter-options-visited { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2px; padding-top: 9px; border-top: 1px solid #e9e5da; }
       .route-track-line { cursor: pointer; }
       .timeline-section { display: grid; gap: 10px; }
       .timeline-heading h2 { color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.03em; }

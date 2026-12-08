@@ -143,6 +143,7 @@
       const inviteAcceptConfirm = document.getElementById("invite-accept-confirm");
       const inviteAcceptStatus = document.getElementById("invite-accept-status");
       const categoryFilters = [...document.querySelectorAll("[data-category-filter]")];
+      const visitedFilters = [...document.querySelectorAll("[data-visited-filter]")];
       const baseMapInputs = [...document.querySelectorAll('input[name="base-map"]')];
       const mapLabel = document.getElementById("map-label");
       const baseMapPicker = document.getElementById("base-map-picker");
@@ -189,4 +190,5 @@
       let lastGeocodeRequestAt = 0;
       const geocodeCache = new Map();
       const visibleCategories = new Set(HIGHLIGHT_CATEGORIES.map((category) => category.color));
+      const visibleVisitedStates = new Set(["visited", "planned"]);
 

@@ -229,10 +229,14 @@
           setTimelineStatus("Deze highlight bestaat niet meer.", true);
           return;
         }
-        if (!visibleCategories.has(highlight.color)) {
+        const visitedState = highlight.visited ? "visited" : "planned";
+        if (!visibleCategories.has(highlight.color) || !visibleVisitedStates.has(visitedState)) {
           visibleCategories.add(highlight.color);
           const categoryFilter = categoryFilters.find((input) => input.dataset.categoryFilter === highlight.color);
           if (categoryFilter) categoryFilter.checked = true;
+          visibleVisitedStates.add(visitedState);
+          const visitedFilter = visitedFilters.find((input) => input.dataset.visitedFilter === visitedState);
+          if (visitedFilter) visitedFilter.checked = true;
           render();
         }
         const marker = highlightMarkers.get(highlightId);
@@ -451,11 +455,23 @@
           render();
         });
       });
+      visitedFilters.forEach((input) => {
+        input.addEventListener("change", () => {
+          if (input.checked) visibleVisitedStates.add(input.dataset.visitedFilter);
+          else visibleVisitedStates.delete(input.dataset.visitedFilter);
+          render();
+        });
+      });
       function setAllMapFilters(enabled) {
         categoryFilters.forEach((input) => {
           input.checked = enabled;
           if (enabled) visibleCategories.add(input.dataset.categoryFilter);
           else visibleCategories.delete(input.dataset.categoryFilter);
+        });
+        visitedFilters.forEach((input) => {
+          input.checked = enabled;
+          if (enabled) visibleVisitedStates.add(input.dataset.visitedFilter);
+          else visibleVisitedStates.delete(input.dataset.visitedFilter);
         });
         render();
       }
@@ -473,7 +489,8 @@
         const scheduledIds = authenticated || highlightsAllVisible ? null : scheduledHighlightIds();
         const eligibleHighlights = highlights.filter((highlight) =>
           (authenticated || highlightsAllVisible || scheduledIds.has(highlight.id)) &&
-          (!authenticated || visibleCategories.has(highlight.color))
+          visibleCategories.has(highlight.color) &&
+          visibleVisitedStates.has(highlight.visited ? "visited" : "planned")
         );
         const filteredHighlights = eligibleHighlights.filter((highlight) =>
           `${highlight.name} ${highlight.address} ${highlight.description} ${categoryLabel(highlight.color)}`
