@@ -438,6 +438,14 @@
         if (event.key === "Escape" && mapWrap.classList.contains("is-fullscreen")) toggleMapFullscreen();
       });
 
+      sidebarToggle.addEventListener("click", () => {
+        const collapsed = app.classList.toggle("sidebar-collapsed");
+        sidebarToggle.textContent = collapsed ? "›" : "‹";
+        sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+        sidebarToggle.setAttribute("aria-label", collapsed ? "Zijbalk uitklappen" : "Zijbalk inklappen");
+        setTimeout(() => map.invalidateSize(), 0);
+      });
+
       categoryFilters.forEach((input) => {
         input.addEventListener("change", () => {
           if (input.checked) visibleCategories.add(input.dataset.categoryFilter);

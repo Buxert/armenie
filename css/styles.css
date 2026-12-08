@@ -78,10 +78,31 @@
         background: var(--paper);
       }
 
-      .app.guest-mode { grid-template-columns: minmax(0, 1fr); }
-      .app.guest-mode .main-content { grid-column: 1; }
-      .app.guest-mode .sidebar { display: none; }
-      .main-content { grid-column: 2; min-width: 0; }
+      .app.guest-mode .sidebar > *:not(.map-filters) { display: none; }
+      .app.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+      .app.sidebar-collapsed .main-content { grid-column: 1; }
+      .app.sidebar-collapsed .sidebar { display: none; }
+      .main-content { position: relative; grid-column: 2; min-width: 0; }
+
+      .sidebar-toggle {
+        position: absolute;
+        top: 12px;
+        left: 0;
+        z-index: 600;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 44px;
+        color: #fff;
+        background: var(--forest);
+        border: 0;
+        border-radius: 0 8px 8px 0;
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+      }
+      .sidebar-toggle:hover { background: var(--forest-deep); }
+      .app.sidebar-collapsed .sidebar-toggle { border-radius: 8px; }
 
       .sidebar {
         grid-column: 1;

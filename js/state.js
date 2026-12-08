@@ -173,6 +173,7 @@
       let lightboxPhotos = [];
       let lightboxIndex = 0;
       const app = document.getElementById("app");
+      const sidebarToggle = document.getElementById("sidebar-toggle");
       const loginDialog = document.getElementById("login-dialog");
       const loginOpenButton = document.getElementById("login-open-button");
       const registerHeaderButton = document.getElementById("register-header-button");
