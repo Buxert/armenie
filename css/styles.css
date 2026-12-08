@@ -89,20 +89,23 @@
         top: 12px;
         left: 0;
         z-index: 600;
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 38px;
+        padding: 0 16px 0 14px;
         color: #fff;
         background: var(--forest);
         border: 0;
-        border-radius: 0 8px 8px 0;
+        border-radius: 0 999px 999px 0;
         cursor: pointer;
-        font-size: 16px;
-        line-height: 1;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        box-shadow: 0 2px 8px rgba(37, 41, 31, .15);
       }
       .sidebar-toggle:hover { background: var(--forest-deep); }
-      .app.sidebar-collapsed .sidebar-toggle { border-radius: 8px; }
+      .app.sidebar-collapsed .sidebar-toggle { border-radius: 999px; }
 
       .mobile-filters-toggle {
         display: none;

@@ -439,9 +439,10 @@
 
       sidebarToggle.addEventListener("click", () => {
         const collapsed = app.classList.toggle("sidebar-collapsed");
-        sidebarToggle.textContent = collapsed ? "›" : "‹";
+        const label = collapsed ? "Filters tonen" : "Filters verbergen";
+        sidebarToggle.innerHTML = `<span aria-hidden="true">${collapsed ? "›" : "‹"}</span> ${label}`;
         sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
-        sidebarToggle.setAttribute("aria-label", collapsed ? "Zijbalk uitklappen" : "Zijbalk inklappen");
+        sidebarToggle.setAttribute("aria-label", label);
         setTimeout(() => map.invalidateSize(), 0);
       });
 
