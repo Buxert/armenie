@@ -646,6 +646,17 @@ try {
     if ((int)$videoIdColumn === 0) {
         $pdo->exec("ALTER TABLE travel_days ADD COLUMN video_id VARCHAR(20) NULL AFTER report_author");
     }
+    $dayTitleColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME = 'title'"
+    )->fetchColumn();
+    if ((int)$dayTitleColumn === 0) {
+        $pdo->exec("ALTER TABLE travel_days ADD COLUMN title VARCHAR(100) NULL AFTER day_date");
+        $pdo->prepare('UPDATE travel_days SET title = ? WHERE day_date = ? AND (title IS NULL OR title = \'\')')
+            ->execute(['Eindhoven → Yerevan', '2026-12-04']);
+        $pdo->prepare('UPDATE travel_days SET title = ? WHERE day_date = ? AND (title IS NULL OR title = \'\')')
+            ->execute(['Yerevan → Eindhoven', '2026-12-14']);
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_photos (
             id CHAR(32) NOT NULL PRIMARY KEY,
@@ -1745,7 +1756,7 @@ try {
         }
 
         $days = $pdo->query(
-            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, plan, report, day_status,
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, title, plan, report, day_status,
                     plan_author, report_author, video_id
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
@@ -1853,6 +1864,7 @@ try {
                     $day['comments'] = [];
                     $day['reactions'] = [];
                     $day['video_id'] = null;
+                    $day['title'] = null;
                 }
             }
             unset($day);
@@ -2087,6 +2099,7 @@ try {
         $overnightId = $input['overnight_id'] ?? null;
         $activityIds = $input['activity_ids'] ?? [];
         $videoUrl = $input['video_url'] ?? '';
+        $title = $input['title'] ?? '';
         if (
             !is_string($date) ||
             !is_string($plan) ||
@@ -2095,9 +2108,14 @@ try {
             !in_array($dayStatus, ['planning', 'report'], true) ||
             ($overnightId !== null && !is_string($overnightId)) ||
             !is_array($activityIds) ||
-            !is_string($videoUrl)
+            !is_string($videoUrl) ||
+            !is_string($title)
         ) {
             respond(400, ['error' => 'Datum, planning, reisverslag of dagstatus is ongeldig.']);
+        }
+        $title = trim($title);
+        if (strlen($title) > 100) {
+            respond(400, ['error' => 'De titel van de dag mag maximaal 100 tekens zijn.']);
         }
         $videoId = $videoUrl === '' ? null : extractYoutubeVideoId($videoUrl);
         if ($videoUrl !== '' && $videoId === null) {
@@ -2152,13 +2170,13 @@ try {
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare(
-                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, video_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)
+                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, video_id, title)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE
                      plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
                      report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
                      plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status),
-                     video_id = VALUES(video_id)'
+                     video_id = VALUES(video_id), title = VALUES(title)'
             );
             $statement->execute([
                 $date,
@@ -2168,6 +2186,7 @@ try {
                 $plan === '' ? null : $_SESSION['user'],
                 $report === '' ? null : $_SESSION['user'],
                 $videoId,
+                $title === '' ? null : $title,
             ]);
             $deleteOvernight = $pdo->prepare('DELETE FROM travel_day_overnights WHERE day_date = ?');
             $deleteOvernight->execute([$date]);

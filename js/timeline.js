@@ -169,11 +169,26 @@
             month: "long"
           }).format(date);
           const title = document.createElement("h3");
-          title.textContent = authenticated && day.day_date === "2026-12-04"
-            ? "Eindhoven → Yerevan"
-            : authenticated && day.day_date === "2026-12-14"
-              ? "Yerevan → Eindhoven"
-              : `Dag ${dayNumber}`;
+          title.className = "timeline-day-title";
+          const titlePrefix = document.createElement("span");
+          titlePrefix.className = "timeline-day-title-prefix";
+          titlePrefix.textContent = `Dag ${dayNumber}`;
+          title.append(titlePrefix);
+          if (dayEditing) {
+            const titleInput = document.createElement("input");
+            titleInput.type = "text";
+            titleInput.className = "timeline-day-title-input";
+            titleInput.maxLength = 100;
+            titleInput.placeholder = "Titel van deze dag (optioneel)";
+            titleInput.value = day.title || "";
+            titleInput.setAttribute("aria-label", "Titel van deze dag");
+            title.append(titleInput);
+          } else if (day.title) {
+            const titleText = document.createElement("span");
+            titleText.className = "timeline-day-title-custom";
+            titleText.textContent = day.title;
+            title.append(titleText);
+          }
           titleGroup.append(dateLabel, title);
           heading.append(titleGroup);
           if (authenticated) {
@@ -868,6 +883,8 @@
         const activityIds = formData.getAll("activity_ids");
         const submittedVideoUrl = formData.get("video_url");
         const videoUrl = typeof submittedVideoUrl === "string" ? submittedVideoUrl.trim() : "";
+        const titleInput = form.closest(".timeline-day")?.querySelector(".timeline-day-title-input");
+        const title = titleInput ? titleInput.value.trim() : (existingDay?.title || "");
         if (
           typeof plan !== "string" ||
           typeof report !== "string" ||
@@ -891,7 +908,8 @@
               day_status: dayStatus,
               overnight_id: overnightId || null,
               activity_ids: activityIds,
-              video_url: videoUrl
+              video_url: videoUrl,
+              title
             })
           });
           for (const photo of pendingInlinePhotos) {
