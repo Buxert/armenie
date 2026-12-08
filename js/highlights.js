@@ -177,6 +177,9 @@
         const address = highlight.address
           ? `<span class="popup-note"><strong>Adres:</strong> ${linkifyText(highlight.address)}</span>`
           : "";
+        const navigate = Number.isFinite(highlight.lat) && Number.isFinite(highlight.lng)
+          ? `<div class="popup-primary-actions"><a class="popup-navigate" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(`${highlight.lat},${highlight.lng}`)}" target="_blank" rel="noopener noreferrer">🧭 Navigeer hierheen</a></div>`
+          : "";
         const description = highlight.description
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
           : "";
@@ -197,7 +200,7 @@
         const actions = authenticated
           ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button></div>`
           : "";
-        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${route}${description}${photos}${reactions}${commentSection}${actions}</div>`;
+        return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${navigate}${route}${description}${photos}${reactions}${commentSection}${actions}</div>`;
       }
 
       function routeInfoMarkup(highlight) {
