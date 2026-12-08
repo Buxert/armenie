@@ -652,7 +652,6 @@
       .timeline-public-highlight { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; color: var(--forest-deep); text-align: left; background: #f7f5ef; border: 1px solid #e8e4da; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 650; }
       .timeline-public-highlight:hover { background: #e9eee2; border-color: #cbd6bd; }
       .timeline-public-highlight small { color: var(--muted); font-size: 10px; font-weight: 500; }
-      .timeline-public-empty { margin: 0; color: var(--muted); font-size: 12px; }
       .timeline-flight { display: grid; gap: 8px; }
       .timeline-flight h4 { margin: 0; color: #45483d; font-size: 12px; }
       .timeline-flight iframe { display: block; width: 100%; max-width: 684px; height: 0; border: 0; background: transparent; }

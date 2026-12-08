@@ -523,31 +523,24 @@
           });
           if (dayEditing) {
             form.append(overnightControls, overnightMapLink);
-          } else {
+          } else if (selectedOvernight) {
             const publicOvernight = document.createElement("div");
             publicOvernight.className = "activity-field";
             const publicOvernightHeading = document.createElement("span");
             publicOvernightHeading.className = "activity-field-heading";
             publicOvernightHeading.textContent = "Overnachtingsplek";
             publicOvernight.append(publicOvernightHeading);
-            if (selectedOvernight) {
-              const link = document.createElement("button");
-              link.className = "timeline-public-highlight";
-              link.type = "button";
-              link.setAttribute("aria-label", `Toon ${selectedOvernight.name} op de kaart`);
-              const name = document.createElement("span");
-              name.textContent = selectedOvernight.name;
-              const category = document.createElement("small");
-              category.textContent = "Overnachting";
-              link.append(name, category);
-              link.addEventListener("click", () => openHighlightOnMap(selectedOvernight.id));
-              publicOvernight.append(link);
-            } else {
-              const empty = document.createElement("p");
-              empty.className = "timeline-public-empty";
-              empty.textContent = "Geen overnachtingsplek gekozen.";
-              publicOvernight.append(empty);
-            }
+            const link = document.createElement("button");
+            link.className = "timeline-public-highlight";
+            link.type = "button";
+            link.setAttribute("aria-label", `Toon ${selectedOvernight.name} op de kaart`);
+            const name = document.createElement("span");
+            name.textContent = selectedOvernight.name;
+            const category = document.createElement("small");
+            category.textContent = "Overnachting";
+            link.append(name, category);
+            link.addEventListener("click", () => openHighlightOnMap(selectedOvernight.id));
+            publicOvernight.append(link);
             form.append(publicOvernight);
           }
 
@@ -618,38 +611,36 @@
             activityOptions.hidden = !isOpening;
             activityToggle.setAttribute("aria-expanded", String(isOpening));
           });
-          activityLabel.append(activityHeading);
           if (dayEditing) {
+            activityLabel.append(activityHeading);
             activityPicker.append(activityToggle, activityOptions);
             activityLabel.append(activityPicker);
+            form.append(activityLabel);
           } else {
-            const publicActivities = document.createElement("div");
-            publicActivities.className = "timeline-public-highlights";
             const selectedActivities = (day.activity_ids || [])
               .map((id) => highlights.find((highlight) => highlight.id === id))
               .filter(Boolean);
-            selectedActivities.forEach((highlight) => {
-              const link = document.createElement("button");
-              link.className = "timeline-public-highlight";
-              link.type = "button";
-              link.setAttribute("aria-label", `Toon ${highlight.name} op de kaart`);
-              const name = document.createElement("span");
-              name.textContent = highlight.name;
-              const category = document.createElement("small");
-              category.textContent = categoryLabel(highlight.color);
-              link.append(name, category);
-              link.addEventListener("click", () => openHighlightOnMap(highlight.id));
-              publicActivities.append(link);
-            });
-            if (!selectedActivities.length) {
-              const empty = document.createElement("p");
-              empty.className = "timeline-public-empty";
-              empty.textContent = "Geen activiteiten of bezienswaardigheden gepland.";
-              publicActivities.append(empty);
+            if (selectedActivities.length) {
+              activityLabel.append(activityHeading);
+              const publicActivities = document.createElement("div");
+              publicActivities.className = "timeline-public-highlights";
+              selectedActivities.forEach((highlight) => {
+                const link = document.createElement("button");
+                link.className = "timeline-public-highlight";
+                link.type = "button";
+                link.setAttribute("aria-label", `Toon ${highlight.name} op de kaart`);
+                const name = document.createElement("span");
+                name.textContent = highlight.name;
+                const category = document.createElement("small");
+                category.textContent = categoryLabel(highlight.color);
+                link.append(name, category);
+                link.addEventListener("click", () => openHighlightOnMap(highlight.id));
+                publicActivities.append(link);
+              });
+              activityLabel.append(publicActivities);
+              form.append(activityLabel);
             }
-            activityLabel.append(publicActivities);
           }
-          form.append(activityLabel);
 
           if (dayEditing) {
             const photoLabel = document.createElement("label");
