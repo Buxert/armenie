@@ -178,7 +178,7 @@
           ? `<span class="popup-note"><strong>Adres:</strong> ${linkifyText(highlight.address)}</span>`
           : "";
         const navigate = Number.isFinite(highlight.lat) && Number.isFinite(highlight.lng)
-          ? `<div class="popup-primary-actions"><a class="popup-navigate" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(`${highlight.lat},${highlight.lng}`)}" target="_blank" rel="noopener noreferrer">🧭 Navigeer hierheen</a></div>`
+          ? `<div class="popup-primary-actions"><a class="popup-navigate" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(`${highlight.lat},${highlight.lng}`)}" target="_blank" rel="noopener noreferrer"><svg width="12" height="12" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 1 14 8 8 15 2 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Route</a></div>`
           : "";
         const description = highlight.description
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
