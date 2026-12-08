@@ -617,7 +617,23 @@
       .filter-icon { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; }
       .filter-options-visited { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2px; padding-top: 9px; border-top: 1px solid #e9e5da; }
       .route-track-line { cursor: pointer; }
-      .timeline-section { display: grid; gap: 10px; }
+      .trip-intro { display: grid; gap: 10px; padding: 28px clamp(20px, 4vw, 56px) 20px; background: var(--paper); }
+      .trip-intro-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+      .trip-intro-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 18px;
+        color: #fff;
+        background: var(--forest);
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .trip-intro-button:hover { background: var(--forest-deep); }
+      .timeline-section { display: grid; gap: 10px; scroll-margin-top: 64px; }
       .timeline-heading h2 { color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.03em; }
       .timeline-intro, .timeline-status { margin: 0; color: #66695e; font-size: 13px; line-height: 1.55; }
       .timeline-status.error { color: #9c4e3b; }

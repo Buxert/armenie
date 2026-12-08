@@ -299,10 +299,20 @@
         </section>
       </section>
     </dialog>
+    <section class="trip-intro" aria-labelledby="trip-intro-heading">
+      <div class="timeline-heading">
+        <h2 id="trip-intro-heading">Onze reis · 4–14 december 2026</h2>
+      </div>
+      <p class="timeline-intro">Bekijk de geplande en bezochte plekken per dag. Log in voor de volledige planning en bewerking.</p>
+      <div class="trip-intro-actions">
+        <a class="trip-intro-button" href="#trip-timeline">Dagverslagen</a>
+        <a class="trip-intro-button" href="#map-view">Kaartweergave</a>
+      </div>
+    </section>
     <main class="app guest-mode" id="app">
       <section class="main-content">
         <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Zijbalk inklappen">‹</button>
-        <section class="map-wrap" aria-label="Kaart van Armenië met verschillende kaartlagen">
+        <section class="map-wrap" id="map-view" aria-label="Kaart van Armenië met verschillende kaartlagen">
           <div id="map"></div>
           <div class="map-label" id="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP<small>Ctrl + scroll om in te zoomen</small></div>
           <div class="base-map-picker" id="base-map-picker">
@@ -336,11 +346,7 @@
         </section>
         <button class="mobile-filters-toggle" id="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="map-filters">Filters tonen</button>
         <div class="below-map">
-          <section class="timeline-section" id="trip-timeline" aria-labelledby="timeline-heading">
-            <div class="timeline-heading">
-              <h2 id="timeline-heading">Onze reis · 4–14 december 2026</h2>
-            </div>
-            <p class="timeline-intro">Bekijk de geplande en bezochte plekken per dag. Log in voor de volledige planning en bewerking.</p>
+          <section class="timeline-section" id="trip-timeline" aria-labelledby="trip-intro-heading">
             <p class="timeline-status" id="timeline-status" role="status">Laad de reisplanning…</p>
             <div class="timeline-layout">
               <nav class="timeline-navigation" id="timeline-navigation" aria-label="Kies een reisdag"></nav>
