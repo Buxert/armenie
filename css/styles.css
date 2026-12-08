@@ -104,6 +104,24 @@
       .sidebar-toggle:hover { background: var(--forest-deep); }
       .app.sidebar-collapsed .sidebar-toggle { border-radius: 8px; }
 
+      .mobile-filters-toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 38px;
+        padding: 0 16px;
+        color: #fff;
+        background: var(--forest);
+        border: 0;
+        border-radius: 999px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+      }
+      .mobile-filters-toggle:hover { background: var(--forest-deep); }
+
       .sidebar {
         grid-column: 1;
         grid-row: 1;
@@ -1038,14 +1056,18 @@
       .popup-delete { color: #9c4e3b; }
 
       @media (max-width: 700px) {
-        .app { grid-template-columns: 1fr; }
-        .main-content, .sidebar { grid-column: 1; grid-row: auto; }
-        .sidebar { position: static; height: auto; overflow: visible; gap: 18px; padding: 24px 20px 18px; border-right: 0; border-top: 1px solid var(--line); }
+        .app { grid-template-columns: 1fr; align-content: start; gap: 18px; }
+        .main-content, .sidebar { display: contents; }
+        .sidebar-toggle { display: none; }
+        .map-wrap { order: 1; min-height: 55vh; margin: 12px 12px 0; border-radius: 12px; }
+        .mobile-filters-toggle { order: 2; display: inline-flex; width: fit-content; margin: 0 auto; }
+        .map-filters { order: 3; display: none; }
+        .map-filters.mobile-open { display: grid; }
+        .below-map { order: 4; gap: 18px; padding: 24px 20px 32px; }
+        .sidebar > *:not(.map-filters) { order: 5; }
         h1 { font-size: 34px; }
-        .map-wrap { min-height: 55vh; margin: 12px 12px 0; border-radius: 12px; }
         #map { min-height: 55vh; }
         .sidebar-footer { margin-top: 0; }
-        .below-map { gap: 18px; padding: 24px 20px 32px; }
         .timeline-layout { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
         .timeline-day { padding: 14px; }
         .timeline-navigation { gap: 5px; }

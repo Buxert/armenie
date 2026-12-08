@@ -446,6 +446,12 @@
         setTimeout(() => map.invalidateSize(), 0);
       });
 
+      mobileFiltersToggle.addEventListener("click", () => {
+        const open = mapFiltersSection.classList.toggle("mobile-open");
+        mobileFiltersToggle.setAttribute("aria-expanded", String(open));
+        mobileFiltersToggle.textContent = open ? "Filters verbergen" : "Filters tonen";
+      });
+
       categoryFilters.forEach((input) => {
         input.addEventListener("change", () => {
           if (input.checked) visibleCategories.add(input.dataset.categoryFilter);
