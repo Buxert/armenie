@@ -458,13 +458,21 @@
               : "Er zijn nog geen highlights aan de dagen gekoppeld.";
 
         visibleHighlights.forEach((highlight) => {
-          const icon = L.divIcon({
-            className: "",
-            html: `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${highlight.color || DEFAULT_PIN_COLOR}" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg>`,
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],
-            popupAnchor: [0, -35]
-          });
+          const icon = highlight.visited
+            ? L.divIcon({
+                className: "",
+                html: `<svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="${highlight.color || DEFAULT_PIN_COLOR}" stroke="white" stroke-width="1.5"/><path d="M8 14.5 12 18.5 20 9.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14],
+                popupAnchor: [0, -14]
+              })
+            : L.divIcon({
+                className: "",
+                html: `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${highlight.color || DEFAULT_PIN_COLOR}" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg>`,
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [0, -35]
+              });
           const marker = L.marker([highlight.lat, highlight.lng], { icon }).addTo(markerLayer);
           highlightMarkers.set(highlight.id, marker);
           const popupWidth = Math.max(180, map.getSize().x - 64);

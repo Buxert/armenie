@@ -2606,6 +2606,21 @@ try {
             $row['lng'] = (float)$row['lng'];
         }
         unset($row);
+        $visitedHighlightIds = $pdo->query(
+            "SELECT DISTINCT linked.highlight_id
+             FROM (
+                 SELECT day_date, highlight_id FROM travel_day_overnights
+                 UNION
+                 SELECT day_date, highlight_id FROM travel_day_activities
+             ) linked
+             INNER JOIN travel_days ON travel_days.day_date = linked.day_date
+             WHERE travel_days.day_status = 'report'"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        $visitedHighlightIds = array_flip($visitedHighlightIds);
+        foreach ($rows as &$row) {
+            $row['visited'] = isset($visitedHighlightIds[$row['id']]);
+        }
+        unset($row);
         $reactionUserKey = currentReactionUserKey($users, $pdo);
         $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
         $rows = attachReactions($pdo, $rows, 'highlight', 'id', $reactionUserKey, $reactionNames);
