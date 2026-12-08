@@ -1852,6 +1852,7 @@ try {
                     $day['photos'] = [];
                     $day['comments'] = [];
                     $day['reactions'] = [];
+                    $day['video_id'] = null;
                 }
             }
             unset($day);

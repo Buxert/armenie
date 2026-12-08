@@ -217,10 +217,12 @@
           form.dataset.dayStatus = day.day_status || "planning";
           const planLabel = document.createElement("div");
           planLabel.className = "timeline-rich-field";
-          const planTitle = document.createElement("label");
-          planTitle.htmlFor = `timeline-plan-${day.day_date}`;
-          planTitle.textContent = completed ? "Planning" : "Planning voor deze dag";
-          planLabel.append(planTitle);
+          if (!completed) {
+            const planTitle = document.createElement("label");
+            planTitle.htmlFor = `timeline-plan-${day.day_date}`;
+            planTitle.textContent = "Planning voor deze dag";
+            planLabel.append(planTitle);
+          }
           if (dayEditing) {
             const planInput = document.createElement("textarea");
             planInput.name = "plan";
@@ -228,6 +230,7 @@
             planInput.maxLength = 5000;
             planInput.value = day.plan || "";
             planInput.placeholder = "Wat willen we deze dag doen?";
+            if (completed) planInput.setAttribute("aria-label", "Planning voor deze dag");
             planLabel.append(planInput);
             const preview = appendLinkedText(
               planLabel,
@@ -294,34 +297,34 @@
               reportAuthor.textContent = `Verslag bijgewerkt door ${day.report_author}.`;
               form.append(reportAuthor);
             }
-            if (dayEditing) {
-              const videoField = document.createElement("div");
-              videoField.className = "timeline-rich-field";
-              const videoTitle = document.createElement("label");
-              videoTitle.htmlFor = `timeline-video-${day.day_date}`;
-              videoTitle.textContent = "YouTube-video (optioneel)";
-              videoField.append(videoTitle);
-              const videoInput = document.createElement("input");
-              videoInput.type = "url";
-              videoInput.name = "video_url";
-              videoInput.id = `timeline-video-${day.day_date}`;
-              videoInput.maxLength = 300;
-              videoInput.placeholder = "https://youtu.be/...";
-              videoInput.value = day.video_id ? `https://youtu.be/${day.video_id}` : "";
-              videoField.append(videoInput);
-              form.append(videoField);
-            } else if (day.video_id) {
-              const videoWrap = document.createElement("div");
-              videoWrap.className = "timeline-video";
-              const videoFrame = document.createElement("iframe");
-              videoFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(day.video_id)}`;
-              videoFrame.title = `Video bij ${dateLabel.textContent}`;
-              videoFrame.loading = "lazy";
-              videoFrame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-              videoFrame.allowFullscreen = true;
-              videoWrap.append(videoFrame);
-              form.append(videoWrap);
-            }
+          }
+          if (dayEditing) {
+            const videoField = document.createElement("div");
+            videoField.className = "timeline-rich-field";
+            const videoTitle = document.createElement("label");
+            videoTitle.htmlFor = `timeline-video-${day.day_date}`;
+            videoTitle.textContent = "YouTube-video (optioneel)";
+            videoField.append(videoTitle);
+            const videoInput = document.createElement("input");
+            videoInput.type = "url";
+            videoInput.name = "video_url";
+            videoInput.id = `timeline-video-${day.day_date}`;
+            videoInput.maxLength = 300;
+            videoInput.placeholder = "https://youtu.be/...";
+            videoInput.value = day.video_id ? `https://youtu.be/${day.video_id}` : "";
+            videoField.append(videoInput);
+            form.append(videoField);
+          } else if (day.video_id) {
+            const videoWrap = document.createElement("div");
+            videoWrap.className = "timeline-video";
+            const videoFrame = document.createElement("iframe");
+            videoFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(day.video_id)}`;
+            videoFrame.title = `Video bij ${dateLabel.textContent}`;
+            videoFrame.loading = "lazy";
+            videoFrame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+            videoFrame.allowFullscreen = true;
+            videoWrap.append(videoFrame);
+            form.append(videoWrap);
           }
           const photos = document.createElement("div");
           photos.className = "timeline-photos";
