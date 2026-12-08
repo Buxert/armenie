@@ -893,6 +893,20 @@
       }
       .leaflet-control-fullscreen-button:hover { color: #25291f; }
 
+      .highlight-cluster-icon { background: transparent; border: 0; }
+      .highlight-cluster-bubble {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        background: var(--forest);
+        border: 2px solid #fff;
+        border-radius: 50%;
+        font-size: 13px;
+        font-weight: 700;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+      }
+
       .map-label {
         position: absolute;
         z-index: 400;

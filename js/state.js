@@ -39,7 +39,20 @@
       mapTileLayer.addTo(map);
       let activeBaseLayer = mapTileLayer;
 
-      const markerLayer = L.featureGroup().addTo(map);
+      const markerLayer = L.markerClusterGroup({
+        maxClusterRadius: 50,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        iconCreateFunction(cluster) {
+          const count = cluster.getChildCount();
+          const size = count < 10 ? 32 : count < 25 ? 38 : 44;
+          return L.divIcon({
+            html: `<div class="highlight-cluster-bubble" style="width:${size}px;height:${size}px;">${count}</div>`,
+            className: "highlight-cluster-icon",
+            iconSize: [size, size]
+          });
+        }
+      }).addTo(map);
       const selectedLocationLayer = L.layerGroup().addTo(map);
       const highlightMarkers = new Map();
       const addButton = document.getElementById("add-button");
