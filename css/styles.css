@@ -956,8 +956,8 @@
       .popup-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
       .popup-note { display: block; margin-top: 6px; color: #66695e; font-size: 12px; line-height: 1.45; white-space: pre-line; }
       .popup-primary-actions { margin-top: 8px; }
-      .popup-navigate { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; color: #fff; background: var(--forest); border-radius: 999px; font-size: 11px; font-weight: 700; text-decoration: none; }
-      .popup-navigate:hover { background: var(--forest-deep); }
+      a.popup-navigate { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; color: #fff; background: var(--forest); border-radius: 999px; font-size: 11px; font-weight: 700; text-decoration: none; }
+      a.popup-navigate:hover { background: var(--forest-deep); }
       .popup-actions { display: flex; gap: 12px; margin-top: 8px; }
       .popup-comments { display: grid; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6e2d7; }
       .popup-comments h3 { margin: 0; color: #45483d; font-size: 12px; }
