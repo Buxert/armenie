@@ -151,6 +151,7 @@
       const adminInviteStatus = document.getElementById("admin-invite-status");
       const adminHighlightsVisibilityToggle = document.getElementById("admin-highlights-visibility-toggle");
       const adminScrollTodayToggle = document.getElementById("admin-scroll-today-toggle");
+      const adminPlanningVisibilityToggle = document.getElementById("admin-planning-visibility-toggle");
       const inviteAcceptForm = document.getElementById("invite-accept-form");
       const inviteAcceptPassword = document.getElementById("invite-accept-password");
       const inviteAcceptConfirm = document.getElementById("invite-accept-confirm");
@@ -184,6 +185,7 @@
       let signedIn = false;
       let highlightsAllVisible = false;
       let scrollToTodayEnabled = false;
+      let planningVisibleToGuests = false;
       let currentUser = "";
       let timelineDays = [];
       let activeTimelineDate = null;

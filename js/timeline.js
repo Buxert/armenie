@@ -112,6 +112,8 @@
         timelineDays = result.days;
         scrollToTodayEnabled = Boolean(result.scrollToTodayEnabled);
         if (adminScrollTodayToggle) adminScrollTodayToggle.checked = scrollToTodayEnabled;
+        planningVisibleToGuests = Boolean(result.planningVisibleToGuests);
+        if (adminPlanningVisibilityToggle) adminPlanningVisibilityToggle.checked = planningVisibleToGuests;
         render();
         renderTimeline();
         if (timelineDays.some((day) => day.overnight_id)) {
@@ -122,14 +124,7 @@
           : "Openbare reisplanning met geplande en bezochte highlights.");
       }
 
-      function renderTimeline() {
-        if (!timelineDays.some((day) => day.day_date === activeTimelineDate)) {
-          activeTimelineDate = timelineDays[0]?.day_date || null;
-        }
-        const timelineScrollTop = timelineContainer.scrollTop;
-        timelineNavigation.replaceChildren();
-        timelineContainer.replaceChildren();
-        timelineDays.forEach((day, index) => {
+      function buildTimelineDayEntry(day, dayNumber) {
           const completed = day.day_status === "report";
           const dayEditing = authenticated && editingTimelineDays.has(day.day_date);
           const date = new Date(`${day.day_date}T12:00:00`);
@@ -143,20 +138,19 @@
           dayLink.type = "button";
           dayLink.dataset.timelineDate = day.day_date;
           dayLink.setAttribute("aria-current", day.day_date === activeTimelineDate ? "date" : "false");
-          dayLink.setAttribute("aria-label", `Dag ${index + 1}, ${new Intl.DateTimeFormat("nl-NL", {
+          dayLink.setAttribute("aria-label", `Dag ${dayNumber}, ${new Intl.DateTimeFormat("nl-NL", {
             weekday: "long",
             day: "numeric",
             month: "long"
           }).format(date)}`);
           const dayLinkMarker = document.createElement("span");
           dayLinkMarker.className = "timeline-day-link-marker";
-          dayLinkMarker.textContent = String(index + 1);
+          dayLinkMarker.textContent = String(dayNumber);
           dayLinkMarker.setAttribute("aria-hidden", "true");
           const dayLinkDate = document.createElement("span");
           dayLinkDate.className = "timeline-day-link-date";
           dayLinkDate.textContent = dateText;
           dayLink.append(dayLinkMarker, dayLinkDate);
-          timelineNavigation.append(dayLink);
 
           const article = document.createElement("article");
           article.className = `timeline-day${completed ? " completed" : ""}`;
@@ -181,7 +175,7 @@
             ? "Eindhoven → Yerevan"
             : authenticated && day.day_date === "2026-12-14"
               ? "Yerevan → Eindhoven"
-              : `Dag ${index + 1}`;
+              : `Dag ${dayNumber}`;
           titleGroup.append(dateLabel, title);
           heading.append(titleGroup);
           if (authenticated) {
@@ -732,7 +726,38 @@
           reactions.innerHTML = reactionMarkup("day", day.day_date, day.reactions);
           article.append(header, form, reactions.firstElementChild, commentsSection);
           if (weatherCard) header.after(weatherCard);
-          timelineContainer.append(article);
+          return { dayLink, article };
+      }
+
+      function renderTimeline() {
+        const planningVisible = authenticated || planningVisibleToGuests;
+        const visibleDays = timelineDays.filter((day) => day.day_status === "report" || planningVisible);
+        if (!visibleDays.some((day) => day.day_date === activeTimelineDate)) {
+          activeTimelineDate = visibleDays[0]?.day_date || null;
+        }
+        const timelineScrollTop = timelineContainer.scrollTop;
+        timelineNavigation.replaceChildren();
+        timelineContainer.replaceChildren();
+        const reportDays = timelineDays.filter((day) => day.day_status === "report").slice().reverse();
+        const planningDays = planningVisible
+          ? timelineDays.filter((day) => day.day_status !== "report")
+          : [];
+        const groups = [
+          { label: "Dagverslagen", days: reportDays },
+          { label: "Planning", days: planningDays }
+        ];
+        groups.forEach((group) => {
+          if (!group.days.length) return;
+          const heading = document.createElement("h3");
+          heading.className = "timeline-block-heading";
+          heading.textContent = group.label;
+          timelineContainer.append(heading);
+          group.days.forEach((day) => {
+            const dayNumber = timelineDays.indexOf(day) + 1;
+            const { dayLink, article } = buildTimelineDayEntry(day, dayNumber);
+            timelineNavigation.append(dayLink);
+            timelineContainer.append(article);
+          });
         });
         timelineContainer.scrollTop = timelineScrollTop;
       }

@@ -67,6 +67,7 @@
         adminStatus.hidden = true;
         adminHighlightsVisibilityToggle.checked = highlightsAllVisible;
         adminScrollTodayToggle.checked = scrollToTodayEnabled;
+        adminPlanningVisibilityToggle.checked = planningVisibleToGuests;
         try {
           const result = await apiRequest("accounts-list");
           renderAdminAccounts({
@@ -221,6 +222,23 @@
           adminStatus.hidden = false;
         } finally {
           adminScrollTodayToggle.disabled = false;
+        }
+      });
+
+      adminPlanningVisibilityToggle.addEventListener("change", async () => {
+        const enabled = adminPlanningVisibilityToggle.checked;
+        adminPlanningVisibilityToggle.disabled = true;
+        adminStatus.hidden = true;
+        try {
+          await apiRequest("timeline-planning-visibility-update", { method: "POST", body: JSON.stringify({ enabled }) });
+          planningVisibleToGuests = enabled;
+          renderTimeline();
+        } catch (error) {
+          adminPlanningVisibilityToggle.checked = !enabled;
+          adminStatus.textContent = error.message;
+          adminStatus.hidden = false;
+        } finally {
+          adminPlanningVisibilityToggle.disabled = false;
         }
       });
 

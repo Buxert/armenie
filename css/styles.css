@@ -621,6 +621,8 @@
       .timeline-day-link[aria-current="date"] .timeline-day-link-marker { color: white; background: var(--forest); border-color: var(--forest); }
       .timeline-day-link-date { overflow: hidden; font-size: 12px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
       .timeline-day-panel { display: grid; align-content: start; gap: 18px; min-width: 0; max-height: min(75vh, 760px); overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; scroll-padding-top: 8px; padding: 2px 6px 12px 2px; }
+      .timeline-block-heading { margin: 0; color: var(--forest-deep); font-family: "Bricolage Grotesque", "Arial Black", Impact, sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+      .timeline-block-heading:not(:first-child) { margin-top: 8px; padding-top: 20px; border-top: 1px solid #e6d7c2; }
       .timeline-day {
         display: flow-root;
         padding: 18px;

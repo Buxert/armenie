@@ -1842,7 +1842,28 @@ try {
         $scrollToTodayEnabled = $pdo->query(
             "SELECT setting_value FROM map_settings WHERE setting_key = 'scroll_to_today_enabled'"
         )->fetchColumn() === 'yes';
-        respond(200, ['days' => $days, 'scrollToTodayEnabled' => $scrollToTodayEnabled]);
+        $planningVisibleToGuests = $pdo->query(
+            "SELECT setting_value FROM map_settings WHERE setting_key = 'planning_visible_to_guests'"
+        )->fetchColumn() === 'yes';
+        if (!$planningVisibleToGuests && !isAdminSession($users)) {
+            foreach ($days as &$day) {
+                if ($day['day_status'] !== 'report') {
+                    $day['plan'] = '';
+                    $day['plan_author'] = null;
+                    $day['overnight_id'] = null;
+                    $day['activity_ids'] = [];
+                    $day['photos'] = [];
+                    $day['comments'] = [];
+                    $day['reactions'] = [];
+                }
+            }
+            unset($day);
+        }
+        respond(200, [
+            'days' => $days,
+            'scrollToTodayEnabled' => $scrollToTodayEnabled,
+            'planningVisibleToGuests' => $planningVisibleToGuests,
+        ]);
     }
 
     if ($action === 'timeline-scroll-today-update' && $method === 'POST') {
@@ -1855,6 +1876,18 @@ try {
              ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
         )->execute(['scroll_to_today_enabled', $enabled ? 'yes' : 'no']);
         respond(200, ['scrollToTodayEnabled' => $enabled]);
+    }
+
+    if ($action === 'timeline-planning-visibility-update' && $method === 'POST') {
+        requireCsrfToken();
+        requireEditorAuthentication($users);
+        $input = requestData();
+        $enabled = !empty($input['enabled']);
+        $pdo->prepare(
+            'INSERT INTO map_settings (setting_key, setting_value) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
+        )->execute(['planning_visible_to_guests', $enabled ? 'yes' : 'no']);
+        respond(200, ['planningVisibleToGuests' => $enabled]);
     }
 
     if ($action === 'timeline-overnight-save' && $method === 'POST') {
