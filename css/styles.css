@@ -874,6 +874,23 @@
       }
       #map { position: absolute; inset: 0; background: #e8e7df; }
 
+      .map-wrap.is-fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        margin: 0;
+        border-radius: 0;
+        min-height: 100vh;
+      }
+      body.map-fullscreen-active { overflow: hidden; }
+      .leaflet-control-fullscreen-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #45483d;
+      }
+      .leaflet-control-fullscreen-button:hover { color: #25291f; }
+
       .map-label {
         position: absolute;
         z-index: 400;

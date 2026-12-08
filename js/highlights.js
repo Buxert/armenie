@@ -409,6 +409,41 @@
           baseMapToggle.setAttribute("aria-expanded", "false");
         });
       });
+      const mapWrap = map.getContainer().closest(".map-wrap");
+      const FULLSCREEN_ENTER_ICON = `<svg width="15" height="15" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M1 5V2a1 1 0 0 1 1-1h3M15 5V2a1 1 0 0 0-1-1h-3M1 11v3a1 1 0 0 0 1 1h3M15 11v3a1 1 0 0 1-1 1h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const FULLSCREEN_EXIT_ICON = `<svg width="15" height="15" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 1v3a1 1 0 0 1-1 1H1M11 1v3a1 1 0 0 0 1 1h3M5 15v-3a1 1 0 0 0-1-1H1M11 15v-3a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const FullscreenControl = L.Control.extend({
+        options: { position: "bottomright" },
+        onAdd() {
+          const container = L.DomUtil.create("div", "leaflet-bar leaflet-control");
+          const button = L.DomUtil.create("a", "leaflet-control-fullscreen-button", container);
+          button.href = "#";
+          button.title = "Volledig scherm";
+          button.setAttribute("role", "button");
+          button.setAttribute("aria-label", "Volledig scherm");
+          button.innerHTML = FULLSCREEN_ENTER_ICON;
+          L.DomEvent.disableClickPropagation(container);
+          L.DomEvent.on(button, "click", (event) => {
+            L.DomEvent.preventDefault(event);
+            toggleMapFullscreen();
+          });
+          this._button = button;
+          return container;
+        }
+      });
+      const fullscreenControl = new FullscreenControl().addTo(map);
+      function toggleMapFullscreen() {
+        const isFullscreen = mapWrap.classList.toggle("is-fullscreen");
+        document.body.classList.toggle("map-fullscreen-active", isFullscreen);
+        fullscreenControl._button.innerHTML = isFullscreen ? FULLSCREEN_EXIT_ICON : FULLSCREEN_ENTER_ICON;
+        fullscreenControl._button.title = isFullscreen ? "Volledig scherm verlaten" : "Volledig scherm";
+        fullscreenControl._button.setAttribute("aria-label", fullscreenControl._button.title);
+        setTimeout(() => map.invalidateSize(), 0);
+      }
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && mapWrap.classList.contains("is-fullscreen")) toggleMapFullscreen();
+      });
+
       categoryFilters.forEach((input) => {
         input.addEventListener("change", () => {
           if (input.checked) visibleCategories.add(input.dataset.categoryFilter);
