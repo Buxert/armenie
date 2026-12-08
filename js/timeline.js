@@ -110,8 +110,6 @@
           throw new Error("De reisplanning heeft een ongeldig formaat.");
         }
         timelineDays = result.days;
-        scrollToTodayEnabled = Boolean(result.scrollToTodayEnabled);
-        if (adminScrollTodayToggle) adminScrollTodayToggle.checked = scrollToTodayEnabled;
         planningVisibleToGuests = Boolean(result.planningVisibleToGuests);
         if (adminPlanningVisibilityToggle) adminPlanningVisibilityToggle.checked = planningVisibleToGuests;
         render();
@@ -917,25 +915,6 @@
         timelineNavigation.querySelectorAll("[data-timeline-date]").forEach((dayLink) => {
           dayLink.setAttribute("aria-current", dayLink.dataset.timelineDate === date ? "date" : "false");
         });
-      }
-
-      function scrollTimelineToToday() {
-        const todayDate = localDateString();
-        if (!timelineDays.some((day) => day.day_date === todayDate)) return;
-        setActiveTimelineDate(todayDate);
-        const alignToToday = () => {
-          const article = timelineContainer.querySelector(`#timeline-day-${CSS.escape(todayDate)}`);
-          if (!article) return;
-          const containerTop = timelineContainer.getBoundingClientRect().top;
-          const dayTop = article.getBoundingClientRect().top;
-          timelineContainer.scrollTo({ top: timelineContainer.scrollTop + dayTop - containerTop, behavior: "auto" });
-        };
-        alignToToday();
-        // Weervoorspelling en vluchtinfo-iframes passen hun hoogte pas later aan, waardoor
-        // de dagen onder dag 1 kort na het laden nog verspringen. Blijf daarom even herijken.
-        const resizeObserver = new ResizeObserver(alignToToday);
-        Array.from(timelineContainer.children).forEach((child) => resizeObserver.observe(child));
-        window.setTimeout(() => resizeObserver.disconnect(), 2500);
       }
 
       timelineContainer.addEventListener("input", markTimelineFormDirty);

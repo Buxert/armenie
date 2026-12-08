@@ -149,7 +149,6 @@
       const adminInviteName = document.getElementById("admin-invite-name");
       const adminInviteEmail = document.getElementById("admin-invite-email");
       const adminInviteStatus = document.getElementById("admin-invite-status");
-      const adminScrollTodayToggle = document.getElementById("admin-scroll-today-toggle");
       const adminPlanningVisibilityToggle = document.getElementById("admin-planning-visibility-toggle");
       const adminHighlightsPlannedVisibilityToggle = document.getElementById("admin-highlights-planned-visibility-toggle");
       const adminHighlightsTipsVisibilityToggle = document.getElementById("admin-highlights-tips-visibility-toggle");
@@ -187,7 +186,6 @@
       let serverAvailable = true;
       let authenticated = false;
       let signedIn = false;
-      let scrollToTodayEnabled = false;
       let planningVisibleToGuests = false;
       let plannedHighlightsVisibleToGuests = false;
       let tipsHighlightsVisibleToGuests = false;

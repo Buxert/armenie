@@ -65,7 +65,6 @@
 
       async function loadAccounts() {
         adminStatus.hidden = true;
-        adminScrollTodayToggle.checked = scrollToTodayEnabled;
         adminPlanningVisibilityToggle.checked = planningVisibleToGuests;
         adminHighlightsPlannedVisibilityToggle.checked = plannedHighlightsVisibleToGuests;
         adminHighlightsTipsVisibilityToggle.checked = tipsHighlightsVisibleToGuests;
@@ -192,22 +191,6 @@
           statsStatus.hidden = false;
         }
       }
-
-      adminScrollTodayToggle.addEventListener("change", async () => {
-        const enabled = adminScrollTodayToggle.checked;
-        adminScrollTodayToggle.disabled = true;
-        adminStatus.hidden = true;
-        try {
-          await apiRequest("timeline-scroll-today-update", { method: "POST", body: JSON.stringify({ enabled }) });
-          scrollToTodayEnabled = enabled;
-        } catch (error) {
-          adminScrollTodayToggle.checked = !enabled;
-          adminStatus.textContent = error.message;
-          adminStatus.hidden = false;
-        } finally {
-          adminScrollTodayToggle.disabled = false;
-        }
-      });
 
       function wireHighlightVisibilityToggle(toggle, category, onUpdate) {
         toggle.addEventListener("change", async () => {

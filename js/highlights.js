@@ -160,7 +160,6 @@
           }
           await refreshSharedHighlights();
           await loadTimeline();
-          if (scrollToTodayEnabled) scrollTimelineToToday();
           if (authenticated) await loadHelpfulLinks();
           setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
         } catch (error) {

@@ -1839,9 +1839,6 @@ try {
         $reactionUserKey = currentReactionUserKey($users, $pdo);
         $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
         $days = attachReactions($pdo, $days, 'day', 'day_date', $reactionUserKey, $reactionNames);
-        $scrollToTodayEnabled = $pdo->query(
-            "SELECT setting_value FROM map_settings WHERE setting_key = 'scroll_to_today_enabled'"
-        )->fetchColumn() === 'yes';
         $planningVisibleToGuests = $pdo->query(
             "SELECT setting_value FROM map_settings WHERE setting_key = 'planning_visible_to_guests'"
         )->fetchColumn() === 'yes';
@@ -1861,21 +1858,8 @@ try {
         }
         respond(200, [
             'days' => $days,
-            'scrollToTodayEnabled' => $scrollToTodayEnabled,
             'planningVisibleToGuests' => $planningVisibleToGuests,
         ]);
-    }
-
-    if ($action === 'timeline-scroll-today-update' && $method === 'POST') {
-        requireCsrfToken();
-        requireEditorAuthentication($users);
-        $input = requestData();
-        $enabled = !empty($input['enabled']);
-        $pdo->prepare(
-            'INSERT INTO map_settings (setting_key, setting_value) VALUES (?, ?)
-             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
-        )->execute(['scroll_to_today_enabled', $enabled ? 'yes' : 'no']);
-        respond(200, ['scrollToTodayEnabled' => $enabled]);
     }
 
     if ($action === 'timeline-planning-visibility-update' && $method === 'POST') {
