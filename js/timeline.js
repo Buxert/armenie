@@ -732,17 +732,17 @@
 
       function renderTimeline() {
         const planningVisible = authenticated || planningVisibleToGuests;
-        const visibleDays = timelineDays.filter((day) => day.day_status === "report" || planningVisible);
+        const reportDays = timelineDays.filter((day) => day.day_status === "report").slice().reverse();
+        const planningDays = planningVisible
+          ? timelineDays.filter((day) => day.day_status !== "report")
+          : [];
+        const visibleDays = [...reportDays, ...planningDays];
         if (!visibleDays.some((day) => day.day_date === activeTimelineDate)) {
           activeTimelineDate = visibleDays[0]?.day_date || null;
         }
         const timelineScrollTop = timelineContainer.scrollTop;
         timelineNavigation.replaceChildren();
         timelineContainer.replaceChildren();
-        const reportDays = timelineDays.filter((day) => day.day_status === "report").slice().reverse();
-        const planningDays = planningVisible
-          ? timelineDays.filter((day) => day.day_status !== "report")
-          : [];
         const groups = [
           { label: "Dagverslagen", days: reportDays },
           { label: "Planning", days: planningDays }
