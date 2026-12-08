@@ -707,7 +707,19 @@
       .activity-picker-option:hover { background: #f2efe7; }
       .activity-picker-option input { margin: 0; }
       .timeline-form input[type="file"] { width: 100%; font: inherit; font-size: 12px; }
+      .timeline-form input[type="url"] {
+        width: 100%;
+        padding: 9px 10px;
+        color: #25291f;
+        background: #fffefa;
+        border: 1px solid #dcd8cd;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
       .timeline-hint { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
+      .timeline-video { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 10px; background: #000; border-radius: 8px; overflow: hidden; }
+      .timeline-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
       .timeline-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
       .timeline-photos:empty { display: none; }
       .timeline-photo-item { position: relative; min-width: 0; }

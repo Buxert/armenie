@@ -302,6 +302,34 @@
               reportAuthor.textContent = `Verslag bijgewerkt door ${day.report_author}.`;
               form.append(reportAuthor);
             }
+            if (dayEditing) {
+              const videoField = document.createElement("div");
+              videoField.className = "timeline-rich-field";
+              const videoTitle = document.createElement("label");
+              videoTitle.htmlFor = `timeline-video-${day.day_date}`;
+              videoTitle.textContent = "YouTube-video (optioneel)";
+              videoField.append(videoTitle);
+              const videoInput = document.createElement("input");
+              videoInput.type = "url";
+              videoInput.name = "video_url";
+              videoInput.id = `timeline-video-${day.day_date}`;
+              videoInput.maxLength = 300;
+              videoInput.placeholder = "https://youtu.be/...";
+              videoInput.value = day.video_id ? `https://youtu.be/${day.video_id}` : "";
+              videoField.append(videoInput);
+              form.append(videoField);
+            } else if (day.video_id) {
+              const videoWrap = document.createElement("div");
+              videoWrap.className = "timeline-video";
+              const videoFrame = document.createElement("iframe");
+              videoFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(day.video_id)}`;
+              videoFrame.title = `Video bij ${dateLabel.textContent}`;
+              videoFrame.loading = "lazy";
+              videoFrame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+              videoFrame.allowFullscreen = true;
+              videoWrap.append(videoFrame);
+              form.append(videoWrap);
+            }
           }
           const photos = document.createElement("div");
           photos.className = "timeline-photos";
@@ -821,6 +849,8 @@
         const dayStatus = form.dataset.dayStatus || existingDay?.day_status || "planning";
         const overnightId = formData.get("overnight_id");
         const activityIds = formData.getAll("activity_ids");
+        const submittedVideoUrl = formData.get("video_url");
+        const videoUrl = typeof submittedVideoUrl === "string" ? submittedVideoUrl.trim() : "";
         if (
           typeof plan !== "string" ||
           typeof report !== "string" ||
@@ -843,7 +873,8 @@
               report,
               day_status: dayStatus,
               overnight_id: overnightId || null,
-              activity_ids: activityIds
+              activity_ids: activityIds,
+              video_url: videoUrl
             })
           });
           for (const photo of pendingInlinePhotos) {

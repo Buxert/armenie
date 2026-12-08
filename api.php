@@ -76,6 +76,24 @@ function requireEditorAuthentication(array $users): void
     }
 }
 
+function extractYoutubeVideoId(string $url): ?string
+{
+    $url = trim($url);
+    if ($url === '') {
+        return null;
+    }
+    if (preg_match('#^https?://(?:www\.|m\.)?youtube\.com/watch\?(?:.*&)?v=([A-Za-z0-9_-]{11})(?:&.*)?$#', $url, $matches)) {
+        return $matches[1];
+    }
+    if (preg_match('#^https?://(?:www\.)?youtu\.be/([A-Za-z0-9_-]{11})(?:\?.*)?$#', $url, $matches)) {
+        return $matches[1];
+    }
+    if (preg_match('#^https?://(?:www\.|m\.)?youtube\.com/(?:shorts|embed)/([A-Za-z0-9_-]{11})(?:\?.*)?$#', $url, $matches)) {
+        return $matches[1];
+    }
+    return null;
+}
+
 function requireCsrfToken(): void
 {
     $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
@@ -620,6 +638,13 @@ try {
     )->fetchColumn();
     if ((int)$dayStatusColumn === 0) {
         $pdo->exec("ALTER TABLE travel_days ADD COLUMN day_status VARCHAR(16) NOT NULL DEFAULT 'planning' AFTER report");
+    }
+    $videoIdColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME = 'video_id'"
+    )->fetchColumn();
+    if ((int)$videoIdColumn === 0) {
+        $pdo->exec("ALTER TABLE travel_days ADD COLUMN video_id VARCHAR(20) NULL AFTER report_author");
     }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_photos (
@@ -1721,7 +1746,7 @@ try {
 
         $days = $pdo->query(
             "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, plan, report, day_status,
-                    plan_author, report_author
+                    plan_author, report_author, video_id
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
         )->fetchAll();
@@ -2035,6 +2060,7 @@ try {
 
     if ($action === 'timeline-save' && $method === 'POST') {
         requireCsrfToken();
+        requireEditorAuthentication($users);
         $input = requestData();
         $date = $input['date'] ?? null;
         $plan = $input['plan'] ?? null;
@@ -2042,6 +2068,7 @@ try {
         $dayStatus = $input['day_status'] ?? null;
         $overnightId = $input['overnight_id'] ?? null;
         $activityIds = $input['activity_ids'] ?? [];
+        $videoUrl = $input['video_url'] ?? '';
         if (
             !is_string($date) ||
             !is_string($plan) ||
@@ -2049,9 +2076,14 @@ try {
             !is_string($dayStatus) ||
             !in_array($dayStatus, ['planning', 'report'], true) ||
             ($overnightId !== null && !is_string($overnightId)) ||
-            !is_array($activityIds)
+            !is_array($activityIds) ||
+            !is_string($videoUrl)
         ) {
             respond(400, ['error' => 'Datum, planning, reisverslag of dagstatus is ongeldig.']);
+        }
+        $videoId = $videoUrl === '' ? null : extractYoutubeVideoId($videoUrl);
+        if ($videoUrl !== '' && $videoId === null) {
+            respond(400, ['error' => 'Ongeldige YouTube-link. Gebruik een youtube.com- of youtu.be-link.']);
         }
         $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if (
@@ -2102,12 +2134,13 @@ try {
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare(
-                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author)
-                 VALUES (?, ?, ?, ?, ?, ?)
+                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, video_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE
                      plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
                      report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
-                     plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status)'
+                     plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status),
+                     video_id = VALUES(video_id)'
             );
             $statement->execute([
                 $date,
@@ -2116,6 +2149,7 @@ try {
                 $dayStatus,
                 $plan === '' ? null : $_SESSION['user'],
                 $report === '' ? null : $_SESSION['user'],
+                $videoId,
             ]);
             $deleteOvernight = $pdo->prepare('DELETE FROM travel_day_overnights WHERE day_date = ?');
             $deleteOvernight->execute([$date]);
