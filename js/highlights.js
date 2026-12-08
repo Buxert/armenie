@@ -245,7 +245,7 @@
           return;
         }
         map.getContainer().closest(".map-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
+        map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 16));
         marker.openPopup();
       }
 
@@ -560,7 +560,7 @@
           openButton.addEventListener("click", () => {
             document.querySelectorAll(".highlight-row.active").forEach((active) => active.classList.remove("active"));
             row.classList.add("active");
-            map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
+            map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 16));
             marker.openPopup();
           });
           item.append(openButton);
@@ -599,7 +599,7 @@
             L.DomEvent.stop(event);
             suppressNextMapClick = true;
             window.setTimeout(() => { suppressNextMapClick = false; }, 0);
-            map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 11));
+            map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 16));
             highlightMarkers.get(highlight.id)?.openPopup();
           });
       }
