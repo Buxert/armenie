@@ -2605,24 +2605,10 @@ try {
             }
         }
 
-        $allHighlightsVisible = $pdo->query(
-            "SELECT setting_value FROM map_settings WHERE setting_key = 'highlights_all_visible'"
-        )->fetchColumn() === 'yes';
-
-        $highlightQuery = $allHighlightsVisible || isAdminSession($users) || isAuthenticatedSession($users, $pdo)
-            ? "SELECT id, name, address, description, created_by, color, lat, lng
-               FROM highlights ORDER BY name"
-            : "SELECT id, name, address, description, created_by, color, lat, lng
-               FROM highlights
-               WHERE id IN (
-                   SELECT highlight_id FROM travel_day_overnights
-                   WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
-                   UNION
-                   SELECT highlight_id FROM travel_day_activities
-                   WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
-               )
-               ORDER BY name";
-        $rows = $pdo->query($highlightQuery)->fetchAll();
+        $rows = $pdo->query(
+            "SELECT id, name, address, description, created_by, color, lat, lng
+             FROM highlights ORDER BY name"
+        )->fetchAll();
         foreach ($rows as &$row) {
             $row['photos'] = [];
         }
@@ -2673,17 +2659,24 @@ try {
             $row['lng'] = (float)$row['lng'];
         }
         unset($row);
-        $visitedHighlightIds = $pdo->query(
-            "SELECT DISTINCT linked.highlight_id
+        $scheduledHighlights = $pdo->query(
+            "SELECT linked.highlight_id, travel_days.day_status
              FROM (
                  SELECT day_date, highlight_id FROM travel_day_overnights
                  UNION
                  SELECT day_date, highlight_id FROM travel_day_activities
              ) linked
-             INNER JOIN travel_days ON travel_days.day_date = linked.day_date
-             WHERE travel_days.day_status = 'report'"
-        )->fetchAll(PDO::FETCH_COLUMN);
-        $visitedHighlightIds = array_flip($visitedHighlightIds);
+             INNER JOIN travel_days ON travel_days.day_date = linked.day_date"
+        )->fetchAll();
+        $visitedHighlightIds = [];
+        $plannedHighlightIds = [];
+        foreach ($scheduledHighlights as $scheduled) {
+            if ($scheduled['day_status'] === 'report') {
+                $visitedHighlightIds[$scheduled['highlight_id']] = true;
+            } else {
+                $plannedHighlightIds[$scheduled['highlight_id']] = true;
+            }
+        }
         foreach ($rows as &$row) {
             $row['visited'] = isset($visitedHighlightIds[$row['id']]);
         }
@@ -2691,19 +2684,51 @@ try {
         $reactionUserKey = currentReactionUserKey($users, $pdo);
         $reactionNames = $reactionUserKey === null ? [] : reactionDisplayNames($pdo, $users);
         $rows = attachReactions($pdo, $rows, 'highlight', 'id', $reactionUserKey, $reactionNames);
-        respond(200, ['highlights' => $rows, 'firstSetup' => $firstSetup, 'allHighlightsVisible' => $allHighlightsVisible]);
+        $plannedVisible = $pdo->query(
+            "SELECT setting_value FROM map_settings WHERE setting_key = 'highlights_planned_visible'"
+        )->fetchColumn() === 'yes';
+        $tipsVisible = $pdo->query(
+            "SELECT setting_value FROM map_settings WHERE setting_key = 'highlights_tips_visible'"
+        )->fetchColumn() === 'yes';
+        if (!isAdminSession($users)) {
+            $rows = array_values(array_filter($rows, function ($row) use (
+                $visitedHighlightIds,
+                $plannedHighlightIds,
+                $plannedVisible,
+                $tipsVisible
+            ): bool {
+                if (isset($visitedHighlightIds[$row['id']])) {
+                    return true;
+                }
+                return isset($plannedHighlightIds[$row['id']]) ? $plannedVisible : $tipsVisible;
+            }));
+        }
+        respond(200, [
+            'highlights' => $rows,
+            'firstSetup' => $firstSetup,
+            'plannedVisibleToGuests' => $plannedVisible,
+            'tipsVisibleToGuests' => $tipsVisible,
+        ]);
     }
 
     if ($action === 'highlights-visibility-update' && $method === 'POST') {
         requireCsrfToken();
         requireEditorAuthentication($users);
         $input = requestData();
-        $allVisible = !empty($input['allVisible']);
+        $category = $input['category'] ?? null;
+        $enabled = !empty($input['enabled']);
+        $settingKeys = [
+            'planned' => 'highlights_planned_visible',
+            'tips' => 'highlights_tips_visible',
+        ];
+        if (!is_string($category) || !isset($settingKeys[$category])) {
+            respond(400, ['error' => 'Onbekende highlight-categorie.']);
+        }
         $pdo->prepare(
             'INSERT INTO map_settings (setting_key, setting_value) VALUES (?, ?)
              ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
-        )->execute(['highlights_all_visible', $allVisible ? 'yes' : 'no']);
-        respond(200, ['allHighlightsVisible' => $allVisible]);
+        )->execute([$settingKeys[$category], $enabled ? 'yes' : 'no']);
+        respond(200, ['category' => $category, 'visible' => $enabled]);
     }
 
     if ($action === 'highlight-photo-upload' && $method === 'POST') {

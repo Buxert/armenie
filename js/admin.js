@@ -65,9 +65,10 @@
 
       async function loadAccounts() {
         adminStatus.hidden = true;
-        adminHighlightsVisibilityToggle.checked = highlightsAllVisible;
         adminScrollTodayToggle.checked = scrollToTodayEnabled;
         adminPlanningVisibilityToggle.checked = planningVisibleToGuests;
+        adminHighlightsPlannedVisibilityToggle.checked = plannedHighlightsVisibleToGuests;
+        adminHighlightsTipsVisibilityToggle.checked = tipsHighlightsVisibleToGuests;
         try {
           const result = await apiRequest("accounts-list");
           renderAdminAccounts({
@@ -192,23 +193,6 @@
         }
       }
 
-      adminHighlightsVisibilityToggle.addEventListener("change", async () => {
-        const allVisible = adminHighlightsVisibilityToggle.checked;
-        adminHighlightsVisibilityToggle.disabled = true;
-        adminStatus.hidden = true;
-        try {
-          await apiRequest("highlights-visibility-update", { method: "POST", body: JSON.stringify({ allVisible }) });
-          highlightsAllVisible = allVisible;
-          render();
-        } catch (error) {
-          adminHighlightsVisibilityToggle.checked = !allVisible;
-          adminStatus.textContent = error.message;
-          adminStatus.hidden = false;
-        } finally {
-          adminHighlightsVisibilityToggle.disabled = false;
-        }
-      });
-
       adminScrollTodayToggle.addEventListener("change", async () => {
         const enabled = adminScrollTodayToggle.checked;
         adminScrollTodayToggle.disabled = true;
@@ -223,6 +207,35 @@
         } finally {
           adminScrollTodayToggle.disabled = false;
         }
+      });
+
+      function wireHighlightVisibilityToggle(toggle, category, onUpdate) {
+        toggle.addEventListener("change", async () => {
+          const enabled = toggle.checked;
+          toggle.disabled = true;
+          adminStatus.hidden = true;
+          try {
+            await apiRequest("highlights-visibility-update", {
+              method: "POST",
+              body: JSON.stringify({ category, enabled })
+            });
+            onUpdate(enabled);
+            render();
+          } catch (error) {
+            toggle.checked = !enabled;
+            adminStatus.textContent = error.message;
+            adminStatus.hidden = false;
+          } finally {
+            toggle.disabled = false;
+          }
+        });
+      }
+
+      wireHighlightVisibilityToggle(adminHighlightsPlannedVisibilityToggle, "planned", (enabled) => {
+        plannedHighlightsVisibleToGuests = enabled;
+      });
+      wireHighlightVisibilityToggle(adminHighlightsTipsVisibilityToggle, "tips", (enabled) => {
+        tipsHighlightsVisibleToGuests = enabled;
       });
 
       adminPlanningVisibilityToggle.addEventListener("change", async () => {

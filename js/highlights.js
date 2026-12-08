@@ -33,8 +33,14 @@
       async function refreshSharedHighlights() {
         const result = await apiRequest("highlights");
         highlights = normalizeHighlights(result.highlights);
-        highlightsAllVisible = Boolean(result.allHighlightsVisible);
-        if (adminHighlightsVisibilityToggle) adminHighlightsVisibilityToggle.checked = highlightsAllVisible;
+        plannedHighlightsVisibleToGuests = Boolean(result.plannedVisibleToGuests);
+        tipsHighlightsVisibleToGuests = Boolean(result.tipsVisibleToGuests);
+        if (adminHighlightsPlannedVisibilityToggle) {
+          adminHighlightsPlannedVisibilityToggle.checked = plannedHighlightsVisibleToGuests;
+        }
+        if (adminHighlightsTipsVisibilityToggle) {
+          adminHighlightsTipsVisibilityToggle.checked = tipsHighlightsVisibleToGuests;
+        }
         render();
         return result;
       }
@@ -156,12 +162,7 @@
           await loadTimeline();
           if (scrollToTodayEnabled) scrollTimelineToToday();
           if (authenticated) await loadHelpfulLinks();
-          setSyncStatus(
-            authenticated || highlightsAllVisible
-              ? "Verbonden met de gedeelde kaart."
-              : "Openbare kaart: alleen highlights die aan reisdagen zijn gekoppeld.",
-            "shared"
-          );
+          setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
         } catch (error) {
           console.error("De gedeelde database is niet bereikbaar.", error);
           serverAvailable = false;
@@ -254,17 +255,6 @@
         if (!link) return;
         openHighlightOnMap(link.dataset.openHighlightLink);
       });
-
-      function scheduledHighlightIds() {
-        const ids = new Set();
-        timelineDays.forEach((day) => {
-          if (typeof day.overnight_id === "string" && day.overnight_id) ids.add(day.overnight_id);
-          (day.activity_ids || []).forEach((id) => {
-            if (typeof id === "string" && id) ids.add(id);
-          });
-        });
-        return ids;
-      }
 
       async function uploadHighlightPhoto(highlightId, photo) {
         const body = new FormData();
@@ -486,9 +476,7 @@
         highlightMarkers.clear();
         list.replaceChildren();
         const searchTerm = highlightSearch.value.trim().toLocaleLowerCase("nl");
-        const scheduledIds = authenticated || highlightsAllVisible ? null : scheduledHighlightIds();
         const eligibleHighlights = highlights.filter((highlight) =>
-          (authenticated || highlightsAllVisible || scheduledIds.has(highlight.id)) &&
           visibleCategories.has(highlight.color) &&
           visibleVisitedStates.has(highlight.visited ? "visited" : "planned")
         );
@@ -505,9 +493,7 @@
           ? "Geen highlights binnen deze filters."
           : searchTerm
             ? "Geen highlights gevonden voor deze zoekopdracht."
-            : authenticated || highlightsAllVisible
-              ? "Er staan nog geen plekken op je lijst."
-              : "Er zijn nog geen highlights aan de dagen gekoppeld.";
+            : "Er staan nog geen plekken op je lijst.";
 
         visibleHighlights.forEach((highlight) => {
           const icon = highlight.visited
