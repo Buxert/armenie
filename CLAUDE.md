@@ -38,6 +38,7 @@ Een Nix-shell (`shell.nix`) is beschikbaar en bevat alleen `gh` — geen algemen
 ## Deployment
 
 Deployment gaat automatisch: `.github/workflows/deploy-siteground.yml` draait bij elke push naar `main` en upload via SFTP `index.html`, `header.html`, `reisverslag.html`, `vlucht.html`, `api.php`, `.htaccess`, `css/styles.css` en alle bestanden in `js/` naar SiteGround-hosting. De workflow upload bestand-voor-bestand met losse `put`-commando's (geen wildcard) — **een nieuw bestand in `css/`/`js/` moet dus expliciet aan die lijst toegevoegd worden**, anders wordt het wel gecommit maar nooit gedeployed. Het raakt `config.php` op de server nooit aan — nieuwe configsleutels (bijv. toegevoegde `emails`/`password_reset`-instellingen) moeten handmatig aan het serverbestand worden toegevoegd. Er is geen staging-omgeving; pushen naar `main` deployt direct naar productie.
+- **Cache-busting**: `index.html` linkt `css/styles.css` en alle `js/*.js`-bestanden met `?v=__ASSET_VERSION__`. De deploy-workflow vervangt die placeholder bij elke push door de korte git-commit-sha en upload die versie van `index.html` (niet het bestand uit de repo zelf). Dit voorkomt dat bezoekers met een hardnekkige mobiele browsercache (geconstateerd op Firefox/DuckDuckGo mobiel) op een verouderde CSS/JS-versie blijven hangen ondanks de `no-store`-headers in `.htaccess`. Laat `__ASSET_VERSION__` in `index.html` staan — die wordt alleen tijdens deploy ingevuld, niet lokaal.
 
 ## Conventies om te behouden
 

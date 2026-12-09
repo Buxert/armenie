@@ -54,7 +54,8 @@ jobs:
           key_file="$(mktemp)"
           known_hosts_file="$(mktemp)"
           askpass_file="$(mktemp)"
-          trap 'rm -f "$key_file" "$known_hosts_file" "$askpass_file"; eval "$(ssh-agent -k)" >/dev/null 2>&1 || true' EXIT
+          deploy_index="$(mktemp)"
+          trap 'rm -f "$key_file" "$known_hosts_file" "$askpass_file" "$deploy_index"; eval "$(ssh-agent -k)" >/dev/null 2>&1 || true' EXIT
 
           printf '%s\n' "$SFTP_PRIVATE_KEY" > "$key_file"
           chmod 600 "$key_file" "$known_hosts_file"
@@ -67,6 +68,9 @@ jobs:
             echo "::error::No SSH host key was returned for $SFTP_HOST on port $port."
             exit 1
           fi
+
+          asset_version="$(git rev-parse --short HEAD)"
+          sed "s/__ASSET_VERSION__/$asset_version/g" index.html > "$deploy_index"
 
           eval "$(ssh-agent -s)"
           if [[ -n "$SFTP_KEY_PASSPHRASE" ]]; then
@@ -88,7 +92,7 @@ jobs:
             ssh-add "$key_file"
           fi
 
-          printf 'cd %s\n-mkdir css\n-mkdir js\n-rm js/roadtrip.js\nput index.html\nput header.html\nput reisverslag.html\nput vlucht.html\nput api.php\nput .htaccess\nput css/styles.css css/styles.css\nput js/state.js js/state.js\nput js/utils.js js/utils.js\nput js/api-client.js js/api-client.js\nput js/weather.js js/weather.js\nput js/comments-reactions.js js/comments-reactions.js\nput js/helpful-links.js js/helpful-links.js\nput js/highlights.js js/highlights.js\nput js/timeline.js js/timeline.js\nput js/auth.js js/auth.js\nput js/admin.js js/admin.js\nput js/main.js js/main.js\n' "$SFTP_TARGET_DIR" |
+          printf 'cd %s\n-mkdir css\n-mkdir js\n-rm js/roadtrip.js\nput %s index.html\nput header.html\nput reisverslag.html\nput vlucht.html\nput api.php\nput .htaccess\nput css/styles.css css/styles.css\nput js/state.js js/state.js\nput js/utils.js js/utils.js\nput js/api-client.js js/api-client.js\nput js/weather.js js/weather.js\nput js/comments-reactions.js js/comments-reactions.js\nput js/helpful-links.js js/helpful-links.js\nput js/highlights.js js/highlights.js\nput js/timeline.js js/timeline.js\nput js/auth.js js/auth.js\nput js/admin.js js/admin.js\nput js/main.js js/main.js\n' "$SFTP_TARGET_DIR" "$deploy_index" |
             sftp \
               -b - \
               -o BatchMode=yes \
