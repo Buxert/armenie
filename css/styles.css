@@ -719,6 +719,8 @@
         font-size: 16px;
       }
       .timeline-day-date { margin: 0 0 4px; color: #737766; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+      .timeline-day-author { margin: 0 0 4px; color: #77796e; font-size: 12px; font-style: italic; }
+      .timeline-day-author-select { font: inherit; font-style: italic; color: #77796e; background: transparent; border: none; border-bottom: 1px dashed #b9bcae; padding: 0 1px; }
       .timeline-badge { flex: 0 0 auto; margin-top: 2px; padding: 7px 12px; color: #405235; background: #e9eee2; border: 1px solid #cbd6bd; border-radius: 20px; box-shadow: 0 2px 6px rgba(37, 41, 31, .09); font-size: 12px; font-weight: 750; letter-spacing: .01em; }
       .timeline-day:nth-child(even):not(.completed) .timeline-badge { background: #f7f0e5; border-color: #e6d7c2; }
       .timeline-day.completed .timeline-badge { color: #fff; background: #526443; border-color: #405235; box-shadow: 0 3px 8px rgba(37, 41, 31, .17); }

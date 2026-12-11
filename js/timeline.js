@@ -190,6 +190,25 @@
             title.append(titleText);
           }
           titleGroup.append(dateLabel, title);
+          if (dayEditing) {
+            const authorLine = document.createElement("label");
+            authorLine.className = "timeline-day-author";
+            authorLine.textContent = "Geschreven door ";
+            const authorSelect = document.createElement("select");
+            authorSelect.name = "author";
+            authorSelect.className = "timeline-day-author-select";
+            authorSelect.id = `timeline-author-${day.day_date}`;
+            authorSelect.innerHTML = '<option value="">—</option><option value="Joeri">Joeri</option><option value="Benoit">Benoit</option>';
+            authorSelect.value = day.author || "";
+            authorLine.htmlFor = authorSelect.id;
+            authorLine.append(authorSelect);
+            titleGroup.append(authorLine);
+          } else if (day.author) {
+            const authorLine = document.createElement("p");
+            authorLine.className = "timeline-day-author";
+            authorLine.textContent = `Geschreven door ${day.author}`;
+            titleGroup.append(authorLine);
+          }
           heading.append(titleGroup);
           if (authenticated) {
             const editToggleButton = document.createElement("button");
@@ -266,12 +285,6 @@
             appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
           }
           form.append(planLabel);
-          if (day.plan_author) {
-            const planAuthor = document.createElement("p");
-            planAuthor.className = "timeline-hint";
-            planAuthor.textContent = `Planning bijgewerkt door ${day.plan_author}.`;
-            form.append(planAuthor);
-          }
           if (completed || (day.report || "").trim()) {
             const reportLabel = document.createElement("div");
             reportLabel.className = "timeline-rich-field";
@@ -306,12 +319,6 @@
               appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
             }
             form.append(reportLabel);
-            if (day.report_author) {
-              const reportAuthor = document.createElement("p");
-              reportAuthor.className = "timeline-hint";
-              reportAuthor.textContent = `Verslag bijgewerkt door ${day.report_author}.`;
-              form.append(reportAuthor);
-            }
           }
           if (dayEditing) {
             const videoField = document.createElement("div");
@@ -885,6 +892,8 @@
         const videoUrl = typeof submittedVideoUrl === "string" ? submittedVideoUrl.trim() : "";
         const titleInput = form.closest(".timeline-day")?.querySelector(".timeline-day-title-input");
         const title = titleInput ? titleInput.value.trim() : (existingDay?.title || "");
+        const authorSelect = form.closest(".timeline-day")?.querySelector(".timeline-day-author-select");
+        const author = authorSelect ? authorSelect.value : (existingDay?.author || "");
         if (
           typeof plan !== "string" ||
           typeof report !== "string" ||
@@ -909,7 +918,8 @@
               overnight_id: overnightId || null,
               activity_ids: activityIds,
               video_url: videoUrl,
-              title
+              title,
+              author
             })
           });
           for (const photo of pendingInlinePhotos) {

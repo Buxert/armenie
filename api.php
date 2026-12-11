@@ -657,6 +657,13 @@ try {
         $pdo->prepare('UPDATE travel_days SET title = ? WHERE day_date = ? AND (title IS NULL OR title = \'\')')
             ->execute(['Yerevan → Eindhoven', '2026-12-14']);
     }
+    $dayAuthorColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME = 'author'"
+    )->fetchColumn();
+    if ((int)$dayAuthorColumn === 0) {
+        $pdo->exec("ALTER TABLE travel_days ADD COLUMN author VARCHAR(20) NULL AFTER title");
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_photos (
             id CHAR(32) NOT NULL PRIMARY KEY,
@@ -1756,7 +1763,7 @@ try {
         }
 
         $days = $pdo->query(
-            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, title, plan, report, day_status,
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, title, author, plan, report, day_status,
                     plan_author, report_author, video_id
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
@@ -2100,6 +2107,7 @@ try {
         $activityIds = $input['activity_ids'] ?? [];
         $videoUrl = $input['video_url'] ?? '';
         $title = $input['title'] ?? '';
+        $author = $input['author'] ?? '';
         if (
             !is_string($date) ||
             !is_string($plan) ||
@@ -2109,7 +2117,9 @@ try {
             ($overnightId !== null && !is_string($overnightId)) ||
             !is_array($activityIds) ||
             !is_string($videoUrl) ||
-            !is_string($title)
+            !is_string($title) ||
+            !is_string($author) ||
+            !in_array($author, ['', 'Joeri', 'Benoit'], true)
         ) {
             respond(400, ['error' => 'Datum, planning, reisverslag of dagstatus is ongeldig.']);
         }
@@ -2170,13 +2180,13 @@ try {
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare(
-                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, video_id, title)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, video_id, title, author)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE
                      plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
                      report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
                      plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status),
-                     video_id = VALUES(video_id), title = VALUES(title)'
+                     video_id = VALUES(video_id), title = VALUES(title), author = VALUES(author)'
             );
             $statement->execute([
                 $date,
@@ -2187,6 +2197,7 @@ try {
                 $report === '' ? null : $_SESSION['user'],
                 $videoId,
                 $title === '' ? null : $title,
+                $author === '' ? null : $author,
             ]);
             $deleteOvernight = $pdo->prepare('DELETE FROM travel_day_overnights WHERE day_date = ?');
             $deleteOvernight->execute([$date]);
