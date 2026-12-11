@@ -2130,7 +2130,7 @@ try {
         ) {
             respond(400, ['error' => 'Kies een dag tussen 4 en 14 december 2026.']);
         }
-        if (strlen($plan) > 30000 || strlen($report) > 60000) {
+        if (strlen($plan) > 60000 || strlen($report) > 60000) {
             respond(400, ['error' => 'De opgemaakte planning of het dagverslag is te lang.']);
         }
         if (

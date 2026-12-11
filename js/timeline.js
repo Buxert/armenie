@@ -242,7 +242,7 @@
             const planInput = document.createElement("textarea");
             planInput.name = "plan";
             planInput.id = `timeline-plan-${day.day_date}`;
-            planInput.maxLength = 5000;
+            planInput.maxLength = 20000;
             planInput.value = day.plan || "";
             planInput.placeholder = "Wat willen we deze dag doen?";
             if (completed) planInput.setAttribute("aria-label", "Planning voor deze dag");
@@ -260,7 +260,7 @@
                 ? renderStoredText(planInput.value, day.photos || [])
                 : "";
             });
-            createRichEditor(planInput, "Wat willen we deze dag doen?", 5000);
+            createRichEditor(planInput, "Wat willen we deze dag doen?", 20000);
             addHighlightLinkControls(planLabel, planInput);
           } else {
             appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
@@ -300,7 +300,7 @@
                   ? renderStoredText(reportInput.value, day.photos || [])
                   : "";
               });
-              createRichEditor(reportInput, "Hoe was de dag? Wat willen we onthouden?", 10000);
+              createRichEditor(reportInput, "Hoe was de dag? Wat willen we onthouden?", 20000);
               addHighlightLinkControls(reportLabel, reportInput);
             } else {
               appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
