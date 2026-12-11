@@ -283,7 +283,7 @@
               const reportInput = document.createElement("textarea");
               reportInput.name = "report";
               reportInput.id = `timeline-report-${day.day_date}`;
-              reportInput.maxLength = 10000;
+              reportInput.maxLength = 20000;
               reportInput.value = day.report || "";
               reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
               reportLabel.append(reportInput);
