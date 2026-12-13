@@ -795,6 +795,14 @@
       .timeline-hint { margin: -5px 0 0; color: #77796e; font-size: 10px; line-height: 1.45; }
       .timeline-video { position: relative; width: 100%; max-width: 684px; aspect-ratio: 16 / 9; margin-top: 10px; background: #000; border-radius: 8px; overflow: hidden; }
       .timeline-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+      .timeline-video-list { display: flex; flex-direction: column; gap: 10px; }
+      .timeline-video-rows { display: flex; flex-direction: column; gap: 6px; }
+      .timeline-video-row { display: flex; align-items: center; gap: 6px; }
+      .timeline-video-row input { flex: 1; min-width: 0; }
+      .timeline-video-remove { flex: none; display: grid; width: 28px; height: 28px; place-items: center; padding: 0; color: #fff; background: rgba(36, 39, 32, .84); border: 0; border-radius: 50%; cursor: pointer; font-size: 17px; line-height: 1; }
+      .timeline-video-remove:hover { background: #9c4e3b; }
+      .timeline-video-add { align-self: flex-start; margin-top: 8px; padding: 5px 10px; color: #496044; background: #f2efe7; border: 1px solid #dfdacf; border-radius: 999px; cursor: pointer; font-size: 11px; font-weight: 650; }
+      .timeline-video-add:hover { background: #e9eee2; }
       .timeline-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
       .timeline-photos:empty { display: none; }
       .timeline-photo-item { position: relative; min-width: 0; }

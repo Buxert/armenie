@@ -324,29 +324,59 @@
             const videoField = document.createElement("div");
             videoField.className = "timeline-rich-field";
             const videoTitle = document.createElement("label");
-            videoTitle.htmlFor = `timeline-video-${day.day_date}`;
-            videoTitle.textContent = "YouTube-video (optioneel)";
+            videoTitle.textContent = "YouTube-video's (optioneel)";
             videoField.append(videoTitle);
-            const videoInput = document.createElement("input");
-            videoInput.type = "url";
-            videoInput.name = "video_url";
-            videoInput.id = `timeline-video-${day.day_date}`;
-            videoInput.maxLength = 300;
-            videoInput.placeholder = "https://youtu.be/...";
-            videoInput.value = day.video_id ? `https://youtu.be/${day.video_id}` : "";
-            videoField.append(videoInput);
+            const videoRows = document.createElement("div");
+            videoRows.className = "timeline-video-rows";
+            const addVideoRow = (value) => {
+              const row = document.createElement("div");
+              row.className = "timeline-video-row";
+              const videoInput = document.createElement("input");
+              videoInput.type = "url";
+              videoInput.name = "video_url";
+              videoInput.maxLength = 300;
+              videoInput.placeholder = "https://youtu.be/...";
+              videoInput.value = value || "";
+              row.append(videoInput);
+              const removeButton = document.createElement("button");
+              removeButton.type = "button";
+              removeButton.className = "timeline-video-remove";
+              removeButton.setAttribute("aria-label", "Video verwijderen");
+              removeButton.textContent = "×";
+              removeButton.addEventListener("click", () => row.remove());
+              row.append(removeButton);
+              videoRows.append(row);
+            };
+            const existingVideoUrls = (day.video_ids || []).map((videoId) => `https://youtu.be/${videoId}`);
+            if (existingVideoUrls.length) {
+              existingVideoUrls.forEach((url) => addVideoRow(url));
+            } else {
+              addVideoRow("");
+            }
+            videoField.append(videoRows);
+            const addVideoButton = document.createElement("button");
+            addVideoButton.type = "button";
+            addVideoButton.className = "timeline-video-add";
+            addVideoButton.textContent = "+ Video toevoegen";
+            addVideoButton.addEventListener("click", () => addVideoRow(""));
+            videoField.append(addVideoButton);
             form.append(videoField);
-          } else if (day.video_id) {
-            const videoWrap = document.createElement("div");
-            videoWrap.className = "timeline-video";
-            const videoFrame = document.createElement("iframe");
-            videoFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(day.video_id)}`;
-            videoFrame.title = `Video bij ${dateLabel.textContent}`;
-            videoFrame.loading = "lazy";
-            videoFrame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-            videoFrame.allowFullscreen = true;
-            videoWrap.append(videoFrame);
-            form.append(videoWrap);
+          } else if ((day.video_ids || []).length) {
+            const videoList = document.createElement("div");
+            videoList.className = "timeline-video-list";
+            day.video_ids.forEach((videoId, videoIndex) => {
+              const videoWrap = document.createElement("div");
+              videoWrap.className = "timeline-video";
+              const videoFrame = document.createElement("iframe");
+              videoFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
+              videoFrame.title = `Video ${videoIndex + 1} bij ${dateLabel.textContent}`;
+              videoFrame.loading = "lazy";
+              videoFrame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+              videoFrame.allowFullscreen = true;
+              videoWrap.append(videoFrame);
+              videoList.append(videoWrap);
+            });
+            form.append(videoList);
           }
           const photos = document.createElement("div");
           photos.className = "timeline-photos";
@@ -888,8 +918,9 @@
         const dayStatus = form.dataset.dayStatus || existingDay?.day_status || "planning";
         const overnightId = formData.get("overnight_id");
         const activityIds = formData.getAll("activity_ids");
-        const submittedVideoUrl = formData.get("video_url");
-        const videoUrl = typeof submittedVideoUrl === "string" ? submittedVideoUrl.trim() : "";
+        const videoUrls = formData.getAll("video_url")
+          .map((value) => (typeof value === "string" ? value.trim() : ""))
+          .filter((value) => value !== "");
         const titleInput = form.closest(".timeline-day")?.querySelector(".timeline-day-title-input");
         const title = titleInput ? titleInput.value.trim() : (existingDay?.title || "");
         const authorSelect = form.closest(".timeline-day")?.querySelector(".timeline-day-author-select");
@@ -917,7 +948,7 @@
               day_status: dayStatus,
               overnight_id: overnightId || null,
               activity_ids: activityIds,
-              video_url: videoUrl,
+              video_urls: videoUrls,
               title,
               author
             })

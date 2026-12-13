@@ -646,6 +646,26 @@ try {
     if ((int)$videoIdColumn === 0) {
         $pdo->exec("ALTER TABLE travel_days ADD COLUMN video_id VARCHAR(20) NULL AFTER report_author");
     }
+    $videoTableExisted = (int)$pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_day_videos'"
+    )->fetchColumn();
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS travel_day_videos (
+            day_date DATE NOT NULL,
+            video_id VARCHAR(20) NOT NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (day_date, sort_order),
+            CONSTRAINT travel_day_videos_day_fk FOREIGN KEY (day_date)
+                REFERENCES travel_days (day_date) ON DELETE CASCADE
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    );
+    if ($videoTableExisted === 0) {
+        $pdo->exec(
+            "INSERT INTO travel_day_videos (day_date, video_id, sort_order)
+             SELECT day_date, video_id, 0 FROM travel_days WHERE video_id IS NOT NULL"
+        );
+    }
     $dayTitleColumn = $pdo->query(
         "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME = 'title'"
@@ -1764,7 +1784,7 @@ try {
 
         $days = $pdo->query(
             "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, title, author, plan, report, day_status,
-                    plan_author, report_author, video_id
+                    plan_author, report_author
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
         )->fetchAll();
@@ -1772,6 +1792,7 @@ try {
         foreach ($days as $index => &$day) {
             $day['overnight_id'] = null;
             $day['activity_ids'] = [];
+            $day['video_ids'] = [];
             $dayIndexes[$day['day_date']] = $index;
         }
         unset($day);
@@ -1791,6 +1812,15 @@ try {
         foreach ($activities as $activity) {
             if (isset($dayIndexes[$activity['day_date']])) {
                 $days[$dayIndexes[$activity['day_date']]]['activity_ids'][] = $activity['highlight_id'];
+            }
+        }
+        $dayVideos = $pdo->query(
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, video_id
+             FROM travel_day_videos ORDER BY day_date, sort_order"
+        )->fetchAll();
+        foreach ($dayVideos as $video) {
+            if (isset($dayIndexes[$video['day_date']])) {
+                $days[$dayIndexes[$video['day_date']]]['video_ids'][] = $video['video_id'];
             }
         }
         foreach ($days as &$day) {
@@ -1870,7 +1900,7 @@ try {
                     $day['photos'] = [];
                     $day['comments'] = [];
                     $day['reactions'] = [];
-                    $day['video_id'] = null;
+                    $day['video_ids'] = [];
                     $day['title'] = null;
                 }
             }
@@ -2105,7 +2135,7 @@ try {
         $dayStatus = $input['day_status'] ?? null;
         $overnightId = $input['overnight_id'] ?? null;
         $activityIds = $input['activity_ids'] ?? [];
-        $videoUrl = $input['video_url'] ?? '';
+        $videoUrls = $input['video_urls'] ?? [];
         $title = $input['title'] ?? '';
         $author = $input['author'] ?? '';
         if (
@@ -2116,7 +2146,7 @@ try {
             !in_array($dayStatus, ['planning', 'report'], true) ||
             ($overnightId !== null && !is_string($overnightId)) ||
             !is_array($activityIds) ||
-            !is_string($videoUrl) ||
+            !is_array($videoUrls) ||
             !is_string($title) ||
             !is_string($author) ||
             !in_array($author, ['', 'Joeri', 'Benoit'], true)
@@ -2127,9 +2157,23 @@ try {
         if (strlen($title) > 100) {
             respond(400, ['error' => 'De titel van de dag mag maximaal 100 tekens zijn.']);
         }
-        $videoId = $videoUrl === '' ? null : extractYoutubeVideoId($videoUrl);
-        if ($videoUrl !== '' && $videoId === null) {
-            respond(400, ['error' => 'Ongeldige YouTube-link. Gebruik een youtube.com- of youtu.be-link.']);
+        if (count($videoUrls) > 10) {
+            respond(400, ['error' => 'Maximaal 10 video\'s per dag.']);
+        }
+        $videoIds = [];
+        foreach ($videoUrls as $videoUrl) {
+            if (!is_string($videoUrl)) {
+                respond(400, ['error' => 'Ongeldige YouTube-link. Gebruik een youtube.com- of youtu.be-link.']);
+            }
+            $videoUrl = trim($videoUrl);
+            if ($videoUrl === '') {
+                continue;
+            }
+            $videoId = extractYoutubeVideoId($videoUrl);
+            if ($videoId === null) {
+                respond(400, ['error' => 'Ongeldige YouTube-link. Gebruik een youtube.com- of youtu.be-link.']);
+            }
+            $videoIds[] = $videoId;
         }
         $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if (
@@ -2180,13 +2224,13 @@ try {
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare(
-                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, video_id, title, author)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, title, author)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE
                      plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
                      report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
                      plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status),
-                     video_id = VALUES(video_id), title = VALUES(title), author = VALUES(author)'
+                     title = VALUES(title), author = VALUES(author)'
             );
             $statement->execute([
                 $date,
@@ -2195,7 +2239,6 @@ try {
                 $dayStatus,
                 $plan === '' ? null : $_SESSION['user'],
                 $report === '' ? null : $_SESSION['user'],
-                $videoId,
                 $title === '' ? null : $title,
                 $author === '' ? null : $author,
             ]);
@@ -2215,6 +2258,16 @@ try {
                 );
                 foreach ($activityIds as $activityId) {
                     $saveActivity->execute([$date, $activityId]);
+                }
+            }
+            $deleteVideos = $pdo->prepare('DELETE FROM travel_day_videos WHERE day_date = ?');
+            $deleteVideos->execute([$date]);
+            if ($videoIds) {
+                $saveVideo = $pdo->prepare(
+                    'INSERT INTO travel_day_videos (day_date, video_id, sort_order) VALUES (?, ?, ?)'
+                );
+                foreach ($videoIds as $index => $videoId) {
+                    $saveVideo->execute([$date, $videoId, $index]);
                 }
             }
             $pdo->commit();
