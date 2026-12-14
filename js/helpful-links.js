@@ -65,7 +65,7 @@
           return;
         }
         if (!authenticated) return;
-        if (!window.confirm("Weet je zeker dat je deze handige link wilt verwijderen?")) return;
+        if (!window.confirm(t("Weet je zeker dat je deze handige link wilt verwijderen?"))) return;
         button.disabled = true;
         helpfulLinksStatus.hidden = true;
         try {
@@ -99,7 +99,7 @@
             edit.className = "helpful-link-edit";
             edit.type = "button";
             edit.dataset.editHelpfulLink = link.id;
-            edit.setAttribute("aria-label", `Bewerk ${link.title}`);
+            edit.setAttribute("aria-label", t("Bewerk {name}", { name: link.title }));
             edit.textContent = "✎";
             actions.append(edit);
             item.append(actions);
@@ -107,7 +107,7 @@
             editForm.className = "helpful-link-edit-form";
             editForm.dataset.helpfulLinkId = link.id;
             editForm.hidden = true;
-            editForm.innerHTML = `<label>Titel<input name="title" type="text" maxlength="120" value="${escapeHtml(link.title)}" required></label><label>Website<input name="url" type="url" maxlength="2048" value="${escapeHtml(link.url)}" required></label><div class="helpful-link-edit-actions"><button type="submit">Opslaan</button><button type="button" data-cancel-helpful-link>Bewerken annuleren</button><button class="helpful-link-delete-confirm" type="button" data-remove-helpful-link="${escapeHtml(link.id)}">Verwijder link</button></div>`;
+            editForm.innerHTML = `<label>${t("Titel")}<input name="title" type="text" maxlength="120" value="${escapeHtml(link.title)}" required></label><label>${t("Website")}<input name="url" type="url" maxlength="2048" value="${escapeHtml(link.url)}" required></label><div class="helpful-link-edit-actions"><button type="submit">${t("Opslaan")}</button><button type="button" data-cancel-helpful-link>${t("Bewerken annuleren")}</button><button class="helpful-link-delete-confirm" type="button" data-remove-helpful-link="${escapeHtml(link.id)}">${t("Verwijder link")}</button></div>`;
             item.append(editForm);
           }
           helpfulLinksList.append(item);
@@ -119,7 +119,7 @@
       async function loadHelpfulLinks() {
         const result = await apiRequest("helpful-links");
         if (!Array.isArray(result.links)) {
-          throw new Error("De handige links hebben een ongeldig formaat.");
+          throw new Error(t("De handige links hebben een ongeldig formaat."));
         }
         helpfulLinks = result.links.filter((link) =>
           link &&

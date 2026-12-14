@@ -66,7 +66,7 @@
             updateAuthenticationUI();
             if (timelineDays.length > 0) renderTimeline();
           }
-          setSyncStatus("Gedeelde gegevens verversen mislukt. Controleer je verbinding.", "error");
+          setSyncStatus(t("Gedeelde gegevens verversen mislukt. Controleer je verbinding."), "error");
         } finally {
           refreshInProgress = false;
         }
@@ -74,14 +74,14 @@
 
       async function saveHighlight(highlight) {
         if (!authenticated) {
-          setSyncStatus("Log in om wijzigingen aan te brengen.", "error");
+          setSyncStatus(t("Log in om wijzigingen aan te brengen."), "error");
           return false;
         }
         if (!serverAvailable) return false;
-        setSyncStatus("Wijzigingen opslaan…");
+        setSyncStatus(t("Wijzigingen opslaan…"));
         try {
           await apiRequest("save", { method: "POST", body: JSON.stringify(highlight) });
-          setSyncStatus("Gedeelde kaart is bijgewerkt.", "shared");
+          setSyncStatus(t("Gedeelde kaart is bijgewerkt."), "shared");
           return true;
         } catch (error) {
           console.error("Highlight kon niet worden opgeslagen.", error);
@@ -105,10 +105,10 @@
       async function deleteHighlight(id) {
         if (!authenticated) return false;
         if (!serverAvailable) return false;
-        setSyncStatus("Wijzigingen opslaan…");
+        setSyncStatus(t("Wijzigingen opslaan…"));
         try {
           await apiRequest("delete", { method: "POST", body: JSON.stringify({ id }) });
-          setSyncStatus("Gedeelde kaart is bijgewerkt.", "shared");
+          setSyncStatus(t("Gedeelde kaart is bijgewerkt."), "shared");
           return true;
         } catch (error) {
           console.error("Highlight kon niet worden verwijderd.", error);
@@ -145,7 +145,7 @@
             window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
             showLoginForm("login");
             loginDialog.showModal();
-            loginError.textContent = "Wachtwoord gewijzigd. Je kunt nu inloggen met je nieuwe wachtwoord.";
+            loginError.textContent = t("Wachtwoord gewijzigd. Je kunt nu inloggen met je nieuwe wachtwoord.");
             loginError.className = "login-error success";
             loginError.hidden = false;
             usernameInput.focus();
@@ -161,44 +161,44 @@
           await refreshSharedHighlights();
           await loadTimeline();
           if (authenticated) await loadHelpfulLinks();
-          setSyncStatus("Verbonden met de gedeelde kaart.", "shared");
+          setSyncStatus(t("Verbonden met de gedeelde kaart."), "shared");
         } catch (error) {
           console.error("De gedeelde database is niet bereikbaar.", error);
           serverAvailable = false;
           updateAuthenticationUI();
-          setSyncStatus("Database niet bereikbaar; je ziet alleen highlights op dit apparaat.", "error");
+          setSyncStatus(t("Database niet bereikbaar; je ziet alleen highlights op dit apparaat."), "error");
         }
       }
 
       function popupContent(highlight) {
         const title = linkifyText(highlight.name);
-        const category = `<span class="popup-note"><strong>Categorie:</strong> ${escapeHtml(categoryLabel(highlight.color))}</span>`;
-        const creator = `<span class="popup-note"><strong>Toegevoegd door:</strong> ${escapeHtml(highlight.created_by)}</span>`;
+        const category = `<span class="popup-note"><strong>${t("Categorie:")}</strong> ${escapeHtml(categoryLabel(highlight.color))}</span>`;
+        const creator = `<span class="popup-note"><strong>${t("Toegevoegd door:")}</strong> ${escapeHtml(highlight.created_by)}</span>`;
         const address = highlight.address
-          ? `<span class="popup-note"><strong>Adres:</strong> ${linkifyText(highlight.address)}</span>`
+          ? `<span class="popup-note"><strong>${t("Adres:")}</strong> ${linkifyText(highlight.address)}</span>`
           : "";
         const navigate = Number.isFinite(highlight.lat) && Number.isFinite(highlight.lng)
-          ? `<div class="popup-primary-actions"><a class="popup-navigate" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(`${highlight.lat},${highlight.lng}`)}" target="_blank" rel="noopener noreferrer"><svg width="12" height="12" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 1 14 8 8 15 2 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Route</a></div>`
+          ? `<div class="popup-primary-actions"><a class="popup-navigate" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(`${highlight.lat},${highlight.lng}`)}" target="_blank" rel="noopener noreferrer"><svg width="12" height="12" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 1 14 8 8 15 2 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>${getLang() === "en" ? "Directions" : "Route"}</a></div>`
           : "";
         const description = highlight.description
           ? `<div class="popup-note rich-content">${renderStoredText(highlight.description)}</div>`
           : "";
         const route = highlight.color === ROUTE_CATEGORY_COLOR ? routeInfoMarkup(highlight) : "";
         const photos = Array.isArray(highlight.photos) && highlight.photos.length
-          ? `<div class="highlight-gallery" aria-label="Foto’s bij ${escapeHtml(highlight.name)}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, `Foto ${index + 1} bij ${highlight.name}`, false, `highlight-${highlight.id}`)).join("")}</div>`
+          ? `<div class="highlight-gallery" aria-label="${escapeHtml(t("Foto’s bij {name}", { name: highlight.name }))}">${highlight.photos.map((photo, index) => timelinePhotoMarkup(photo, t("Foto {n} bij {name}", { n: index + 1, name: highlight.name }), false, `highlight-${highlight.id}`)).join("")}</div>`
           : "";
         const reactions = reactionMarkup("highlight", highlight.id, highlight.reactions);
         const comments = signedIn
           ? (highlight.comments || []).map((comment) => commentMarkup(comment, "highlight")).join("")
           : "";
         const commentForm = signedIn
-          ? `<form class="highlight-comment-form" data-comment-form="${escapeHtml(highlight.id)}"><textarea name="content" maxlength="1000" aria-label="Opmerking over ${title}" placeholder="Voeg een opmerking toe…" required></textarea><button type="submit">Opmerking plaatsen</button></form>`
+          ? `<form class="highlight-comment-form" data-comment-form="${escapeHtml(highlight.id)}"><textarea name="content" maxlength="1000" aria-label="${t("Opmerking over {title}", { title })}" placeholder="${t("Voeg een opmerking toe…")}" required></textarea><button type="submit">${t("Opmerking plaatsen")}</button></form>`
           : "";
         const commentSection = signedIn
-          ? `<section class="popup-comments"><h3>Opmerkingen</h3>${comments || '<p class="highlight-comment">Nog geen opmerkingen.</p>'}${commentForm}</section>`
+          ? `<section class="popup-comments"><h3>${t("Opmerkingen")}</h3>${comments || `<p class="highlight-comment">${t("Nog geen opmerkingen.")}</p>`}${commentForm}</section>`
           : "";
         const actions = authenticated
-          ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">Bewerken</button></div>`
+          ? `<div class="popup-actions"><button class="popup-edit" type="button" data-edit="${escapeHtml(highlight.id)}">${t("Bewerken")}</button></div>`
           : "";
         return `<div data-highlight-popup="${escapeHtml(highlight.id)}"><p class="popup-title">${title}</p>${category}${creator}${address}${navigate}${route}${description}${photos}${reactions}${commentSection}${actions}</div>`;
       }
@@ -206,27 +206,27 @@
       function routeInfoMarkup(highlight) {
         const route = highlight.route;
         if (!route) return "";
-        const statusLabel = route.status === "completed" ? "Voltooid" : "Gepland";
+        const statusLabel = t(route.status === "completed" ? "Voltooid" : "Gepland");
         const stats = [];
         if (route.distanceKm != null) stats.push(`${route.distanceKm} km`);
-        if (route.elevationGainM != null) stats.push(`${route.elevationGainM} m stijging`);
+        if (route.elevationGainM != null) stats.push(t("{elevation} m stijging", { elevation: route.elevationGainM }));
         if (route.durationLabel) stats.push(route.durationLabel);
         const statsNote = stats.length
-          ? `<span class="popup-note"><strong>Afstand:</strong> ${escapeHtml(stats.join(" · "))}</span>`
+          ? `<span class="popup-note"><strong>${t("Afstand:")}</strong> ${escapeHtml(stats.join(" · "))}</span>`
           : "";
         const link = route.externalUrl
-          ? `<span class="popup-note"><a href="${escapeHtml(route.externalUrl)}" target="_blank" rel="noopener noreferrer">Bekijk op Strava ↗</a></span>`
+          ? `<span class="popup-note"><a href="${escapeHtml(route.externalUrl)}" target="_blank" rel="noopener noreferrer">${t("Bekijk op Strava ↗")}</a></span>`
           : "";
         const downloadLink = route.hasGpx
-          ? `<span class="popup-note"><a href="api.php?action=highlight-gpx&amp;id=${encodeURIComponent(highlight.id)}&amp;download=1" download>GPX-track downloaden ↓</a></span>`
+          ? `<span class="popup-note"><a href="api.php?action=highlight-gpx&amp;id=${encodeURIComponent(highlight.id)}&amp;download=1" download>${t("GPX-track downloaden ↓")}</a></span>`
           : "";
-        return `<span class="popup-note"><strong>Status:</strong> ${escapeHtml(statusLabel)}</span>${statsNote}${link}${downloadLink}`;
+        return `<span class="popup-note"><strong>${t("Status:")}</strong> ${escapeHtml(statusLabel)}</span>${statsNote}${link}${downloadLink}`;
       }
 
       function openHighlightOnMap(highlightId) {
         const highlight = highlights.find((item) => item.id === highlightId);
         if (!highlight) {
-          setTimelineStatus("Deze highlight bestaat niet meer.", true);
+          setTimelineStatus(t("Deze highlight bestaat niet meer."), true);
           return;
         }
         const visitedState = highlight.visited ? "visited" : "planned";
@@ -241,7 +241,7 @@
         }
         const marker = highlightMarkers.get(highlightId);
         if (!marker) {
-          setTimelineStatus("De highlight kon niet op de kaart worden geopend.", true);
+          setTimelineStatus(t("De highlight kon niet op de kaart worden geopend."), true);
           return;
         }
         map.getContainer().closest(".map-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -290,18 +290,18 @@
         try {
           const points = parseGpxPoints(await pendingRouteGpxFile.text());
           if (!points.length) {
-            locationStatus.textContent = "Kon geen locatie uit de GPX-track halen; kies de locatie handmatig.";
+            locationStatus.textContent = t("Kon geen locatie uit de GPX-track halen; kies de locatie handmatig.");
             return;
           }
           const [lat, lng] = points[0];
           setPendingLocation(lat, lng);
           map.flyTo([lat, lng], Math.max(map.getZoom(), 12));
           locationStatus.textContent = editingId
-            ? "Locatie overgenomen van de start van de GPX-track. Bewaar de highlight om de locatie bij te werken."
-            : "Locatie overgenomen van de start van de GPX-track. Bewaar de highlight om deze plek op de kaart toe te voegen.";
+            ? t("Locatie overgenomen van de start van de GPX-track. Bewaar de highlight om de locatie bij te werken.")
+            : t("Locatie overgenomen van de start van de GPX-track. Bewaar de highlight om deze plek op de kaart toe te voegen.");
         } catch (error) {
           console.error("Kon de locatie niet uit de GPX-track halen.", error);
-          locationStatus.textContent = "Kon de GPX-track niet lezen; kies de locatie handmatig.";
+          locationStatus.textContent = t("Kon de GPX-track niet lezen; kies de locatie handmatig.");
         }
       });
 
@@ -312,14 +312,14 @@
           item.className = "timeline-photo-item";
           const image = document.createElement("img");
           image.src = timelinePhotoUrl(photo, "thumbnail");
-          image.alt = `Bestaande highlightfoto ${index + 1}`;
+          image.alt = t("Bestaande highlightfoto {n}", { n: index + 1 });
           item.append(image);
           const remove = document.createElement("button");
           remove.className = "timeline-photo-delete";
           remove.type = "button";
           remove.textContent = "×";
           remove.dataset.removeHighlightPhoto = photo.id;
-          remove.setAttribute("aria-label", `Verwijder highlightfoto ${index + 1}`);
+          remove.setAttribute("aria-label", t("Verwijder highlightfoto {n}", { n: index + 1 }));
           item.append(remove);
           highlightPhotoPreview.append(item);
         });
@@ -328,7 +328,7 @@
           item.className = "timeline-photo-item";
           const image = document.createElement("img");
           image.src = photo.localUrl;
-          image.alt = `Nieuwe foto ${index + 1}`;
+          image.alt = t("Nieuwe foto {n}", { n: index + 1 });
           item.append(image);
           highlightPhotoPreview.append(item);
         });
@@ -346,7 +346,7 @@
           pendingHighlightPhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
           pendingHighlightPhotos = [];
           highlightPhotoInput.value = "";
-          setSyncStatus("Per highlight kun je maximaal 5 foto’s toevoegen.", "error");
+          setSyncStatus(t("Per highlight kun je maximaal 5 foto’s toevoegen."), "error");
           return;
         }
         renderHighlightPhotoPreviews(highlights.find((item) => item.id === editingId));
@@ -355,7 +355,7 @@
       highlightPhotoPreview.addEventListener("click", async (event) => {
         const button = event.target.closest("[data-remove-highlight-photo]");
         if (!button || !authenticated) return;
-        if (!window.confirm("Wil je deze highlightfoto definitief verwijderen?")) return;
+        if (!window.confirm(t("Wil je deze highlightfoto definitief verwijderen?"))) return;
         button.disabled = true;
         try {
           await apiRequest("highlight-photo-delete", {
@@ -364,7 +364,7 @@
           });
           await refreshSharedHighlights();
           renderHighlightPhotoPreviews(highlights.find((item) => item.id === editingId));
-          setSyncStatus("Foto verwijderd.", "shared");
+          setSyncStatus(t("Foto verwijderd."), "shared");
         } catch (error) {
           button.disabled = false;
           setSyncStatus(error.message, "error");
@@ -396,8 +396,8 @@
           activeBaseLayer = selected.layer;
           activeBaseLayer.addTo(map);
           baseMapToggle.dataset.baseMap = input.value;
-          baseMapToggle.querySelector(".base-map-toggle-label").textContent = selected.name;
-          mapLabel.innerHTML = `ARMENIË <span aria-hidden="true">·</span> ${selected.title}<small>Ctrl + scroll om in te zoomen</small>`;
+          baseMapToggle.querySelector(".base-map-toggle-label").textContent = t(selected.name);
+          mapLabel.innerHTML = `${t("ARMENIË")} <span aria-hidden="true">·</span> ${t(selected.title)}<small>${t("Ctrl + scroll om in te zoomen")}</small>`;
           baseMapPicker.classList.remove("open");
           baseMapToggle.setAttribute("aria-expanded", "false");
         });
@@ -411,9 +411,9 @@
           const container = L.DomUtil.create("div", "leaflet-bar leaflet-control");
           const button = L.DomUtil.create("a", "leaflet-control-fullscreen-button", container);
           button.href = "#";
-          button.title = "Volledig scherm";
+          button.title = t("Volledig scherm");
           button.setAttribute("role", "button");
-          button.setAttribute("aria-label", "Volledig scherm");
+          button.setAttribute("aria-label", t("Volledig scherm"));
           button.innerHTML = FULLSCREEN_ENTER_ICON;
           L.DomEvent.disableClickPropagation(container);
           L.DomEvent.on(button, "click", (event) => {
@@ -429,7 +429,7 @@
         const isFullscreen = mapWrap.classList.toggle("is-fullscreen");
         document.body.classList.toggle("map-fullscreen-active", isFullscreen);
         fullscreenControl._button.innerHTML = isFullscreen ? FULLSCREEN_EXIT_ICON : FULLSCREEN_ENTER_ICON;
-        fullscreenControl._button.title = isFullscreen ? "Volledig scherm verlaten" : "Volledig scherm";
+        fullscreenControl._button.title = isFullscreen ? t("Volledig scherm verlaten") : t("Volledig scherm");
         fullscreenControl._button.setAttribute("aria-label", fullscreenControl._button.title);
         setTimeout(() => map.invalidateSize(), 0);
       }
@@ -439,7 +439,7 @@
 
       sidebarToggle.addEventListener("click", () => {
         const collapsed = app.classList.toggle("sidebar-collapsed");
-        const label = collapsed ? "Filters tonen" : "Filters verbergen";
+        const label = t(collapsed ? "Filters tonen" : "Filters verbergen");
         sidebarToggle.innerHTML = `<span aria-hidden="true">${collapsed ? "›" : "‹"}</span> ${label}`;
         sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
         sidebarToggle.setAttribute("aria-label", label);
@@ -449,7 +449,7 @@
       mobileFiltersToggle.addEventListener("click", () => {
         const open = mapFiltersSection.classList.toggle("mobile-open");
         mobileFiltersToggle.setAttribute("aria-expanded", String(open));
-        mobileFiltersToggle.textContent = open ? "Filters verbergen" : "Filters tonen";
+        mobileFiltersToggle.textContent = t(open ? "Filters verbergen" : "Filters tonen");
       });
 
       categoryFilters.forEach((input) => {
@@ -489,7 +489,7 @@
         routeTrackLayer.clearLayers();
         highlightMarkers.clear();
         list.replaceChildren();
-        const searchTerm = highlightSearch.value.trim().toLocaleLowerCase("nl");
+        const searchTerm = highlightSearch.value.trim().toLocaleLowerCase(getLang());
         const eligibleHighlights = highlights.filter((highlight) =>
           visibleCategories.has(highlight.color) &&
           visibleVisitedStates.has(highlight.visited ? "visited" : "planned")
@@ -504,10 +504,10 @@
         count.textContent = `${filteredHighlights.length}/${visibleHighlights.length}`;
         emptyMessage.hidden = filteredHighlights.length > 0;
         emptyMessage.textContent = visibleHighlights.length === 0
-          ? "Geen highlights binnen deze filters."
+          ? t("Geen highlights binnen deze filters.")
           : searchTerm
-            ? "Geen highlights gevonden voor deze zoekopdracht."
-            : "Er staan nog geen plekken op je lijst.";
+            ? t("Geen highlights gevonden voor deze zoekopdracht.")
+            : t("Er staan nog geen plekken op je lijst.");
 
         visibleHighlights.forEach((highlight) => {
           const icon = highlight.visited
@@ -547,7 +547,7 @@
           openButton.className = "highlight-select";
           openButton.type = "button";
           const routeSuffix = highlight.color === ROUTE_CATEGORY_COLOR && highlight.route
-            ? ` · ${highlight.route.status === "completed" ? "Voltooid" : "Gepland"}${highlight.route.distanceKm != null ? ` · ${highlight.route.distanceKm} km` : ""}`
+            ? ` · ${t(highlight.route.status === "completed" ? "Voltooid" : "Gepland")}${highlight.route.distanceKm != null ? ` · ${highlight.route.distanceKm} km` : ""}`
             : "";
           const description = `${categoryLabel(highlight.color)}${routeSuffix}`;
           const extraDescription = highlight.description
@@ -556,7 +556,7 @@
           const address = highlight.address
             ? `<span class="highlight-address">${linkifyText(highlight.address)}</span>`
             : "";
-          openButton.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span class="highlight-copy"><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span><span class="highlight-added-by">Toegevoegd door ${escapeHtml(highlight.created_by)}</span></span>`;
+          openButton.innerHTML = `<span class="pin" style="color:${highlight.color || DEFAULT_PIN_COLOR}" aria-hidden="true">●</span><span class="highlight-copy"><span class="highlight-name">${escapeHtml(highlight.name)}</span><span class="highlight-note">${description}</span><span class="highlight-added-by">${t("Toegevoegd door {name}", { name: highlight.created_by })}</span></span>`;
           openButton.addEventListener("click", () => {
             document.querySelectorAll(".highlight-row.active").forEach((active) => active.classList.remove("active"));
             row.classList.add("active");
@@ -574,7 +574,7 @@
           if (authenticated) {
             const actions = document.createElement("div");
             actions.className = "highlight-actions";
-            actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="Bewerk ${escapeHtml(highlight.name)}">Bewerk</button>`;
+            actions.innerHTML = `<button class="action-button" type="button" data-edit="${escapeHtml(highlight.id)}" aria-label="${t("Bewerk {name}", { name: highlight.name })}">${t("Bewerk")}</button>`;
             row.append(actions);
           }
           list.append(row);
@@ -594,7 +594,7 @@
           className: "route-track-line"
         })
           .addTo(routeTrackLayer)
-          .bindTooltip("Klik voor routegegevens", { sticky: true })
+          .bindTooltip(t("Klik voor routegegevens"), { sticky: true })
           .on("click", (event) => {
             L.DomEvent.stop(event);
             suppressNextMapClick = true;
@@ -631,7 +631,7 @@
         if (!authenticated) return;
         editingId = highlight ? highlight.id : null;
         pendingLocation = null;
-        editorHeading.textContent = highlight ? "Highlight bewerken" : "Nieuwe highlight";
+        editorHeading.textContent = t(highlight ? "Highlight bewerken" : "Nieuwe highlight");
         document.getElementById("delete-highlight-button").hidden = !highlight;
         nameInput.value = highlight ? highlight.name : "";
         addressInput.value = highlight ? highlight.address || "" : "";
@@ -651,12 +651,12 @@
         renderHighlightPhotoPreviews(highlight);
         locationSearchInput.value = "";
         locationResults.replaceChildren();
-        locationStatus.textContent = "Zoek een plek in Armenië of kies de locatie op de kaart.";
-        movePinButton.textContent = highlight ? "Locatie op kaart aanpassen" : "Of kies locatie op kaart";
+        locationStatus.textContent = t("Zoek een plek in Armenië of kies de locatie op de kaart.");
+        movePinButton.textContent = t(highlight ? "Locatie op kaart aanpassen" : "Of kies locatie op kaart");
         selectedLocationLayer.clearLayers();
         editor.hidden = false;
         if (!highlightRichEditor) {
-          highlightRichEditor = createRichEditor(descriptionInput, "Algemene informatie over deze plek");
+          highlightRichEditor = createRichEditor(descriptionInput, t("Algemene informatie over deze plek"));
         }
         setRichEditorValue(highlightRichEditor, descriptionInput, highlight ? highlight.description || "" : "");
         locationSearchInput.focus();
@@ -673,21 +673,21 @@
         document.getElementById("delete-highlight-button").hidden = true;
         pendingLocation = null;
         locationResults.replaceChildren();
-        addButton.innerHTML = '<span class="plus" aria-hidden="true">+</span> Highlight toevoegen';
+        addButton.innerHTML = `<span class="plus" aria-hidden="true">+</span> ${t("Highlight toevoegen")}`;
       }
 
       document.getElementById("delete-highlight-button").addEventListener("click", async (event) => {
         const button = event.currentTarget;
         const highlight = highlights.find((item) => item.id === editingId);
         if (!authenticated || !highlight) return;
-        if (!window.confirm(`Weet je zeker dat je highlight “${highlight.name}” wilt verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+        if (!window.confirm(t("Weet je zeker dat je highlight “{name}” wilt verwijderen? Dit kan niet ongedaan worden gemaakt.", { name: highlight.name }))) return;
         button.disabled = true;
         try {
           if (!await deleteHighlight(highlight.id)) return;
           highlights = highlights.filter((item) => item.id !== highlight.id);
           closeEditor();
           render();
-          setSyncStatus("Highlight verwijderd.", "shared");
+          setSyncStatus(t("Highlight verwijderd."), "shared");
         } finally {
           button.disabled = false;
         }
@@ -695,10 +695,10 @@
 
       function startPlacement() {
         placementMode = true;
-        hint.textContent = "Klik op de kaart om de highlightlocatie te kiezen.";
+        hint.textContent = t("Klik op de kaart om de highlightlocatie te kiezen.");
         hint.classList.add("visible");
         map.getContainer().style.cursor = "crosshair";
-        movePinButton.textContent = "Annuleren";
+        movePinButton.textContent = t("Annuleren");
       }
 
       function stopPlacement() {
@@ -706,7 +706,7 @@
         hint.classList.remove("visible");
         map.getContainer().style.cursor = "";
         if (!editor.hidden) {
-          movePinButton.textContent = editingId ? "Locatie op kaart aanpassen" : "Of kies locatie op kaart";
+          movePinButton.textContent = t(editingId ? "Locatie op kaart aanpassen" : "Of kies locatie op kaart");
         }
       }
 
@@ -742,17 +742,17 @@
         if (locationSearchButton.disabled) return;
         const query = locationSearchInput.value.trim();
         if (query.length < 2) {
-          locationStatus.textContent = "Vul minstens twee tekens in om een plek te zoeken.";
+          locationStatus.textContent = t("Vul minstens twee tekens in om een plek te zoeken.");
           locationResults.replaceChildren();
           return;
         }
 
-        const cacheKey = query.toLocaleLowerCase("nl");
+        const cacheKey = query.toLocaleLowerCase(getLang());
         let results = geocodeCache.get(cacheKey);
         if (!results) {
           const elapsed = Date.now() - lastGeocodeRequestAt;
           if (elapsed < 1000) {
-            locationStatus.textContent = "Wacht even voordat je opnieuw zoekt.";
+            locationStatus.textContent = t("Wacht even voordat je opnieuw zoekt.");
             return;
           }
 
@@ -760,7 +760,7 @@
           const controller = new AbortController();
           geocodeRequestController = controller;
           locationSearchButton.disabled = true;
-          locationStatus.textContent = "Locaties zoeken…";
+          locationStatus.textContent = t("Locaties zoeken…");
           const params = new URLSearchParams({
             q: query,
             format: "jsonv2",
@@ -774,7 +774,7 @@
               headers: { Accept: "application/json" },
               signal: controller.signal
             });
-            if (!response.ok) throw new Error(`Locatie zoeken is mislukt (${response.status}).`);
+            if (!response.ok) throw new Error(t("Locatie zoeken is mislukt ({status}).", { status: response.status }));
             const matches = await response.json();
             results = Array.isArray(matches)
               ? matches
@@ -793,7 +793,7 @@
           } catch (error) {
             if (error.name === "AbortError") return;
             console.error("Locaties zoeken is mislukt.", error);
-            locationStatus.textContent = "Locaties zoeken is tijdelijk niet beschikbaar. Probeer het later opnieuw.";
+            locationStatus.textContent = t("Locaties zoeken is tijdelijk niet beschikbaar. Probeer het later opnieuw.");
             return;
           } finally {
             if (geocodeRequestController === controller) {
@@ -803,14 +803,14 @@
           }
         }
 
-        if (locationSearchInput.value.trim().toLocaleLowerCase("nl") !== cacheKey) return;
+        if (locationSearchInput.value.trim().toLocaleLowerCase(getLang()) !== cacheKey) return;
         if (results.length === 0) {
           locationResults.replaceChildren();
-          locationStatus.textContent = "Geen plekken gevonden in Armenië. Probeer een andere zoekterm.";
+          locationStatus.textContent = t("Geen plekken gevonden in Armenië. Probeer een andere zoekterm.");
           return;
         }
         renderLocationResults(results);
-        locationStatus.textContent = "Kies een resultaat om de kaart naar die plek te verplaatsen.";
+        locationStatus.textContent = t("Kies een resultaat om de kaart naar die plek te verplaatsen.");
       }
 
       locationSearchButton.addEventListener("click", searchPlaces);
@@ -819,7 +819,7 @@
         geocodeRequestController = null;
         locationSearchButton.disabled = false;
         locationResults.replaceChildren();
-        locationStatus.textContent = "Druk op Zoek om plekken in Armenië te vinden.";
+        locationStatus.textContent = t("Druk op Zoek om plekken in Armenië te vinden.");
       });
       locationSearchInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
@@ -832,15 +832,15 @@
         const button = event.target.closest("[data-location-index]");
         if (!button) return;
         const result = geocodeCache
-          .get(locationSearchInput.value.trim().toLocaleLowerCase("nl"))?.[Number(button.dataset.locationIndex)];
+          .get(locationSearchInput.value.trim().toLocaleLowerCase(getLang()))?.[Number(button.dataset.locationIndex)];
         if (!result) return;
         setPendingLocation(result.lat, result.lng);
         if (!nameInput.value.trim()) nameInput.value = (result.name || result.display_name).slice(0, 80);
         addressInput.value = result.display_name.slice(0, 200);
         map.flyTo([result.lat, result.lng], Math.max(map.getZoom(), 14));
         locationStatus.textContent = editingId
-          ? "Locatie gekozen. Bewaar de highlight om de locatie bij te werken."
-          : "Locatie gekozen. Bewaar de highlight om deze plek op de kaart toe te voegen.";
+          ? t("Locatie gekozen. Bewaar de highlight om de locatie bij te werken.")
+          : t("Locatie gekozen. Bewaar de highlight om deze plek op de kaart toe te voegen.");
       });
 
       addButton.addEventListener("click", () => {
@@ -850,7 +850,7 @@
           return;
         }
         showEditor();
-        addButton.innerHTML = '<span class="plus" aria-hidden="true">×</span> Annuleren';
+        addButton.innerHTML = `<span class="plus" aria-hidden="true">×</span> ${t("Annuleren")}`;
       });
 
       movePinButton.addEventListener("click", () => {
@@ -870,8 +870,8 @@
           setPendingLocation(event.latlng.lat, event.latlng.lng);
           stopPlacement();
           locationStatus.textContent = editingId
-            ? "Locatie gekozen. Bewaar de highlight om de locatie bij te werken."
-            : "Locatie gekozen. Bewaar de highlight om deze plek op de kaart toe te voegen.";
+            ? t("Locatie gekozen. Bewaar de highlight om de locatie bij te werken.")
+            : t("Locatie gekozen. Bewaar de highlight om deze plek op de kaart toe te voegen.");
           return;
         }
 
@@ -881,7 +881,7 @@
       editor.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!authenticated) {
-          setSyncStatus("Log in om wijzigingen aan te brengen.", "error");
+          setSyncStatus(t("Log in om wijzigingen aan te brengen."), "error");
           return;
         }
         syncRichEditors(editor);
@@ -896,7 +896,7 @@
             routeLocationMethod = "manual";
             updateRouteLocationMethodUI();
           }
-          locationStatus.textContent = "Zoek een plek of kies de locatie op de kaart voordat je de highlight bewaart.";
+          locationStatus.textContent = t("Zoek een plek of kies de locatie op de kaart voordat je de highlight bewaart.");
           locationSearchInput.focus();
           return;
         }
@@ -914,10 +914,10 @@
           }
         } else if (pendingLocation) {
           const duplicate = highlights.find(
-            (item) => item.name.trim().toLocaleLowerCase("nl") === name.toLocaleLowerCase("nl")
+            (item) => item.name.trim().toLocaleLowerCase(getLang()) === name.toLocaleLowerCase(getLang())
           );
           if (duplicate && !window.confirm(
-            `Er bestaat al een highlight met de naam “${duplicate.name}”. Wil je toch een nieuwe, aparte highlight met deze naam toevoegen?`
+            t("Er bestaat al een highlight met de naam “{name}”. Wil je toch een nieuwe, aparte highlight met deze naam toevoegen?", { name: duplicate.name })
           )) {
             return;
           }
@@ -937,13 +937,13 @@
         savedHighlight.routeExternalUrl = routeExternalUrl;
         if (!existing) {
           editingId = savedHighlight.id;
-          editorHeading.textContent = "Highlight bewerken";
+          editorHeading.textContent = t("Highlight bewerken");
         }
         const submitButton = editor.querySelector(".save-button");
         submitButton.disabled = true;
         try {
           if (!await saveHighlight(savedHighlight)) {
-            throw new Error("De highlight kon niet worden opgeslagen. Controleer de verbindingsmelding.");
+            throw new Error(t("De highlight kon niet worden opgeslagen. Controleer de verbindingsmelding."));
           }
           if (colorInput.value === ROUTE_CATEGORY_COLOR) {
             if (pendingRouteGpxFile) {
@@ -972,7 +972,7 @@
           await refreshSharedHighlights();
           closeEditor();
           render();
-          setSyncStatus("Highlight en foto’s zijn bewaard.", "shared");
+          setSyncStatus(t("Highlight en foto’s zijn bewaard."), "shared");
         } catch (error) {
           setSyncStatus(error.message, "error");
         } finally {
@@ -1026,7 +1026,7 @@
                 body: JSON.stringify({ highlightId: form.dataset.commentForm, content })
               });
               await refreshSharedHighlights();
-              setSyncStatus("Opmerking geplaatst.", "shared");
+              setSyncStatus(t("Opmerking geplaatst."), "shared");
             } catch (error) {
               setSyncStatus(error.message, "error");
               submitButton.disabled = false;

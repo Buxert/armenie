@@ -11,9 +11,141 @@ session_set_cookie_params([
 ]);
 session_start();
 
+function requestLang(): string
+{
+    static $lang = null;
+    if ($lang === null) {
+        $lang = (($_GET['lang'] ?? '') === 'en') ? 'en' : 'nl';
+    }
+    return $lang;
+}
+
+function translateApiText(string $text): string
+{
+    if (requestLang() !== 'en') {
+        return $text;
+    }
+    static $translations = [
+        'Alleen Benoit en Joeri kunnen de reisgegevens bewerken.' => 'Only Benoit and Joeri can edit the trip content.',
+        'Alleen highlights met categorie Route kunnen een GPX-track hebben.' => 'Only highlights in the Route category can have a GPX track.',
+        'Beveiligingscontrole mislukt. Vernieuw de pagina en probeer opnieuw.' => 'Security check failed. Refresh the page and try again.',
+        'Configuratie ontbreekt. Stel config.php in.' => 'Configuration is missing. Set up config.php.',
+        'Database-instellingen ontbreken in config.php.' => 'Database settings are missing in config.php.',
+        'Datum en opmerking moeten tekst zijn.' => 'Date and comment must be text.',
+        'Datum, planning, reisverslag of dagstatus is ongeldig.' => 'Date, plan, journal entry or day status is invalid.',
+        'Datum, titel en verslag moeten tekst zijn.' => 'Date, title and report must be text.',
+        'De foto is te groot. Gebruik een foto van maximaal 2 MB.' => 'The photo is too large. Use a photo of at most 2 MB.',
+        'De foto kon niet worden ontvangen. Kies een kleinere foto en probeer opnieuw.' => 'The photo could not be received. Choose a smaller photo and try again.',
+        'De kleinere voorbeeldfoto heeft een ongeldig formaat.' => 'The smaller preview photo has an invalid format.',
+        'De kleinere voorbeeldfoto kon niet worden verwerkt.' => 'The smaller preview photo could not be processed.',
+        'De opgegeven volgorde komt niet overeen met de foto’s van deze dag.' => 'The given order does not match the photos for this day.',
+        'De opgemaakte planning of het dagverslag is te lang.' => 'The formatted plan or journal entry is too long.',
+        'De resetlink of het nieuwe wachtwoord is ongeldig. Wachtwoorden moeten minimaal 12 tekens en maximaal 72 bytes bevatten.' => 'The reset link or the new password is invalid. Passwords must be at least 12 characters and at most 72 bytes.',
+        'De titel van de dag mag maximaal 100 tekens zijn.' => "The day's title may be at most 100 characters.",
+        'De uitnodiging is opgeslagen, maar de e-mail kon niet worden verzonden.' => 'The invitation was saved, but the email could not be sent.',
+        'De uitnodiging is vernieuwd, maar de e-mail kon niet worden verzonden.' => 'The invitation was renewed, but the email could not be sent.',
+        'De uitnodigingslink of het wachtwoord is ongeldig. Wachtwoorden moeten minimaal 12 tekens en maximaal 72 bytes bevatten.' => 'The invitation link or the password is invalid. Passwords must be at least 12 characters and at most 72 bytes.',
+        'De voorbeeldfoto heeft een ongeldig formaat.' => 'The preview photo has an invalid format.',
+        'De voorbeeldfoto kon niet worden verwerkt.' => 'The preview photo could not be processed.',
+        'De weerbron is tijdelijk niet bereikbaar.' => 'The weather source is temporarily unreachable.',
+        'De weerdata kan niet worden opgehaald omdat cURL niet beschikbaar is op de server.' => 'The weather data cannot be fetched because cURL is unavailable on the server.',
+        'Deze dag of highlight bestaat niet meer.' => 'This day or highlight no longer exists.',
+        'Deze dagopmerking bestaat niet meer.' => 'This day comment no longer exists.',
+        'Deze foto-ID is al in gebruik.' => 'This photo ID is already in use.',
+        'Deze handige link bestaat niet meer.' => 'This useful link no longer exists.',
+        'Deze highlight bestaat niet meer.' => 'This highlight no longer exists.',
+        'Deze highlight-opmerking bestaat niet meer.' => 'This highlight comment no longer exists.',
+        'Deze reisdag bestaat niet meer.' => 'This trip day no longer exists.',
+        'Deze resetlink is ongeldig of verlopen. Vraag een nieuwe link aan.' => 'This reset link is invalid or expired. Request a new link.',
+        'Deze uitnodiging is ongeldig of verlopen. Vraag de beheerder om een nieuwe uitnodiging.' => 'This invitation is invalid or expired. Ask the admin for a new invitation.',
+        'Dit account bestaat niet meer.' => 'This account no longer exists.',
+        'Dit bestand is geen geldig GPX-bestand met een route of track.' => 'This file is not a valid GPX file with a route or track.',
+        'Een opmerking is verplicht en mag maximaal 1.000 tekens bevatten.' => 'A comment is required and may be at most 1,000 characters.',
+        'E-mailinstellingen (password_reset.from_email/base_url) ontbreken of zijn ongeldig in config.php.' => 'Email settings (password_reset.from_email/base_url) are missing or invalid in config.php.',
+        'Er bestaat al een account met dit e-mailadres.' => 'An account with this email address already exists.',
+        'Er staat al een andere uitnodiging open met dit token.' => 'Another invitation is already pending with this token.',
+        'Er staat al een uitnodiging open voor dit e-mailadres.' => 'An invitation is already pending for this email address.',
+        'Foto niet gevonden.' => 'Photo not found.',
+        'Gebruik een geldige JPG-, PNG- of WebP-foto.' => 'Use a valid JPG, PNG or WebP photo.',
+        'Gebruikersnaam of wachtwoord klopt niet.' => 'Username or password is incorrect.',
+        'Geef een geldige link (beginnend met http:// of https://) naar Strava of Komoot.' => 'Provide a valid link (starting with http:// or https://) to Strava or Komoot.',
+        'Geen GPX-track gevonden.' => 'No GPX track found.',
+        'Het GPX-bestand is te groot. Gebruik een bestand van maximaal 5 MB.' => 'The GPX file is too large. Use a file of at most 5 MB.',
+        'Het serveradres voor de accountbeveiliging kon niet worden bepaald.' => 'The server address for account security could not be determined.',
+        'Het serveradres voor de inlogbeveiliging kon niet worden bepaald.' => 'The server address for login security could not be determined.',
+        'Highlight niet gevonden.' => 'Highlight not found.',
+        'Je kunt alleen foto’s toevoegen aan je eigen dagverslagen.' => 'You can only add photos to your own journal entries.',
+        'Je kunt alleen je eigen dagverslagen verwijderen.' => 'You can only delete your own journal entries.',
+        'Je kunt alleen je eigen dagverslagfoto’s verwijderen.' => 'You can only delete your own journal entry photos.',
+        'Je kunt alleen je eigen opmerkingen bewerken.' => 'You can only edit your own comments.',
+        'Je kunt alleen je eigen opmerkingen verwijderen.' => 'You can only delete your own comments.',
+        'Kies bestaande activiteiten of bezienswaardigheden, geen overnachtingsplek.' => 'Choose existing activities or sights, not an overnight stay.',
+        'Kies een bestaande highlight met de categorie Overnachting.' => 'Choose an existing highlight with the Overnight stay category.',
+        'Kies een dag tussen 4 en 14 december 2026.' => 'Choose a day between December 4 and 14, 2026.',
+        'Kies een geldige reisdag.' => 'Choose a valid trip day.',
+        'Kies een geldige reisdag en overnachtingsplek.' => 'Choose a valid trip day and overnight stay.',
+        'Kies een van de vijf beschikbare highlight-categorieën.' => 'Choose one of the five available highlight categories.',
+        'Kies geldige overnachtingsplekken en activiteiten.' => 'Choose valid overnight stays and activities.',
+        'Log eerst in om de gedeelde reis-app te gebruiken.' => 'Log in first to use the shared trip app.',
+        'Log eerst in om te reageren.' => 'Log in first to comment.',
+        'Maximaal 10 video\'s per dag.' => 'Maximum 10 videos per day.',
+        'Naam, adres en omschrijving moeten tekst zijn.' => 'Name, address and description must be text.',
+        'Naam is verplicht (maximaal 80 tekens); adres maximaal 200 tekens; omschrijving is te lang.' => 'Name is required (maximum 80 characters); address maximum 200 characters; description is too long.',
+        'Onbekende actie.' => 'Unknown action.',
+        'Onbekende highlight-categorie.' => 'Unknown highlight category.',
+        'Ongeldige aanvraag.' => 'Invalid request.',
+        'Ongeldige coördinaten voor de weersverwachting.' => 'Invalid coordinates for the weather forecast.',
+        'Ongeldige dag.' => 'Invalid day.',
+        'Ongeldige dag of foto-ID.' => 'Invalid day or photo ID.',
+        'Ongeldige dagopmerking.' => 'Invalid day comment.',
+        'Ongeldige dagopmerking-ID.' => 'Invalid day comment ID.',
+        'Ongeldige foto-ID.' => 'Invalid photo ID.',
+        'Ongeldige foto-volgorde.' => 'Invalid photo order.',
+        'Ongeldige highlight-ID.' => 'Invalid highlight ID.',
+        'Ongeldige highlight of foto-ID.' => 'Invalid highlight or photo ID.',
+        'Ongeldige highlight-opmerking.' => 'Invalid highlight comment.',
+        'Ongeldige kaartlocatie.' => 'Invalid map location.',
+        'Ongeldige link-ID.' => 'Invalid link ID.',
+        'Ongeldig e-mailadres.' => 'Invalid email address.',
+        'Ongeldige opmerking-ID.' => 'Invalid comment ID.',
+        'Ongeldige overnachtingsplek.' => 'Invalid overnight stay.',
+        'Ongeldige reactie.' => 'Invalid reaction.',
+        'Ongeldige reisverslag-ID.' => 'Invalid journal entry ID.',
+        'Ongeldige YouTube-link. Gebruik een youtube.com- of youtu.be-link.' => 'Invalid YouTube link. Use a youtube.com or youtu.be link.',
+        'Ongeldig foto-uploadbestand.' => 'Invalid photo upload file.',
+        'Per highlight kun je maximaal 5 foto’s toevoegen.' => 'You can add a maximum of 5 photos per highlight.',
+        'Per reisverslag kun je maximaal 5 foto’s toevoegen.' => 'You can add a maximum of 5 photos per journal entry.',
+        'Reisverslag niet gevonden.' => 'Journal entry not found.',
+        'Selecteer een foto om te uploaden.' => 'Select a photo to upload.',
+        'Selecteer een geldige foto om te uploaden.' => 'Select a valid photo to upload.',
+        'Selecteer een geldig GPX-bestand om te uploaden.' => 'Select a valid GPX file to upload.',
+        'Serverfout. Controleer de PHP-foutlog in SiteGround.' => 'Server error. Check the PHP error log in SiteGround.',
+        'Stel de persoonlijke accounts van Joeri en Benoit in config.php in.' => "Set up Joeri and Benoit's personal accounts in config.php.",
+        'Stel voor Joeri en Benoit geldige wachtwoord-hashes in config.php in.' => 'Set valid password hashes for Joeri and Benoit in config.php.',
+        'Te veel accountaanvragen vanaf dit netwerk. Probeer het later opnieuw.' => 'Too many account requests from this network. Try again later.',
+        'Te veel inlogpogingen vanaf dit netwerk. Probeer het na de aangegeven wachttijd opnieuw.' => 'Too many login attempts from this network. Try again after the indicated waiting time.',
+        'Titel is verplicht (maximaal 120 tekens); verslag is verplicht (maximaal 10.000 tekens).' => 'Title is required (maximum 120 characters); report is required (maximum 10,000 characters).',
+        'Voor dit e-mailadres staat al een uitnodiging open. Gebruik de uitnodigingslink.' => 'An invitation is already pending for this email address. Use the invitation link.',
+        'Voor dit e-mailadres staat geen uitnodiging open.' => 'No invitation is pending for this email address.',
+        'Vul een geldige datum in.' => 'Enter a valid date.',
+        'Vul een geldige link, titel en website in.' => 'Enter a valid link, title and website.',
+        'Vul een geldige naam, een e-mailadres en een wachtwoord van 12 tot 72 bytes in.' => 'Enter a valid name, an email address and a password of 12 to 72 bytes.',
+        'Vul een geldige naam en e-mailadres in.' => 'Enter a valid name and email address.',
+        'Vul een titel en een geldige http- of https-website in.' => 'Enter a title and a valid http or https website.',
+        'Vul een titel en website in.' => 'Enter a title and website.',
+        'Als dit e-mailadres bij een account hoort, ontvang je instructies om het wachtwoord te wijzigen.' => 'If this email address belongs to an account, you will receive instructions to change the password.',
+    ];
+    return $translations[$text] ?? $text;
+}
+
 function respond(int $status, array $data): never
 {
     http_response_code($status);
+    foreach (['error', 'message'] as $key) {
+        if (isset($data[$key]) && is_string($data[$key])) {
+            $data[$key] = translateApiText($data[$key]);
+        }
+    }
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }

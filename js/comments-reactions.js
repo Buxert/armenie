@@ -5,21 +5,21 @@
         const canEditComment = kind !== "photo" && isOwnComment;
         const canDeleteComment = kind !== "photo" && (isOwnComment || authenticated);
         const editButton = canEditComment
-          ? `<button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="Bewerk opmerking">✎</button>`
+          ? `<button class="comment-edit" type="button" data-comment-edit="${id}" data-comment-kind="${kind}" aria-label="${t("Bewerk opmerking")}">✎</button>`
           : "";
         const deleteButton = canDeleteComment
-          ? `<button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="Verwijder opmerking">×</button>`
+          ? `<button class="comment-delete" type="button" data-comment-delete="${id}" data-comment-kind="${kind}" aria-label="${t("Verwijder opmerking")}">×</button>`
           : "";
         const controls = editButton || deleteButton
           ? `<span class="comment-actions">${editButton}${deleteButton}</span>`
           : "";
         const editForm = canEditComment
-          ? `<form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">Opslaan</button><button type="button" data-comment-cancel>Annuleren</button></div></form>`
+          ? `<form class="comment-edit-form" data-comment-edit-form="${id}" data-comment-kind="${kind}" hidden><textarea name="content" maxlength="1000" required>${content}</textarea><div class="comment-edit-actions"><button type="submit">${t("Opslaan")}</button><button type="button" data-comment-cancel>${t("Annuleren")}</button></div></form>`
           : "";
         const edited = Boolean(comment.edited_at);
         const timestampText = formatCommentTimestamp(edited ? comment.edited_at : comment.created_at);
         const meta = timestampText
-          ? `<span class="comment-meta">${edited ? "bewerkt " : ""}${escapeHtml(timestampText)}</span>`
+          ? `<span class="comment-meta">${edited ? t("bewerkt ") : ""}${escapeHtml(timestampText)}</span>`
           : "";
         return `<div class="comment-item"><p class="comment-body"><span class="comment-text"><span class="comment-author">${escapeHtml(comment.author)}</span>: ${linkifyText(comment.content)}${meta}</span>${controls}</p>${editForm}</div>`;
       }
@@ -32,11 +32,11 @@
           const reaction = reactionByEmoji.get(emoji);
           const reactionCount = Number(reaction?.count) || 0;
           const reacted = Boolean(reaction?.reacted);
-          const label = `${emoji}, ${reactionCount} reacties${reacted ? ", jouw reactie" : ""}${signedIn ? "" : ", log in om te reageren"}`;
+          const label = `${t("{emoji}, {count} reacties", { emoji, count: reactionCount })}${reacted ? t(", jouw reactie") : ""}${signedIn ? "" : t(", log in om te reageren")}`;
           const users = signedIn && Array.isArray(reaction?.users) ? reaction.users.join(", ") : "";
-          return `<button class="reaction-button" type="button" data-reaction-emoji="${escapeHtml(emoji)}" data-reaction-users="${escapeHtml(users)}" aria-label="${escapeHtml(label)}" aria-description="${users ? escapeHtml("Reageerden: " + users) : ""}" aria-pressed="${reacted}"${signedIn ? "" : " disabled"}>${emoji}<span class="reaction-count">${reactionCount || ""}</span></button>`;
+          return `<button class="reaction-button" type="button" data-reaction-emoji="${escapeHtml(emoji)}" data-reaction-users="${escapeHtml(users)}" aria-label="${escapeHtml(label)}" aria-description="${users ? escapeHtml(t("Reageerden: {users}", { users })) : ""}" aria-pressed="${reacted}"${signedIn ? "" : " disabled"}>${emoji}<span class="reaction-count">${reactionCount || ""}</span></button>`;
         }).join("");
-        const loginHint = signedIn ? "" : '<span class="reaction-login-hint">Log in om te reageren.</span>';
+        const loginHint = signedIn ? "" : `<span class="reaction-login-hint">${t("Log in om te reageren.")}</span>`;
         return `<div class="reaction-group" role="group" aria-label="Emoji-reacties" data-reaction-group data-reaction-type="${escapeHtml(type)}" data-reaction-id="${escapeHtml(id)}">${buttons}${loginHint}</div>`;
       }
 
@@ -49,11 +49,11 @@
           button.setAttribute("aria-pressed", String(reacted));
           button.setAttribute(
             "aria-label",
-            `${button.dataset.reactionEmoji}, ${reactionCount} reacties${reacted ? ", jouw reactie" : ""}`
+            `${t("{emoji}, {count} reacties", { emoji: button.dataset.reactionEmoji, count: reactionCount })}${reacted ? t(", jouw reactie") : ""}`
           );
           const users = signedIn && Array.isArray(reaction?.users) ? reaction.users.join(", ") : "";
           button.dataset.reactionUsers = users;
-          button.setAttribute("aria-description", users ? `Reageerden: ${users}` : "");
+          button.setAttribute("aria-description", users ? t("Reageerden: {users}", { users }) : "");
           button.disabled = !signedIn;
           button.querySelector(".reaction-count").textContent = reactionCount || "";
         });
@@ -150,7 +150,7 @@
             })
           });
           if (!Array.isArray(result.reactions)) {
-            throw new Error("De reacties hebben een ongeldig formaat.");
+            throw new Error(t("De reacties hebben een ongeldig formaat."));
           }
           updateReactionGroup(group, result.reactions);
         } catch (error) {
@@ -188,7 +188,7 @@
         }
         const deleteButton = event.target.closest("[data-comment-delete]");
         if (!deleteButton || !signedIn) return;
-        if (!window.confirm("Weet je zeker dat je deze opmerking wilt verwijderen?")) return;
+        if (!window.confirm(t("Weet je zeker dat je deze opmerking wilt verwijderen?"))) return;
         deleteButton.disabled = true;
         const kind = deleteButton.dataset.commentKind;
         try {
@@ -198,7 +198,7 @@
           });
           if (kind === "timeline") {
             await loadTimeline();
-            setTimelineStatus("Opmerking verwijderd.");
+            setTimelineStatus(t("Opmerking verwijderd."));
           } else {
             await refreshSharedHighlights();
           }
@@ -234,10 +234,10 @@
           });
           if (kind === "timeline") {
             await loadTimeline();
-            setTimelineStatus("Opmerking aangepast.");
+            setTimelineStatus(t("Opmerking aangepast."));
           } else {
             await refreshSharedHighlights();
-            setSyncStatus("Opmerking aangepast.", "shared");
+            setSyncStatus(t("Opmerking aangepast."), "shared");
           }
         } catch (error) {
           submitButton.disabled = false;

@@ -9,20 +9,20 @@
           maxWidth: 180
         })
           .setLatLng(latlng)
-          .setContent("Hoogte laden...")
+          .setContent(t("Hoogte laden..."))
           .openOn(map);
         try {
           const url = `https://api.open-meteo.com/v1/elevation?latitude=${encodeURIComponent(latlng.lat)}&longitude=${encodeURIComponent(latlng.lng)}`;
           const response = await fetch(url);
-          if (!response.ok) throw new Error(`Hoogte-aanvraag mislukt (${response.status})`);
+          if (!response.ok) throw new Error(t("Hoogte-aanvraag mislukt ({status})", { status: response.status }));
           const data = await response.json();
           if (requestId !== elevationRequest) return;
           const height = data.elevation?.[0];
-          if (!Number.isFinite(height)) throw new Error("Geen hoogte beschikbaar");
-          elevationPopup.setContent(`${Math.round(height).toLocaleString("nl-NL")} m`);
+          if (!Number.isFinite(height)) throw new Error(t("Geen hoogte beschikbaar"));
+          elevationPopup.setContent(`${Math.round(height).toLocaleString(dateLocale())} m`);
         } catch (error) {
           if (requestId !== elevationRequest) return;
-          elevationPopup.setContent("Hoogte niet beschikbaar");
+          elevationPopup.setContent(t("Hoogte niet beschikbaar"));
           console.error(error);
         }
       }
@@ -32,7 +32,7 @@
         const photoButton = lightboxPhotos[lightboxIndex];
         const image = photoLightbox.querySelector("img");
         image.src = photoButton.dataset.lightboxSrc;
-        image.alt = photoButton.getAttribute("aria-label") || "Foto op volledig formaat";
+        image.alt = photoButton.getAttribute("aria-label") || t("Foto op volledig formaat");
         photoLightbox.querySelector(".timeline-photo-lightbox-prev").disabled = lightboxPhotos.length < 2;
         photoLightbox.querySelector(".timeline-photo-lightbox-next").disabled = lightboxPhotos.length < 2;
       }
@@ -68,13 +68,13 @@
         if (typeof value !== "string" || !value) return "";
         const date = new Date(value.replace(" ", "T"));
         if (Number.isNaN(date.getTime())) return "";
-        return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric" }).format(date);
+        return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short", year: "numeric" }).format(date);
       }
 
       function formatAdminExpiry(unixSeconds) {
         const date = new Date(unixSeconds * 1000);
         if (Number.isNaN(date.getTime())) return "";
-        return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+        return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
       }
 
       function formatStatsDuration(seconds) {
@@ -172,7 +172,7 @@
             if (photoId) {
               const photo = photoById.get(photoId);
               return photo
-                ? `<span class="timeline-inline-photo">${timelinePhotoMarkup(photo, "Foto bij de daginformatie")}</span>`
+                ? `<span class="timeline-inline-photo">${timelinePhotoMarkup(photo, t("Foto bij de daginformatie"))}</span>`
                 : escapeHtml(marker);
             }
             if (highlightId) return highlightLinkMarkup(highlightId, innerHtml);
@@ -309,7 +309,7 @@
         const thumbnail = timelinePhotoUrl(photo, "thumbnail");
         const fullImage = timelinePhotoUrl(photo, "full");
         const groupAttribute = group ? ` data-lightbox-group="${escapeHtml(group)}"` : "";
-        const button = `<button class="timeline-photo-button" type="button" data-lightbox-src="${escapeHtml(fullImage)}"${groupAttribute} aria-label="Bekijk foto op volledig formaat: ${escapeHtml(altText)}"><img src="${escapeHtml(thumbnail)}" alt="${escapeHtml(altText)}" loading="lazy"></button>`;
+        const button = `<button class="timeline-photo-button" type="button" data-lightbox-src="${escapeHtml(fullImage)}"${groupAttribute} aria-label="${escapeHtml(t("Bekijk foto op volledig formaat: {alt}", { alt: altText }))}"><img src="${escapeHtml(thumbnail)}" alt="${escapeHtml(altText)}" loading="lazy"></button>`;
         return inline
           ? `<figure class="timeline-inline-photo">${button}</figure>`
           : button;
@@ -334,7 +334,7 @@
           if (photoId) {
             const photo = photoById.get(photoId);
             output += photo
-              ? timelinePhotoMarkup(photo, "Foto bij de daginformatie", true)
+              ? timelinePhotoMarkup(photo, t("Foto bij de daginformatie"), true)
               : escapeHtml(marker);
           } else if (highlightId) {
             output += highlightLinkMarkup(highlightId, linkifyText(innerText));
@@ -351,14 +351,14 @@
       }
 
       function categoryLabel(color) {
-        return HIGHLIGHT_CATEGORIES.find((category) => category.color === color)?.label || "Bezienswaardigheid";
+        return t(HIGHLIGHT_CATEGORIES.find((category) => category.color === color)?.label || "Bezienswaardigheid");
       }
 
       function formatCommentTimestamp(value) {
         if (typeof value !== "string" || !value) return "";
         const date = new Date(value.replace(" ", "T"));
         if (Number.isNaN(date.getTime())) return "";
-        return new Intl.DateTimeFormat("nl-NL", {
+        return new Intl.DateTimeFormat(dateLocale(), {
           day: "numeric",
           month: "short",
           hour: "2-digit",

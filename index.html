@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f2efe7">
-    <title>Armenië — reiskaart</title>
+    <title data-i18n="Armenië — reiskaart">Armenië — reiskaart</title>
     <link
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -31,7 +31,7 @@
   </head>
   <body>
     <header class="travel-hero">
-      <svg viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Zonsopgang boven de Armeense hooglanden met de berg Ararat en een wandelpad door de heuvels">
+      <svg viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" role="img" data-i18n-aria-label="Zonsopgang boven de Armeense hooglanden met de berg Ararat en een wandelpad door de heuvels" aria-label="Zonsopgang boven de Armeense hooglanden met de berg Ararat en een wandelpad door de heuvels">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#1b1a3a"/>
@@ -138,157 +138,166 @@
 
       <div class="travel-hero__inner">
         <div class="travel-hero__text">
-          <p class="travel-hero__eyebrow">Armenië · Kaukasus</p>
-          <h1 class="travel-hero__title">Joeri <span class="travel-hero__amp">&amp;</span> Bux<span class="travel-hero__goes">in Armenië</span></h1>
+          <p class="travel-hero__eyebrow" data-i18n="Armenië · Kaukasus">Armenië · Kaukasus</p>
+          <h1 class="travel-hero__title">Joeri <span class="travel-hero__amp">&amp;</span> Bux<span class="travel-hero__goes" data-i18n="in Armenië">in Armenië</span></h1>
         </div>
       </div>
     </header>
     <div class="auth-controls" aria-label="Account">
-      <button class="auth-button" id="login-open-button" type="button" aria-haspopup="dialog">Inloggen</button>
-      <button class="auth-button" id="register-header-button" type="button" aria-haspopup="dialog">Registreren</button>
+      <div class="lang-switcher" id="lang-switcher">
+        <button class="lang-switcher-toggle" id="lang-switcher-toggle" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-aria-label="Taal wijzigen" aria-label="Taal wijzigen">
+          <span class="lang-flag" aria-hidden="true">🇳🇱</span>
+        </button>
+        <div class="lang-switcher-options" id="lang-switcher-options" role="menu" hidden>
+          <button type="button" class="lang-option active" data-lang="nl" role="menuitem"><span class="lang-flag" aria-hidden="true">🇳🇱</span> Nederlands</button>
+          <button type="button" class="lang-option" data-lang="en" role="menuitem"><span class="lang-flag" aria-hidden="true">🇬🇧</span> English</button>
+        </div>
+      </div>
+      <button class="auth-button" id="login-open-button" type="button" aria-haspopup="dialog" data-i18n="Inloggen">Inloggen</button>
+      <button class="auth-button" id="register-header-button" type="button" aria-haspopup="dialog" data-i18n="Registreren">Registreren</button>
       <div class="account-menu" id="account-menu">
         <button class="current-user" id="current-user" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button>
         <div class="account-menu-options" id="account-menu-options" role="menu" hidden>
-          <button class="account-menu-item" id="admin-panel-open-button" type="button" role="menuitem">Beheerdersomgeving</button>
-          <button class="account-menu-item" id="stats-open-button" type="button" role="menuitem">Statistieken</button>
+          <button class="account-menu-item" id="admin-panel-open-button" type="button" role="menuitem" data-i18n="Beheerdersomgeving">Beheerdersomgeving</button>
+          <button class="account-menu-item" id="stats-open-button" type="button" role="menuitem" data-i18n="Statistieken">Statistieken</button>
         </div>
       </div>
-      <button class="logout-button" id="logout-button" type="button" hidden>Uitloggen</button>
+      <button class="logout-button" id="logout-button" type="button" hidden data-i18n="Uitloggen">Uitloggen</button>
     </div>
     <dialog class="login-dialog" id="login-dialog" aria-labelledby="login-heading">
       <div class="login-dialog-heading">
-        <h2 id="login-heading">Inloggen</h2>
-        <button class="login-dialog-close" id="login-close-button" type="button" aria-label="Inlogvenster sluiten">×</button>
+        <h2 id="login-heading" data-i18n="Inloggen">Inloggen</h2>
+        <button class="login-dialog-close" id="login-close-button" type="button" data-i18n-aria-label="Inlogvenster sluiten" aria-label="Inlogvenster sluiten">×</button>
       </div>
       <form class="login-form" id="login-form" hidden>
-        <label class="login-label" for="login-username">Gebruikersnaam of e-mailadres</label>
-        <input id="login-username" name="username" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam of e-mailadres" required>
-        <label class="login-label" for="shared-password">Wachtwoord</label>
+        <label class="login-label" for="login-username" data-i18n="Gebruikersnaam of e-mailadres">Gebruikersnaam of e-mailadres</label>
+        <input id="login-username" name="username" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" data-i18n-placeholder="Gebruikersnaam of e-mailadres" placeholder="Gebruikersnaam of e-mailadres" required>
+        <label class="login-label" for="shared-password" data-i18n="Wachtwoord">Wachtwoord</label>
         <div class="login-row">
           <input id="shared-password" type="password" name="password" autocomplete="current-password" required>
-          <button type="submit">Inloggen</button>
+          <button type="submit" data-i18n="Inloggen">Inloggen</button>
         </div>
-        <button class="login-link" id="forgot-password-button" type="button">Wachtwoord vergeten?</button>
-        <button class="login-link" id="register-open-button" type="button">Nog geen account? Maak er een aan</button>
+        <button class="login-link" id="forgot-password-button" type="button" data-i18n="Wachtwoord vergeten?">Wachtwoord vergeten?</button>
+        <button class="login-link" id="register-open-button" type="button" data-i18n="Nog geen account? Maak er een aan">Nog geen account? Maak er een aan</button>
         <p class="login-error" id="login-error" hidden></p>
       </form>
       <form class="login-form" id="register-form" hidden>
-        <p class="login-help">Maak een account aan om op verslagen, highlights en foto’s te reageren.</p>
-        <label class="login-label" for="register-name">Naam</label>
+        <p class="login-help" data-i18n="Maak een account aan om op verslagen, highlights en foto’s te reageren.">Maak een account aan om op verslagen, highlights en foto’s te reageren.</p>
+        <label class="login-label" for="register-name" data-i18n="Naam">Naam</label>
         <input id="register-name" name="name" type="text" maxlength="20" autocomplete="name" required>
-        <label class="login-label" for="register-email">E-mailadres</label>
+        <label class="login-label" for="register-email" data-i18n="E-mailadres">E-mailadres</label>
         <input id="register-email" name="email" type="email" maxlength="254" autocomplete="email" required>
-        <label class="login-label" for="register-password">Wachtwoord</label>
+        <label class="login-label" for="register-password" data-i18n="Wachtwoord">Wachtwoord</label>
         <input id="register-password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
-        <button type="submit">Account aanmaken</button>
+        <button type="submit" data-i18n="Account aanmaken">Account aanmaken</button>
         <p class="login-error" id="register-status" aria-live="polite" hidden></p>
-        <button class="login-link" id="register-cancel-button" type="button">Terug naar inloggen</button>
+        <button class="login-link" id="register-cancel-button" type="button" data-i18n="Terug naar inloggen">Terug naar inloggen</button>
       </form>
       <form class="login-form" id="password-reset-request-form" hidden>
-        <p class="login-help">Vul het e-mailadres van je account in. Als het bekend is, sturen we een resetlink.</p>
-        <label class="login-label" for="password-reset-email">E-mailadres</label>
+        <p class="login-help" data-i18n="Vul het e-mailadres van je account in. Als het bekend is, sturen we een resetlink.">Vul het e-mailadres van je account in. Als het bekend is, sturen we een resetlink.</p>
+        <label class="login-label" for="password-reset-email" data-i18n="E-mailadres">E-mailadres</label>
         <input id="password-reset-email" name="email" type="email" autocomplete="email" required>
-        <button type="submit">Verstuur resetlink</button>
+        <button type="submit" data-i18n="Verstuur resetlink">Verstuur resetlink</button>
         <p class="login-error" id="password-reset-request-status" aria-live="polite" hidden></p>
-        <button class="login-link" id="password-reset-cancel-button" type="button">Terug naar inloggen</button>
+        <button class="login-link" id="password-reset-cancel-button" type="button" data-i18n="Terug naar inloggen">Terug naar inloggen</button>
       </form>
       <form class="login-form" id="password-reset-form" hidden>
-        <p class="login-help">Kies een nieuw wachtwoord van minimaal 12 tekens.</p>
-        <label class="login-label" for="password-reset-new">Nieuw wachtwoord</label>
+        <p class="login-help" data-i18n="Kies een nieuw wachtwoord van minimaal 12 tekens.">Kies een nieuw wachtwoord van minimaal 12 tekens.</p>
+        <label class="login-label" for="password-reset-new" data-i18n="Nieuw wachtwoord">Nieuw wachtwoord</label>
         <input id="password-reset-new" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
-        <label class="login-label" for="password-reset-confirm">Herhaal wachtwoord</label>
+        <label class="login-label" for="password-reset-confirm" data-i18n="Herhaal wachtwoord">Herhaal wachtwoord</label>
         <input id="password-reset-confirm" name="password-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
-        <button type="submit">Wachtwoord opslaan</button>
+        <button type="submit" data-i18n="Wachtwoord opslaan">Wachtwoord opslaan</button>
         <p class="login-error" id="password-reset-status" aria-live="polite" hidden></p>
-        <button class="login-link" id="password-reset-back-button" type="button">Terug naar inloggen</button>
+        <button class="login-link" id="password-reset-back-button" type="button" data-i18n="Terug naar inloggen">Terug naar inloggen</button>
       </form>
       <form class="login-form" id="invite-accept-form" hidden>
-        <p class="login-help">Je bent uitgenodigd om Joeri en Benoit te volgen op lavashlacers.nl. Kies een wachtwoord om je account te activeren.</p>
-        <label class="login-label" for="invite-accept-password">Wachtwoord</label>
+        <p class="login-help" data-i18n="Je bent uitgenodigd om Joeri en Benoit te volgen op lavashlacers.nl. Kies een wachtwoord om je account te activeren.">Je bent uitgenodigd om Joeri en Benoit te volgen op lavashlacers.nl. Kies een wachtwoord om je account te activeren.</p>
+        <label class="login-label" for="invite-accept-password" data-i18n="Wachtwoord">Wachtwoord</label>
         <input id="invite-accept-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
-        <label class="login-label" for="invite-accept-confirm">Herhaal wachtwoord</label>
+        <label class="login-label" for="invite-accept-confirm" data-i18n="Herhaal wachtwoord">Herhaal wachtwoord</label>
         <input id="invite-accept-confirm" name="password-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
-        <button type="submit">Account activeren</button>
+        <button type="submit" data-i18n="Account activeren">Account activeren</button>
         <p class="login-error" id="invite-accept-status" aria-live="polite" hidden></p>
       </form>
     </dialog>
     <dialog class="admin-dialog" id="admin-dialog" aria-labelledby="admin-heading">
       <div class="login-dialog-heading">
-        <h2 id="admin-heading">Beheerdersomgeving</h2>
-        <button class="login-dialog-close" id="admin-close-button" type="button" aria-label="Beheerdersomgeving sluiten">×</button>
+        <h2 id="admin-heading" data-i18n="Beheerdersomgeving">Beheerdersomgeving</h2>
+        <button class="login-dialog-close" id="admin-close-button" type="button" data-i18n-aria-label="Beheerdersomgeving sluiten" aria-label="Beheerdersomgeving sluiten">×</button>
       </div>
       <p class="admin-status" id="admin-status" role="status" hidden></p>
       <section class="admin-section" aria-labelledby="admin-visibility-heading">
-        <h3 id="admin-visibility-heading">Zichtbaarheid highlights</h3>
-        <p class="login-help">Bezochte highlights (met een dagverslag) zijn altijd zichtbaar voor iedereen. Voor de andere twee categorieën kun je dat hieronder apart instellen — voor Joeri en Benoit blijft altijd alles zichtbaar.</p>
-        <label class="admin-toggle-field"><input type="checkbox" id="admin-highlights-planned-visibility-toggle"> Geplande highlights zichtbaar voor iedereen</label>
-        <p class="login-help">Highlights die aan een nog niet afgeronde reisdag gekoppeld zijn (planning).</p>
-        <label class="admin-toggle-field"><input type="checkbox" id="admin-highlights-tips-visibility-toggle"> Tips zichtbaar voor iedereen</label>
-        <p class="login-help">Highlights die aan geen enkele reisdag gekoppeld zijn.</p>
+        <h3 id="admin-visibility-heading" data-i18n="Zichtbaarheid highlights">Zichtbaarheid highlights</h3>
+        <p class="login-help" data-i18n="Bezochte highlights (met een dagverslag) zijn altijd zichtbaar voor iedereen. Voor de andere twee categorieën kun je dat hieronder apart instellen — voor Joeri en Benoit blijft altijd alles zichtbaar.">Bezochte highlights (met een dagverslag) zijn altijd zichtbaar voor iedereen. Voor de andere twee categorieën kun je dat hieronder apart instellen — voor Joeri en Benoit blijft altijd alles zichtbaar.</p>
+        <label class="admin-toggle-field"><input type="checkbox" id="admin-highlights-planned-visibility-toggle"> <span data-i18n="Geplande highlights zichtbaar voor iedereen">Geplande highlights zichtbaar voor iedereen</span></label>
+        <p class="login-help" data-i18n="Highlights die aan een nog niet afgeronde reisdag gekoppeld zijn (planning).">Highlights die aan een nog niet afgeronde reisdag gekoppeld zijn (planning).</p>
+        <label class="admin-toggle-field"><input type="checkbox" id="admin-highlights-tips-visibility-toggle"> <span data-i18n="Tips zichtbaar voor iedereen">Tips zichtbaar voor iedereen</span></label>
+        <p class="login-help" data-i18n="Highlights die aan geen enkele reisdag gekoppeld zijn.">Highlights die aan geen enkele reisdag gekoppeld zijn.</p>
       </section>
       <section class="admin-section" aria-labelledby="admin-timeline-heading">
-        <h3 id="admin-timeline-heading">Reisplanning</h3>
-        <label class="admin-toggle-field"><input type="checkbox" id="admin-planning-visibility-toggle"> Planning zichtbaar voor iedereen</label>
-        <p class="login-help">Staat dit uit, dan is het planningsblok (dagen die nog geen dagverslag hebben) alleen zichtbaar voor Joeri en Benoit.</p>
+        <h3 id="admin-timeline-heading" data-i18n="Reisplanning">Reisplanning</h3>
+        <label class="admin-toggle-field"><input type="checkbox" id="admin-planning-visibility-toggle"> <span data-i18n="Planning zichtbaar voor iedereen">Planning zichtbaar voor iedereen</span></label>
+        <p class="login-help" data-i18n="Staat dit uit, dan is het planningsblok (dagen die nog geen dagverslag hebben) alleen zichtbaar voor Joeri en Benoit.">Staat dit uit, dan is het planningsblok (dagen die nog geen dagverslag hebben) alleen zichtbaar voor Joeri en Benoit.</p>
       </section>
       <section class="admin-section" aria-labelledby="admin-admins-heading">
-        <h3 id="admin-admins-heading">Beheerders</h3>
+        <h3 id="admin-admins-heading" data-i18n="Beheerders">Beheerders</h3>
         <div class="admin-admin-list" id="admin-admin-list"></div>
       </section>
       <section class="admin-section" aria-labelledby="admin-guests-heading">
-        <h3 id="admin-guests-heading">Gastaccounts</h3>
+        <h3 id="admin-guests-heading" data-i18n="Gastaccounts">Gastaccounts</h3>
         <div class="admin-guest-list" id="admin-guest-list"></div>
       </section>
       <section class="admin-section" aria-labelledby="admin-invitations-heading">
-        <h3 id="admin-invitations-heading">Openstaande uitnodigingen</h3>
+        <h3 id="admin-invitations-heading" data-i18n="Openstaande uitnodigingen">Openstaande uitnodigingen</h3>
         <div class="admin-invitation-list" id="admin-invitation-list"></div>
       </section>
       <section class="admin-section" aria-labelledby="admin-invite-heading">
-        <h3 id="admin-invite-heading">Nieuwe gast uitnodigen</h3>
+        <h3 id="admin-invite-heading" data-i18n="Nieuwe gast uitnodigen">Nieuwe gast uitnodigen</h3>
         <form class="admin-invite-form" id="admin-invite-form">
-          <label class="login-label" for="admin-invite-name">Naam</label>
+          <label class="login-label" for="admin-invite-name" data-i18n="Naam">Naam</label>
           <input id="admin-invite-name" name="name" type="text" maxlength="20" required>
-          <label class="login-label" for="admin-invite-email">E-mailadres</label>
+          <label class="login-label" for="admin-invite-email" data-i18n="E-mailadres">E-mailadres</label>
           <input id="admin-invite-email" name="email" type="email" maxlength="254" required>
-          <button type="submit">Uitnodiging versturen</button>
+          <button type="submit" data-i18n="Uitnodiging versturen">Uitnodiging versturen</button>
           <p class="login-error" id="admin-invite-status" aria-live="polite" hidden></p>
         </form>
       </section>
     </dialog>
     <dialog class="admin-dialog" id="stats-dialog" aria-labelledby="stats-heading">
       <div class="login-dialog-heading">
-        <h2 id="stats-heading">Statistieken</h2>
-        <button class="login-dialog-close" id="stats-close-button" type="button" aria-label="Statistieken sluiten">×</button>
+        <h2 id="stats-heading" data-i18n="Statistieken">Statistieken</h2>
+        <button class="login-dialog-close" id="stats-close-button" type="button" data-i18n-aria-label="Statistieken sluiten" aria-label="Statistieken sluiten">×</button>
       </div>
       <p class="admin-status" id="stats-status" role="status" hidden></p>
       <section class="admin-section" id="stats-content" hidden>
         <div class="stats-cards" id="stats-cards"></div>
         <section class="admin-section" aria-labelledby="stats-devices-heading">
-          <h3 id="stats-devices-heading">Apparaten</h3>
+          <h3 id="stats-devices-heading" data-i18n="Apparaten">Apparaten</h3>
           <div class="stats-breakdown" id="stats-devices"></div>
         </section>
         <section class="admin-section" aria-labelledby="stats-countries-heading">
-          <h3 id="stats-countries-heading">Landen</h3>
+          <h3 id="stats-countries-heading" data-i18n="Landen">Landen</h3>
           <div class="stats-breakdown" id="stats-countries"></div>
         </section>
         <section class="admin-section" aria-labelledby="stats-pages-heading">
-          <h3 id="stats-pages-heading">Meest bekeken pagina's</h3>
+          <h3 id="stats-pages-heading" data-i18n="Meest bekeken pagina's">Meest bekeken pagina's</h3>
           <div class="stats-breakdown" id="stats-pages"></div>
         </section>
         <section class="admin-section" aria-labelledby="stats-recent-heading">
-          <h3 id="stats-recent-heading">Recente bezoeken</h3>
+          <h3 id="stats-recent-heading" data-i18n="Recente bezoeken">Recente bezoeken</h3>
           <div class="stats-table-wrap">
             <table class="stats-table">
               <thead>
                 <tr>
-                  <th>Datum</th>
-                  <th>Soort</th>
-                  <th>IP-adres</th>
-                  <th>Apparaat</th>
-                  <th>Land</th>
-                  <th>Plaats</th>
-                  <th>Paginaweergaven</th>
-                  <th>Sessieduur</th>
+                  <th data-i18n="Datum">Datum</th>
+                  <th data-i18n="Soort">Soort</th>
+                  <th data-i18n="IP-adres">IP-adres</th>
+                  <th data-i18n="Apparaat">Apparaat</th>
+                  <th data-i18n="Land">Land</th>
+                  <th data-i18n="Plaats">Plaats</th>
+                  <th data-i18n="Paginaweergaven">Paginaweergaven</th>
+                  <th data-i18n="Sessieduur">Sessieduur</th>
                 </tr>
               </thead>
               <tbody id="stats-recent-body"></tbody>
@@ -299,55 +308,55 @@
     </dialog>
     <section class="trip-intro" aria-labelledby="trip-intro-heading">
       <div class="timeline-heading">
-        <h2 id="trip-intro-heading">4 tot en met 14 december 2026: Joeri &amp; Bux gaan 11 dagen (10 nachten) los in Armenië!</h2>
+        <h2 id="trip-intro-heading" data-i18n="4 tot en met 14 december 2026: Joeri &amp; Bux gaan 11 dagen (10 nachten) los in Armenië!">4 tot en met 14 december 2026: Joeri &amp; Bux gaan 11 dagen (10 nachten) los in Armenië!</h2>
       </div>
-      <p class="timeline-intro">We vliegen op 4 december vanuit Eindhoven naar Yerevan, en keren op 14 december weer huiswaarts. Hoogtepunt onderweg: op 10 december schuiven we aan bij Ararat Armenia – NEC. Op deze site houden we alles bij: de dag-voor-dag planning, onze dagverslagen zodra we onderweg zijn, een interactieve kaart vol highlights (bezienswaardigheden, overnachtingen, eten &amp; drinken en trail routes), plus foto's en video's van het avontuur.</p>
+      <p class="timeline-intro" data-i18n="We vliegen op 4 december vanuit Eindhoven naar Yerevan, en keren op 14 december weer huiswaarts. Hoogtepunt onderweg: op 10 december schuiven we aan bij Ararat Armenia – NEC. Op deze site houden we alles bij: de dag-voor-dag planning, onze dagverslagen zodra we onderweg zijn, een interactieve kaart vol highlights (bezienswaardigheden, overnachtingen, eten &amp; drinken en trail routes), plus foto's en video's van het avontuur.">We vliegen op 4 december vanuit Eindhoven naar Yerevan, en keren op 14 december weer huiswaarts. Hoogtepunt onderweg: op 10 december schuiven we aan bij Ararat Armenia – NEC. Op deze site houden we alles bij: de dag-voor-dag planning, onze dagverslagen zodra we onderweg zijn, een interactieve kaart vol highlights (bezienswaardigheden, overnachtingen, eten &amp; drinken en trail routes), plus foto's en video's van het avontuur.</p>
       <div class="trip-intro-actions">
-        <a class="trip-intro-button" href="#trip-timeline">Dagverslagen</a>
-        <a class="trip-intro-button" href="#map-view">Kaartweergave</a>
+        <a class="trip-intro-button" href="#trip-timeline" data-i18n="Dagverslagen">Dagverslagen</a>
+        <a class="trip-intro-button" href="#map-view" data-i18n="Kaartweergave">Kaartweergave</a>
       </div>
     </section>
     <main class="app guest-mode" id="app">
       <section class="main-content">
-        <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Filters verbergen"><span aria-hidden="true">‹</span> Filters verbergen</button>
-        <section class="map-wrap" id="map-view" aria-label="Kaart van Armenië met verschillende kaartlagen">
+        <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-controls="sidebar" data-i18n-aria-label="Filters verbergen" aria-label="Filters verbergen"><span aria-hidden="true">‹</span> <span data-i18n="Filters verbergen">Filters verbergen</span></button>
+        <section class="map-wrap" id="map-view" data-i18n-aria-label="Kaart van Armenië met verschillende kaartlagen" aria-label="Kaart van Armenië met verschillende kaartlagen">
           <div id="map"></div>
-          <div class="map-label" id="map-label">ARMENIË <span aria-hidden="true">·</span> OPENSTREETMAP<small>Ctrl + scroll om in te zoomen</small></div>
+          <div class="map-label" id="map-label"><span data-i18n="ARMENIË">ARMENIË</span> <span aria-hidden="true">·</span> OPENSTREETMAP<small data-i18n="Ctrl + scroll om in te zoomen">Ctrl + scroll om in te zoomen</small></div>
           <div class="base-map-picker" id="base-map-picker">
-            <div class="base-map-options" id="base-map-options" role="radiogroup" aria-label="Kaartlagen">
+            <div class="base-map-options" id="base-map-options" role="radiogroup" data-i18n-aria-label="Kaartlagen" aria-label="Kaartlagen">
               <label class="base-map-option">
                 <input type="radio" name="base-map" value="map" checked>
                 <span class="base-map-option-preview map-preview" aria-hidden="true"></span>
-                <span>Kaart</span>
+                <span data-i18n="Kaart">Kaart</span>
               </label>
               <label class="base-map-option">
                 <input type="radio" name="base-map" value="satellite">
                 <span class="base-map-option-preview satellite-preview" aria-hidden="true"></span>
-                <span>Satelliet</span>
+                <span data-i18n="Satelliet">Satelliet</span>
               </label>
               <label class="base-map-option">
                 <input type="radio" name="base-map" value="terrain">
                 <span class="base-map-option-preview terrain-preview" aria-hidden="true"></span>
-                <span>Terrein</span>
+                <span data-i18n="Terrein">Terrein</span>
               </label>
               <label class="base-map-option">
                 <input type="radio" name="base-map" value="elevation">
                 <span class="base-map-option-preview elevation-preview" aria-hidden="true"></span>
-                <span>Hoogtemeters</span>
+                <span data-i18n="Hoogtemeters">Hoogtemeters</span>
               </label>
             </div>
             <button class="base-map-toggle" id="base-map-toggle" type="button" data-base-map="map" aria-expanded="false" aria-controls="base-map-options">
               <span class="base-map-toggle-preview" aria-hidden="true"></span>
-              <span class="base-map-toggle-label">Kaart</span>
+              <span class="base-map-toggle-label" data-i18n="Kaart">Kaart</span>
             </button>
           </div>
         </section>
-        <button class="mobile-filters-toggle" id="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="map-filters">Filters tonen</button>
+        <button class="mobile-filters-toggle" id="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="map-filters" data-i18n="Filters tonen">Filters tonen</button>
         <div class="below-map">
           <section class="timeline-section" id="trip-timeline" aria-labelledby="trip-intro-heading">
-            <p class="timeline-status" id="timeline-status" role="status">Laad de reisplanning…</p>
+            <p class="timeline-status" id="timeline-status" role="status" data-i18n="Laad de reisplanning…">Laad de reisplanning…</p>
             <div class="timeline-layout">
-              <nav class="timeline-navigation" id="timeline-navigation" aria-label="Kies een reisdag"></nav>
+              <nav class="timeline-navigation" id="timeline-navigation" data-i18n-aria-label="Kies een reisdag" aria-label="Kies een reisdag"></nav>
               <div class="timeline-day-panel" id="timeline-days" aria-live="polite"></div>
             </div>
           </section>
@@ -356,116 +365,116 @@
 
       <aside class="sidebar" id="sidebar" aria-label="Reishighlights">
         <header>
-          <p class="eyebrow">Armenië · December 2026</p>
-          <h1>Jouw plekken</h1>
-          <p class="intro">Bewaar plekken die jullie onderweg willen ontdekken.</p>
+          <p class="eyebrow" data-i18n="Armenië · December 2026">Armenië · December 2026</p>
+          <h1 data-i18n="Jouw plekken">Jouw plekken</h1>
+          <p class="intro" data-i18n="Bewaar plekken die jullie onderweg willen ontdekken.">Bewaar plekken die jullie onderweg willen ontdekken.</p>
         </header>
-        <p class="sync-status" id="sync-status" role="status">Verbinden met de gedeelde kaart…</p>
+        <p class="sync-status" id="sync-status" role="status" data-i18n="Verbinden met de gedeelde kaart…">Verbinden met de gedeelde kaart…</p>
         <button class="add-button" id="add-button" type="button">
           <span class="plus" aria-hidden="true">+</span>
-          Highlight toevoegen
+          <span data-i18n="Highlight toevoegen">Highlight toevoegen</span>
         </button>
-        <p class="hint" id="map-hint" role="status">Klik op de kaart waar je een highlight wilt zetten.</p>
+        <p class="hint" id="map-hint" role="status" data-i18n="Klik op de kaart waar je een highlight wilt zetten.">Klik op de kaart waar je een highlight wilt zetten.</p>
         <form class="editor" id="highlight-editor" hidden>
-          <h2 id="editor-heading">Nieuwe highlight</h2>
-          <label for="highlight-color">Categorie</label>
+          <h2 id="editor-heading" data-i18n="Nieuwe highlight">Nieuwe highlight</h2>
+          <label for="highlight-color" data-i18n="Categorie">Categorie</label>
           <select id="highlight-color" name="color">
-            <option value="#e67e22">Route</option>
-            <option value="#7256a5">Overnachting</option>
-            <option value="#bd694e" selected>Bezienswaardigheid</option>
-            <option value="#c9a227">Eten &amp; drinken</option>
-            <option value="#3d8290">Natuur</option>
+            <option value="#e67e22" data-i18n="Route">Route</option>
+            <option value="#7256a5" data-i18n="Overnachting">Overnachting</option>
+            <option value="#bd694e" selected data-i18n="Bezienswaardigheid">Bezienswaardigheid</option>
+            <option value="#c9a227" data-i18n="Eten &amp; drinken">Eten &amp; drinken</option>
+            <option value="#3d8290" data-i18n="Natuur">Natuur</option>
           </select>
           <div id="route-location-method" class="route-location-method" hidden>
-            <span class="route-location-method-label">Locatie bepalen via</span>
-            <div class="route-location-method-options" role="radiogroup" aria-label="Locatie bepalen via">
-              <button type="button" id="route-method-gpx" class="method-toggle" data-method="gpx" aria-pressed="true">GPX uploaden</button>
-              <button type="button" id="route-method-manual" class="method-toggle" data-method="manual" aria-pressed="false">Zoeken / handmatig plaatsen</button>
+            <span class="route-location-method-label" data-i18n="Locatie bepalen via">Locatie bepalen via</span>
+            <div class="route-location-method-options" role="radiogroup" data-i18n-aria-label="Locatie bepalen via" aria-label="Locatie bepalen via">
+              <button type="button" id="route-method-gpx" class="method-toggle" data-method="gpx" aria-pressed="true" data-i18n="GPX uploaden">GPX uploaden</button>
+              <button type="button" id="route-method-manual" class="method-toggle" data-method="manual" aria-pressed="false" data-i18n="Zoeken / handmatig plaatsen">Zoeken / handmatig plaatsen</button>
             </div>
           </div>
-          <label class="highlight-photo-field" id="route-gpx-field" hidden>GPX-track <input id="highlight-gpx-input" name="gpx" type="file" accept=".gpx,application/gpx+xml"><span class="timeline-hint">Exporteer de route of activiteit als GPX-bestand (max. 5 MB). De locatie van de highlight wordt automatisch overgenomen van de start van de track.</span><span id="highlight-gpx-preview"></span></label>
-          <label class="route-gpx-remove-field" id="route-gpx-remove-field" hidden><input id="route-gpx-remove" name="removeGpx" type="checkbox"> GPX-track verwijderen</label>
+          <label class="highlight-photo-field" id="route-gpx-field" hidden><span data-i18n="GPX-track">GPX-track</span> <input id="highlight-gpx-input" name="gpx" type="file" accept=".gpx,application/gpx+xml"><span class="timeline-hint" data-i18n="Exporteer de route of activiteit als GPX-bestand (max. 5 MB). De locatie van de highlight wordt automatisch overgenomen van de start van de track.">Exporteer de route of activiteit als GPX-bestand (max. 5 MB). De locatie van de highlight wordt automatisch overgenomen van de start van de track.</span><span id="highlight-gpx-preview"></span></label>
+          <label class="route-gpx-remove-field" id="route-gpx-remove-field" hidden><input id="route-gpx-remove" name="removeGpx" type="checkbox"> <span data-i18n="GPX-track verwijderen">GPX-track verwijderen</span></label>
           <div class="location-search" id="location-search-section">
-            <label for="location-search-input">Zoek een plek op de kaart</label>
+            <label for="location-search-input" data-i18n="Zoek een plek op de kaart">Zoek een plek op de kaart</label>
             <div class="location-search-row">
-              <input id="location-search-input" type="search" maxlength="200" placeholder="Bijv. Yerevan of Lake Sevan">
-              <button id="location-search-button" type="button">Zoek</button>
+              <input id="location-search-input" type="search" maxlength="200" data-i18n-placeholder="Bijv. Yerevan of Lake Sevan" placeholder="Bijv. Yerevan of Lake Sevan">
+              <button id="location-search-button" type="button" data-i18n="Zoek">Zoek</button>
             </div>
-            <p class="location-status" id="location-status" role="status">Zoek een plek in Armenië of kies de locatie op de kaart.</p>
+            <p class="location-status" id="location-status" role="status" data-i18n="Zoek een plek in Armenië of kies de locatie op de kaart.">Zoek een plek in Armenië of kies de locatie op de kaart.</p>
             <div class="location-results" id="location-results"></div>
-            <p class="location-attribution">Zoekgegevens © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-bijdragers</a>.</p>
-            <button class="move-button" id="move-pin-button" type="button">Locatie op kaart kiezen</button>
+            <p class="location-attribution"><span data-i18n="Zoekgegevens © ">Zoekgegevens © </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-i18n="OpenStreetMap-bijdragers">OpenStreetMap-bijdragers</a>.</p>
+            <button class="move-button" id="move-pin-button" type="button" data-i18n="Locatie op kaart kiezen">Locatie op kaart kiezen</button>
           </div>
-          <label for="highlight-name">Naam</label>
+          <label for="highlight-name" data-i18n="Naam">Naam</label>
           <input id="highlight-name" name="name" type="text" maxlength="80" required>
-          <label for="highlight-address">Adres</label>
-          <input id="highlight-address" name="address" type="text" maxlength="200" placeholder="Straat, plaats of andere locatie">
-          <label for="highlight-description">Algemene informatie</label>
-          <textarea id="highlight-description" name="description" maxlength="5000" placeholder="Algemene informatie over deze plek"></textarea>
-          <label class="highlight-photo-field">Foto’s <input id="highlight-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="timeline-hint">Maximaal 5 foto’s per highlight.</span><span class="highlight-photo-preview" id="highlight-photo-preview"></span></label>
+          <label for="highlight-address" data-i18n="Adres">Adres</label>
+          <input id="highlight-address" name="address" type="text" maxlength="200" data-i18n-placeholder="Straat, plaats of andere locatie" placeholder="Straat, plaats of andere locatie">
+          <label for="highlight-description" data-i18n="Algemene informatie">Algemene informatie</label>
+          <textarea id="highlight-description" name="description" maxlength="5000" data-i18n-placeholder="Algemene informatie over deze plek" placeholder="Algemene informatie over deze plek"></textarea>
+          <label class="highlight-photo-field"><span data-i18n="Foto’s">Foto’s</span> <input id="highlight-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="timeline-hint" data-i18n="Maximaal 5 foto’s per highlight.">Maximaal 5 foto’s per highlight.</span><span class="highlight-photo-preview" id="highlight-photo-preview"></span></label>
           <div id="route-fields" class="route-fields" hidden>
-            <label for="route-status">Status van de route</label>
+            <label for="route-status" data-i18n="Status van de route">Status van de route</label>
             <select id="route-status" name="routeStatus">
-              <option value="planned">Gepland</option>
-              <option value="completed">Voltooid</option>
+              <option value="planned" data-i18n="Gepland">Gepland</option>
+              <option value="completed" data-i18n="Voltooid">Voltooid</option>
             </select>
-            <label for="route-external-url">Link naar Strava of Komoot</label>
+            <label for="route-external-url" data-i18n="Link naar Strava of Komoot">Link naar Strava of Komoot</label>
             <input id="route-external-url" name="routeExternalUrl" type="url" maxlength="500" placeholder="https://www.komoot.com/... of https://www.strava.com/...">
           </div>
           <div class="editor-buttons">
-            <button class="delete-highlight-button" id="delete-highlight-button" type="button" hidden>Highlight verwijderen</button>
-            <button class="save-button" type="submit">Bewaren</button>
-            <button class="cancel-button" id="cancel-editor" type="button">Annuleren</button>
+            <button class="delete-highlight-button" id="delete-highlight-button" type="button" hidden data-i18n="Highlight verwijderen">Highlight verwijderen</button>
+            <button class="save-button" type="submit" data-i18n="Bewaren">Bewaren</button>
+            <button class="cancel-button" id="cancel-editor" type="button" data-i18n="Annuleren">Annuleren</button>
           </div>
         </form>
 
         <section class="map-filters" id="map-filters" aria-labelledby="map-filters-heading">
-          <h2 class="filter-heading" id="map-filters-heading">Kaartfilters</h2>
-          <div class="filter-actions" aria-label="Alle kaartfilters">
-            <button id="enable-all-filters" type="button">Alles aan</button>
-            <button id="disable-all-filters" type="button">Alles uit</button>
+          <h2 class="filter-heading" id="map-filters-heading" data-i18n="Kaartfilters">Kaartfilters</h2>
+          <div class="filter-actions" data-i18n-aria-label="Alle kaartfilters" aria-label="Alle kaartfilters">
+            <button id="enable-all-filters" type="button" data-i18n="Alles aan">Alles aan</button>
+            <button id="disable-all-filters" type="button" data-i18n="Alles uit">Alles uit</button>
           </div>
           <div class="filter-options">
-            <label class="map-filter"><input type="checkbox" data-category-filter="#e67e22" checked><span class="filter-swatch" style="background:#e67e22"></span>Route</label>
-            <label class="map-filter"><input type="checkbox" data-category-filter="#7256a5" checked><span class="filter-swatch" style="background:#7256a5"></span>Overnachting</label>
-            <label class="map-filter"><input type="checkbox" data-category-filter="#bd694e" checked><span class="filter-swatch" style="background:#bd694e"></span>Bezienswaardigheid</label>
-            <label class="map-filter"><input type="checkbox" data-category-filter="#c9a227" checked><span class="filter-swatch" style="background:#c9a227"></span>Eten &amp; drinken</label>
-            <label class="map-filter"><input type="checkbox" data-category-filter="#3d8290" checked><span class="filter-swatch" style="background:#3d8290"></span>Natuur</label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#e67e22" checked><span class="filter-swatch" style="background:#e67e22"></span><span data-i18n="Route">Route</span></label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#7256a5" checked><span class="filter-swatch" style="background:#7256a5"></span><span data-i18n="Overnachting">Overnachting</span></label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#bd694e" checked><span class="filter-swatch" style="background:#bd694e"></span><span data-i18n="Bezienswaardigheid">Bezienswaardigheid</span></label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#c9a227" checked><span class="filter-swatch" style="background:#c9a227"></span><span data-i18n="Eten &amp; drinken">Eten &amp; drinken</span></label>
+            <label class="map-filter"><input type="checkbox" data-category-filter="#3d8290" checked><span class="filter-swatch" style="background:#3d8290"></span><span data-i18n="Natuur">Natuur</span></label>
           </div>
           <div class="filter-options filter-options-visited">
-            <label class="map-filter"><input type="checkbox" data-visited-filter="visited" checked><span class="filter-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="14" r="12.5" fill="#66695e" stroke="white" stroke-width="1.5"/><path d="M8 14.5 12 18.5 20 9.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Bezocht</label>
-            <label class="map-filter"><input type="checkbox" data-visited-filter="planned" checked><span class="filter-icon" aria-hidden="true"><svg width="14" height="23" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="#66695e" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg></span>Niet bezocht</label>
+            <label class="map-filter"><input type="checkbox" data-visited-filter="visited" checked><span class="filter-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="14" r="12.5" fill="#66695e" stroke="white" stroke-width="1.5"/><path d="M8 14.5 12 18.5 20 9.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span data-i18n="Bezocht">Bezocht</span></label>
+            <label class="map-filter"><input type="checkbox" data-visited-filter="planned" checked><span class="filter-icon" aria-hidden="true"><svg width="14" height="23" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.3 12.5 41 12.5 41S25 21.3 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="#66695e" stroke="white" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4" fill="white"/></svg></span><span data-i18n="Niet bezocht">Niet bezocht</span></label>
           </div>
         </section>
 
         <section aria-labelledby="highlights-heading">
           <div class="list-heading">
-            <h2 id="highlights-heading">Jouw highlights</h2>
+            <h2 id="highlights-heading" data-i18n="Jouw highlights">Jouw highlights</h2>
             <span class="count" id="highlight-count"></span>
           </div>
-          <label class="visually-hidden" for="highlight-search">Zoek in je highlights</label>
-          <input class="highlight-search" id="highlight-search" type="search" placeholder="Zoek in je highlights…">
+          <label class="visually-hidden" for="highlight-search" data-i18n="Zoek in je highlights">Zoek in je highlights</label>
+          <input class="highlight-search" id="highlight-search" type="search" data-i18n-placeholder="Zoek in je highlights…" placeholder="Zoek in je highlights…">
           <div class="highlights" id="highlights"></div>
-          <p class="empty" id="empty-message" hidden>Er staan nog geen plekken op je lijst.</p>
+          <p class="empty" id="empty-message" hidden data-i18n="Er staan nog geen plekken op je lijst.">Er staan nog geen plekken op je lijst.</p>
         </section>
 
         <section class="helpful-links-section" aria-labelledby="helpful-links-heading">
           <div class="list-heading">
-            <h2 id="helpful-links-heading">Handige links</h2>
+            <h2 id="helpful-links-heading" data-i18n="Handige links">Handige links</h2>
           </div>
           <div class="helpful-links-list" id="helpful-links-list" aria-live="polite"></div>
-          <p class="empty" id="helpful-links-empty" hidden>Nog geen handige links toegevoegd.</p>
+          <p class="empty" id="helpful-links-empty" hidden data-i18n="Nog geen handige links toegevoegd.">Nog geen handige links toegevoegd.</p>
           <form class="helpful-link-form" id="helpful-link-form" hidden>
-            <label class="login-label" for="helpful-link-title">Naam van de link</label>
-            <input id="helpful-link-title" name="title" type="text" maxlength="120" placeholder="Bijv. Weersverwachting" required>
-            <label class="login-label" for="helpful-link-url">Website</label>
-            <input id="helpful-link-url" name="url" type="url" maxlength="2048" placeholder="https://voorbeeld.nl" required>
-            <button class="save-button" type="submit">Link toevoegen</button>
+            <label class="login-label" for="helpful-link-title" data-i18n="Naam van de link">Naam van de link</label>
+            <input id="helpful-link-title" name="title" type="text" maxlength="120" data-i18n-placeholder="Bijv. Weersverwachting" placeholder="Bijv. Weersverwachting" required>
+            <label class="login-label" for="helpful-link-url" data-i18n="Website">Website</label>
+            <input id="helpful-link-url" name="url" type="url" maxlength="2048" data-i18n-placeholder="https://voorbeeld.nl" placeholder="https://voorbeeld.nl" required>
+            <button class="save-button" type="submit" data-i18n="Link toevoegen">Link toevoegen</button>
           </form>
           <p class="helpful-links-status" id="helpful-links-status" role="status" hidden></p>
         </section>
 
-        <footer class="sidebar-footer">
+        <footer class="sidebar-footer" data-i18n="Highlights worden gedeeld via de SiteGround-database. Kaartgegevens © OpenStreetMap-bijdragers.">
           Highlights worden gedeeld via de SiteGround-database. Kaartgegevens © OpenStreetMap-bijdragers.
         </footer>
       </aside>
@@ -484,6 +493,7 @@
     ></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <script src="js/i18n.js?v=__ASSET_VERSION__"></script>
     <script src="js/state.js?v=__ASSET_VERSION__"></script>
     <script src="js/utils.js?v=__ASSET_VERSION__"></script>
     <script src="js/api-client.js?v=__ASSET_VERSION__"></script>
