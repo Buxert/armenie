@@ -9,6 +9,11 @@ DirectoryIndex index.html
   RewriteEngine On
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{SERVER_NAME}%{REQUEST_URI} [R=301,L,NE]
+
+  RewriteRule ^en/$ /en [R=301,L]
+  RewriteRule ^en$ index.html?lang=en [L,QSA]
+  RewriteRule ^nl/$ /nl [R=301,L]
+  RewriteRule ^nl$ index.html?lang=nl [L,QSA]
 </IfModule>
 
 <IfModule mod_headers.c>
