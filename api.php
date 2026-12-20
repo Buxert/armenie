@@ -350,6 +350,31 @@ function unmaskStoredContentMarkers(string $html, array $placeholders): string
 }
 
 /**
+ * Namen van de reizigers zijn eigennamen, geen te vertalen tekst: DeepL herkent "Joeri" als de
+ * getransliteerde vorm van "Yuri" en vertaalt het zo, tenzij het als translate="no" gemarkeerd is
+ * (ondersteund bij tag_handling=html). Wordt voor en na deeplTranslateText() toegepast.
+ */
+function maskProtectedNames(string $html): string
+{
+    return preg_replace('/\b(Joeri|Benoit|Bux)\b/', '<span translate="no">$1</span>', $html) ?? $html;
+}
+
+function unmaskProtectedNames(string $html): string
+{
+    return preg_replace('/<span translate="no">(Joeri|Benoit|Bux)<\/span>/', '$1', $html) ?? $html;
+}
+
+/**
+ * Herkent een al opgeslagen Engelse vertaling die van vóór maskProtectedNames() dateert, waarin
+ * DeepL "Joeri" naar "Yuri" vertaalde. Forceert dan een hervertaling zodat de cache zichzelf
+ * herstelt zodra de pagina weer in het Engels wordt bekeken.
+ */
+function hasMistranslatedProtectedName(string $html): bool
+{
+    return (bool)preg_match('/\bYuri\b/', $html);
+}
+
+/**
  * Vertaalt opgeslagen reisinhoud (highlight-omschrijving, dagplanning/dagverslag) automatisch
  * naar het Engels via DeepL. Geeft null terug (nooit een lege string) als de vertaling niet
  * lukte — de aanroeper valt dan terug op de originele Nederlandse tekst, zodat opslaan of tonen
@@ -361,10 +386,12 @@ function translateStoredHtmlToEnglish(string $html, array $config): ?string
         return '';
     }
     [$masked, $placeholders] = maskStoredContentMarkers($html);
+    $masked = maskProtectedNames($masked);
     $translated = deeplTranslateText($masked, $config);
     if ($translated === null) {
         return null;
     }
+    $translated = unmaskProtectedNames($translated);
     return unmaskStoredContentMarkers($translated, $placeholders);
 }
 
@@ -2111,7 +2138,10 @@ try {
                     if ($day[$field] === '') {
                         continue;
                     }
-                    if ($day[$enField] === null || $day[$enField] === '') {
+                    if (
+                        $day[$enField] === null || $day[$enField] === ''
+                        || hasMistranslatedProtectedName($day[$enField])
+                    ) {
                         $translated = translateStoredHtmlToEnglish($day[$field], $config);
                         if ($translated !== null && $translated !== '') {
                             $updateDayEn = $pdo->prepare("UPDATE travel_days SET {$enField} = ? WHERE day_date = ?");
@@ -2990,7 +3020,10 @@ try {
                 if ($row['description'] === '') {
                     continue;
                 }
-                if ($row['description_en'] === null || $row['description_en'] === '') {
+                if (
+                    $row['description_en'] === null || $row['description_en'] === ''
+                    || hasMistranslatedProtectedName($row['description_en'])
+                ) {
                     $translated = translateStoredHtmlToEnglish($row['description'], $config);
                     if ($translated !== null && $translated !== '') {
                         $updateDescriptionEn = $pdo->prepare('UPDATE highlights SET description_en = ? WHERE id = ?');
