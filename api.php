@@ -256,6 +256,117 @@ function guestInviteMailConfig(array $config): ?array
     return ['fromEmail' => $fromEmail, 'baseUrl' => rtrim($baseUrl, '/')];
 }
 
+function deeplTranslateText(string $html, array $config): ?string
+{
+    // Als DeepL binnen dit request al eens niet bereikbaar was of een fout gaf, niet opnieuw
+    // proberen: bij meerdere te vertalen velden in één request (bv. de highlights-lijst)
+    // voorkomt dit dat een onbereikbare DeepL-API elk veld apart laat wachten op een timeout.
+    static $unavailableThisRequest = false;
+    if ($unavailableThisRequest) {
+        return null;
+    }
+    $apiKey = $config['deepl']['api_key'] ?? null;
+    if (!is_string($apiKey) || $apiKey === '' || !function_exists('curl_init')) {
+        return null;
+    }
+    $endpoint = str_ends_with($apiKey, ':fx')
+        ? 'https://api-free.deepl.com/v2/translate'
+        : 'https://api.deepl.com/v2/translate';
+    $handle = curl_init($endpoint);
+    if ($handle === false) {
+        $unavailableThisRequest = true;
+        return null;
+    }
+    curl_setopt_array($handle, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => http_build_query([
+            'auth_key' => $apiKey,
+            'text' => $html,
+            'source_lang' => 'NL',
+            'target_lang' => 'EN-GB',
+            'tag_handling' => 'html',
+        ], '', '&', PHP_QUERY_RFC3986),
+        CURLOPT_USERAGENT => 'Armenie-reiskaart/1.0',
+    ]);
+    $responseBody = curl_exec($handle);
+    $httpStatus = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
+    curl_close($handle);
+    if (!is_string($responseBody) || $httpStatus !== 200) {
+        $unavailableThisRequest = true;
+        return null;
+    }
+    $response = json_decode($responseBody, true);
+    $translated = $response['translations'][0]['text'] ?? null;
+    return is_string($translated) ? $translated : null;
+}
+
+/**
+ * De reisinhoud bevat [[highlight:id]]...[[/highlight]] en [[photo:id]]-markers (zie
+ * storedTextMarkerPattern in js/utils.js) die letterlijk bewaard moeten blijven. DeepL
+ * laat HTML-tags ongemoeid in tag_handling=html, dus de markers worden tijdelijk naar
+ * <span class="..."> omgezet zodat alleen de omliggende tekst vertaald wordt.
+ */
+function maskStoredContentMarkers(string $html): array
+{
+    $placeholders = [];
+    $counter = 0;
+    $html = preg_replace_callback(
+        '/\[\[highlight:([A-Za-z0-9_-]{1,80})]](.*?)\[\[\/highlight]]/si',
+        function (array $matches) use (&$counter, &$placeholders): string {
+            $counter++;
+            $class = "deepl-ph-hl-{$counter}";
+            $placeholders[$class] = ['type' => 'highlight', 'id' => $matches[1]];
+            return '<span class="' . $class . '">' . $matches[2] . '</span>';
+        },
+        $html
+    ) ?? $html;
+    $html = preg_replace_callback(
+        '/\[\[photo:([a-f0-9]{32})]]/i',
+        function (array $matches) use (&$counter, &$placeholders): string {
+            $counter++;
+            $class = "deepl-ph-ph-{$counter}";
+            $placeholders[$class] = ['type' => 'photo', 'id' => $matches[1]];
+            return '<span class="' . $class . '"></span>';
+        },
+        $html
+    ) ?? $html;
+    return [$html, $placeholders];
+}
+
+function unmaskStoredContentMarkers(string $html, array $placeholders): string
+{
+    foreach ($placeholders as $class => $placeholder) {
+        $pattern = '/<span class="' . preg_quote($class, '/') . '">(.*?)<\/span>/si';
+        $replacement = $placeholder['type'] === 'highlight'
+            ? '[[highlight:' . $placeholder['id'] . ']]$1[[/highlight]]'
+            : '[[photo:' . $placeholder['id'] . ']]';
+        $html = preg_replace($pattern, $replacement, $html) ?? $html;
+    }
+    return $html;
+}
+
+/**
+ * Vertaalt opgeslagen reisinhoud (highlight-omschrijving, dagplanning/dagverslag) automatisch
+ * naar het Engels via DeepL. Geeft null terug (nooit een lege string) als de vertaling niet
+ * lukte — de aanroeper valt dan terug op de originele Nederlandse tekst, zodat opslaan of tonen
+ * van content nooit faalt op een ontbrekende of weigerende vertaal-API.
+ */
+function translateStoredHtmlToEnglish(string $html, array $config): ?string
+{
+    if (trim($html) === '') {
+        return '';
+    }
+    [$masked, $placeholders] = maskStoredContentMarkers($html);
+    $translated = deeplTranslateText($masked, $config);
+    if ($translated === null) {
+        return null;
+    }
+    return unmaskStoredContentMarkers($translated, $placeholders);
+}
+
 function sendGuestSetupEmail(array $mailConfig, string $email, string $name, string $token, string $type): bool
 {
     $setupUrl = $mailConfig['baseUrl'] . '/index.html?invite=' . rawurlencode($token);
@@ -633,6 +744,13 @@ try {
         $pdo->exec("ALTER TABLE highlights ADD COLUMN created_by VARCHAR(40) NOT NULL DEFAULT 'Benoit' AFTER description");
         $pdo->exec("UPDATE highlights SET created_by = 'Joeri' WHERE LOWER(name) LIKE '%parz lake%'");
     }
+    $highlightDescriptionEnColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'highlights' AND COLUMN_NAME = 'description_en'"
+    )->fetchColumn();
+    if ((int)$highlightDescriptionEnColumn === 0) {
+        $pdo->exec('ALTER TABLE highlights ADD COLUMN description_en TEXT NULL AFTER description');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS highlight_photos (
             id CHAR(32) NOT NULL PRIMARY KEY,
@@ -815,6 +933,16 @@ try {
     )->fetchColumn();
     if ((int)$dayAuthorColumn === 0) {
         $pdo->exec("ALTER TABLE travel_days ADD COLUMN author VARCHAR(20) NULL AFTER title");
+    }
+    $travelDaysEnColumns = $pdo->query(
+        "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'travel_days' AND COLUMN_NAME IN ('plan_en', 'report_en')"
+    )->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('plan_en', $travelDaysEnColumns, true)) {
+        $pdo->exec('ALTER TABLE travel_days ADD COLUMN plan_en TEXT NULL AFTER plan');
+    }
+    if (!in_array('report_en', $travelDaysEnColumns, true)) {
+        $pdo->exec('ALTER TABLE travel_days ADD COLUMN report_en TEXT NULL AFTER report');
     }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS travel_day_photos (
@@ -1915,8 +2043,8 @@ try {
         }
 
         $days = $pdo->query(
-            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, title, author, plan, report, day_status,
-                    plan_author, report_author
+            "SELECT DATE_FORMAT(day_date, '%Y-%m-%d') AS day_date, title, author, plan, report, plan_en, report_en,
+                    day_status, plan_author, report_author
              FROM travel_days WHERE day_date BETWEEN '2026-12-04' AND '2026-12-14'
              ORDER BY day_date"
         )->fetchAll();
@@ -1968,6 +2096,32 @@ try {
                 $days[$dayIndexes[$comment['day_date']]]['comments'][] = $comment;
             }
         }
+        if (requestLang() === 'en') {
+            foreach ($days as &$day) {
+                foreach (['plan', 'report'] as $field) {
+                    $enField = "{$field}_en";
+                    if ($day[$field] === '') {
+                        continue;
+                    }
+                    if ($day[$enField] === null || $day[$enField] === '') {
+                        $translated = translateStoredHtmlToEnglish($day[$field], $config);
+                        if ($translated !== null && $translated !== '') {
+                            $updateDayEn = $pdo->prepare("UPDATE travel_days SET {$enField} = ? WHERE day_date = ?");
+                            $updateDayEn->execute([$translated, $day['day_date']]);
+                            $day[$enField] = $translated;
+                        }
+                    }
+                    if (($day[$enField] ?? '') !== '') {
+                        $day[$field] = $day[$enField];
+                    }
+                }
+            }
+            unset($day);
+        }
+        foreach ($days as &$day) {
+            unset($day['plan_en'], $day['report_en']);
+        }
+        unset($day);
         $legacyPosts = $pdo->query(
             "SELECT post_date, title, content, author
              FROM travel_posts WHERE post_date BETWEEN '2026-12-04' AND '2026-12-14'
@@ -2353,21 +2507,35 @@ try {
             }
         }
 
+        $existingDay = $pdo->prepare('SELECT plan, report, plan_en, report_en FROM travel_days WHERE day_date = ?');
+        $existingDay->execute([$date]);
+        $existingDayRow = $existingDay->fetch();
+        $planEn = ($existingDayRow !== false && $existingDayRow['plan'] === $plan)
+            ? $existingDayRow['plan_en']
+            : translateStoredHtmlToEnglish($plan, $config);
+        $reportEn = ($existingDayRow !== false && $existingDayRow['report'] === $report)
+            ? $existingDayRow['report_en']
+            : translateStoredHtmlToEnglish($report, $config);
+
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare(
-                'INSERT INTO travel_days (day_date, plan, report, day_status, plan_author, report_author, title, author)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                'INSERT INTO travel_days
+                     (day_date, plan, report, plan_en, report_en, day_status, plan_author, report_author, title, author)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE
                      plan_author = IF(plan <> VALUES(plan), VALUES(plan_author), plan_author),
                      report_author = IF(report <> VALUES(report), VALUES(report_author), report_author),
-                     plan = VALUES(plan), report = VALUES(report), day_status = VALUES(day_status),
+                     plan = VALUES(plan), report = VALUES(report),
+                     plan_en = VALUES(plan_en), report_en = VALUES(report_en), day_status = VALUES(day_status),
                      title = VALUES(title), author = VALUES(author)'
             );
             $statement->execute([
                 $date,
                 $plan,
                 $report,
+                $planEn,
+                $reportEn,
                 $dayStatus,
                 $plan === '' ? null : $_SESSION['user'],
                 $report === '' ? null : $_SESSION['user'],
@@ -2806,10 +2974,30 @@ try {
         }
 
         $rows = $pdo->query(
-            "SELECT id, name, address, description, created_by, color, lat, lng
+            "SELECT id, name, address, description, description_en, created_by, color, lat, lng
              FROM highlights ORDER BY name"
         )->fetchAll();
+        if (requestLang() === 'en') {
+            foreach ($rows as &$row) {
+                if ($row['description'] === '') {
+                    continue;
+                }
+                if ($row['description_en'] === null || $row['description_en'] === '') {
+                    $translated = translateStoredHtmlToEnglish($row['description'], $config);
+                    if ($translated !== null && $translated !== '') {
+                        $updateDescriptionEn = $pdo->prepare('UPDATE highlights SET description_en = ? WHERE id = ?');
+                        $updateDescriptionEn->execute([$translated, $row['id']]);
+                        $row['description_en'] = $translated;
+                    }
+                }
+                if (($row['description_en'] ?? '') !== '') {
+                    $row['description'] = $row['description_en'];
+                }
+            }
+            unset($row);
+        }
         foreach ($rows as &$row) {
+            unset($row['description_en']);
             $row['photos'] = [];
         }
         unset($row);
@@ -3228,17 +3416,25 @@ try {
             respond(400, ['error' => 'Ongeldige kaartlocatie.']);
         }
 
+        $existingHighlight = $pdo->prepare('SELECT description, description_en FROM highlights WHERE id = ?');
+        $existingHighlight->execute([$id]);
+        $existingHighlightRow = $existingHighlight->fetch();
+        $descriptionEn = ($existingHighlightRow !== false && $existingHighlightRow['description'] === $description)
+            ? $existingHighlightRow['description_en']
+            : translateStoredHtmlToEnglish($description, $config);
+
         $statement = $pdo->prepare(
-            'INSERT INTO highlights (id, name, address, description, created_by, color, lat, lng)
-             VALUES (:id, :name, :address, :description, :created_by, :color, :lat, :lng)
+            'INSERT INTO highlights (id, name, address, description, description_en, created_by, color, lat, lng)
+             VALUES (:id, :name, :address, :description, :description_en, :created_by, :color, :lat, :lng)
              ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), description = VALUES(description),
-                 color = VALUES(color), lat = VALUES(lat), lng = VALUES(lng)'
+                 description_en = VALUES(description_en), color = VALUES(color), lat = VALUES(lat), lng = VALUES(lng)'
         );
         $statement->execute([
             'id' => $id,
             'name' => $name,
             'address' => $address,
             'description' => $description,
+            'description_en' => $descriptionEn,
             'created_by' => $_SESSION['user'],
             'color' => $color,
             'lat' => $lat,
