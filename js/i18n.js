@@ -1,8 +1,14 @@
       const LANG_STORAGE_KEY = "lang";
       const SUPPORTED_LANGS = ["nl", "en"];
-      let currentLang = SUPPORTED_LANGS.includes(localStorage.getItem(LANG_STORAGE_KEY))
-        ? localStorage.getItem(LANG_STORAGE_KEY)
-        : "nl";
+      const urlLang = new URLSearchParams(window.location.search).get("lang");
+      let currentLang = SUPPORTED_LANGS.includes(urlLang)
+        ? urlLang
+        : SUPPORTED_LANGS.includes(localStorage.getItem(LANG_STORAGE_KEY))
+          ? localStorage.getItem(LANG_STORAGE_KEY)
+          : "nl";
+      if (SUPPORTED_LANGS.includes(urlLang)) {
+        localStorage.setItem(LANG_STORAGE_KEY, urlLang);
+      }
       let currentLoginForm = "login";
 
       const EN_STRINGS = {
