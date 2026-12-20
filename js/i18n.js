@@ -1,12 +1,21 @@
       const LANG_STORAGE_KEY = "lang";
       const SUPPORTED_LANGS = ["nl", "en"];
-      const urlLang = new URLSearchParams(window.location.search).get("lang");
-      let currentLang = SUPPORTED_LANGS.includes(urlLang)
+      // /en en /nl worden door .htaccess intern herschreven naar index.html (geen 301), dus de
+      // browser-URL-balk (en window.location) blijft gewoon "/en"/"/nl" tonen — vandaar dat de
+      // taal uit het pad gelezen wordt, niet (alleen) uit een querystring die de browser nooit ziet.
+      const pathLangSegment = window.location.pathname.split("/").filter(Boolean)[0] || "";
+      const queryLang = new URLSearchParams(window.location.search).get("lang");
+      const urlLang = SUPPORTED_LANGS.includes(queryLang)
+        ? queryLang
+        : SUPPORTED_LANGS.includes(pathLangSegment)
+          ? pathLangSegment
+          : null;
+      let currentLang = urlLang
         ? urlLang
         : SUPPORTED_LANGS.includes(localStorage.getItem(LANG_STORAGE_KEY))
           ? localStorage.getItem(LANG_STORAGE_KEY)
           : "nl";
-      if (SUPPORTED_LANGS.includes(urlLang)) {
+      if (urlLang) {
         localStorage.setItem(LANG_STORAGE_KEY, urlLang);
       }
       let currentLoginForm = "login";
