@@ -282,8 +282,8 @@ function deeplTranslateText(string $html, array $config): ?string
         CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_TIMEOUT => 20,
         CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['Authorization: DeepL-Auth-Key ' . $apiKey],
         CURLOPT_POSTFIELDS => http_build_query([
-            'auth_key' => $apiKey,
             'text' => $html,
             'source_lang' => 'NL',
             'target_lang' => 'EN-GB',
