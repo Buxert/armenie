@@ -167,7 +167,7 @@
       const timelineStatus = document.getElementById("timeline-status");
       const photoLightbox = document.createElement("dialog");
       photoLightbox.className = "timeline-photo-lightbox";
-      photoLightbox.innerHTML = '<button class="timeline-photo-lightbox-close" type="button" aria-label="Foto sluiten">×</button><button class="timeline-photo-lightbox-nav timeline-photo-lightbox-prev" type="button" aria-label="Vorige foto">‹</button><img alt=""><button class="timeline-photo-lightbox-nav timeline-photo-lightbox-next" type="button" aria-label="Volgende foto">›</button>';
+      photoLightbox.innerHTML = `<button class="timeline-photo-lightbox-close" type="button" aria-label="${t("Foto sluiten")}">×</button><button class="timeline-photo-lightbox-nav timeline-photo-lightbox-prev" type="button" aria-label="${t("Vorige foto")}">‹</button><img alt=""><button class="timeline-photo-lightbox-nav timeline-photo-lightbox-next" type="button" aria-label="${t("Volgende foto")}">›</button>`;
       document.body.append(photoLightbox);
       let lightboxPhotos = [];
       let lightboxIndex = 0;

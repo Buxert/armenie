@@ -190,45 +190,59 @@
     // Statische vluchtgegevens (geen live tracking-API beschikbaar zonder sleutel);
     // dit is de bron van waarheid voor beide vluchten, gekozen via ?richting=heen|terug.
     const FLIGHTS = {
-        heen: {
-            title: "18:00 naar Jerevan",
-            status: "Gepland",
-            airline: "Wizz Air W6 7810",
-            fromCode: "EIN",
-            toCode: "EVN",
-            duration: "4 u, 20 m",
-            from: {
-                label: "Eindhoven · vr 4 dec",
-                timeLabel: "Gepland vertrek",
-                time: "18:00"
+        nl: {
+            heen: {
+                title: "18:00 naar Jerevan",
+                status: "Gepland",
+                airline: "Wizz Air W6 7810",
+                fromCode: "EIN",
+                toCode: "EVN",
+                duration: "4 u, 20 m",
+                from: { label: "Eindhoven · vr 4 dec", timeLabel: "Gepland vertrek", time: "18:00" },
+                to: { label: "Jerevan · za 5 dec", timeLabel: "Geplande aankomsttijd", time: "01:20" }
             },
-            to: {
-                label: "Jerevan · za 5 dec",
-                timeLabel: "Geplande aankomsttijd",
-                time: "01:20"
-            }
+            terug: {
+                title: "15:00 naar Eindhoven",
+                status: "Gepland",
+                airline: "Wizz Air W6 7809",
+                fromCode: "EVN",
+                toCode: "EIN",
+                duration: "4 u, 50 m",
+                from: { label: "Jerevan · ma 14 dec", timeLabel: "Gepland vertrek", time: "15:00" },
+                to: { label: "Eindhoven · ma 14 dec", timeLabel: "Geplande aankomsttijd", time: "16:50" }
+            },
+            loading: "Vlucht laden…",
+            terminal: "Terminal",
+            gate: "Luik"
         },
-        terug: {
-            title: "15:00 naar Eindhoven",
-            status: "Gepland",
-            airline: "Wizz Air W6 7809",
-            fromCode: "EVN",
-            toCode: "EIN",
-            duration: "4 u, 50 m",
-            from: {
-                label: "Jerevan · ma 14 dec",
-                timeLabel: "Gepland vertrek",
-                time: "15:00"
+        en: {
+            heen: {
+                title: "18:00 to Yerevan",
+                status: "Planned",
+                airline: "Wizz Air W6 7810",
+                fromCode: "EIN",
+                toCode: "EVN",
+                duration: "4h 20m",
+                from: { label: "Eindhoven · Fri Dec 4", timeLabel: "Scheduled departure", time: "18:00" },
+                to: { label: "Yerevan · Sat Dec 5", timeLabel: "Scheduled arrival", time: "01:20" }
             },
-            to: {
-                label: "Eindhoven · ma 14 dec",
-                timeLabel: "Geplande aankomsttijd",
-                time: "16:50"
-            }
+            terug: {
+                title: "15:00 to Eindhoven",
+                status: "Planned",
+                airline: "Wizz Air W6 7809",
+                fromCode: "EVN",
+                toCode: "EIN",
+                duration: "4h 50m",
+                from: { label: "Yerevan · Mon Dec 14", timeLabel: "Scheduled departure", time: "15:00" },
+                to: { label: "Eindhoven · Mon Dec 14", timeLabel: "Scheduled arrival", time: "16:50" }
+            },
+            loading: "Loading flight…",
+            terminal: "Terminal",
+            gate: "Gate"
         }
     };
 
-    function renderFlightCard(flight) {
+    function renderFlightCard(flight, strings) {
         const card = document.getElementById("flight-card");
         card.innerHTML = `
             <div class="flight-header">
@@ -254,8 +268,8 @@
                     <div class="time-label">${flight.from.timeLabel}</div>
                     <div class="time-value">${flight.from.time}</div>
                     <div class="meta-row">
-                        <div class="meta-item"><span>Terminal</span><strong>—</strong></div>
-                        <div class="meta-item"><span>Luik</span><strong>—</strong></div>
+                        <div class="meta-item"><span>${strings.terminal}</span><strong>—</strong></div>
+                        <div class="meta-item"><span>${strings.gate}</span><strong>—</strong></div>
                     </div>
                 </div>
                 <div>
@@ -263,16 +277,21 @@
                     <div class="time-label">${flight.to.timeLabel}</div>
                     <div class="time-value">${flight.to.time}</div>
                     <div class="meta-row">
-                        <div class="meta-item"><span>Terminal</span><strong>—</strong></div>
-                        <div class="meta-item"><span>Luik</span><strong>—</strong></div>
+                        <div class="meta-item"><span>${strings.terminal}</span><strong>—</strong></div>
+                        <div class="meta-item"><span>${strings.gate}</span><strong>—</strong></div>
                     </div>
                 </div>
             </div>
         `;
     }
 
-    const richting = new URLSearchParams(window.location.search).get("richting");
-    renderFlightCard(FLIGHTS[richting === "terug" ? "terug" : "heen"]);
+    const params = new URLSearchParams(window.location.search);
+    const richting = params.get("richting") === "terug" ? "terug" : "heen";
+    const lang = params.get("lang") === "en" ? "en" : "nl";
+    const strings = FLIGHTS[lang];
+    document.documentElement.lang = lang;
+    document.getElementById("flight-card").textContent = strings.loading;
+    renderFlightCard(strings[richting], strings);
 </script>
 
 </body>

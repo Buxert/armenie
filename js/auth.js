@@ -2,13 +2,13 @@
         loginForm.hidden = !serverAvailable || signedIn;
         loginOpenButton.hidden = signedIn;
         loginOpenButton.disabled = !serverAvailable;
-        loginOpenButton.title = serverAvailable ? "" : "Inloggen is niet beschikbaar zolang de database niet bereikbaar is.";
+        loginOpenButton.title = serverAvailable ? "" : t("Inloggen is niet beschikbaar zolang de database niet bereikbaar is.");
         registerHeaderButton.hidden = signedIn;
         registerHeaderButton.disabled = !serverAvailable;
-        registerHeaderButton.title = serverAvailable ? "" : "Registreren is niet beschikbaar zolang de database niet bereikbaar is.";
+        registerHeaderButton.title = serverAvailable ? "" : t("Registreren is niet beschikbaar zolang de database niet bereikbaar is.");
         logoutButton.hidden = !signedIn;
         currentUserLabel.hidden = !signedIn;
-        currentUserLabel.textContent = signedIn ? `Ingelogd als ${currentUser}.` : "";
+        currentUserLabel.textContent = signedIn ? t("Ingelogd als {user}.", { user: currentUser }) : "";
         currentUserLabel.disabled = !authenticated;
         currentUserLabel.setAttribute("aria-haspopup", authenticated ? "menu" : "false");
         if (!authenticated) {
@@ -24,7 +24,7 @@
         }
         addButton.disabled = !authenticated;
         if (!authenticated) {
-          setTimelineStatus("Openbare reisplanning met geplande en bezochte highlights.");
+          setTimelineStatus(t("Openbare reisplanning met geplande en bezochte highlights."));
         }
         document.querySelectorAll(".highlight-actions, .popup-actions").forEach((actions) => {
           actions.hidden = !authenticated;
@@ -37,18 +37,19 @@
       }
 
       function showLoginForm(form) {
+        currentLoginForm = form;
         loginForm.hidden = form !== "login";
         registerForm.hidden = form !== "register";
         passwordResetRequestForm.hidden = form !== "request";
         passwordResetForm.hidden = form !== "reset";
         inviteAcceptForm.hidden = form !== "invite";
-        loginHeading.textContent = form === "login"
+        loginHeading.textContent = t(form === "login"
           ? "Inloggen"
           : form === "register"
             ? "Account aanmaken"
             : form === "request"
               ? "Wachtwoord vergeten"
-              : form === "invite" ? "Account activeren" : "Nieuw wachtwoord";
+              : form === "invite" ? "Account activeren" : "Nieuw wachtwoord");
       }
 
       currentUserLabel.addEventListener("click", () => {
@@ -143,13 +144,13 @@
         passwordResetStatus.hidden = true;
         const password = passwordResetNew.value;
         if (password !== passwordResetConfirm.value) {
-          passwordResetStatus.textContent = "De wachtwoorden zijn niet hetzelfde.";
+          passwordResetStatus.textContent = t("De wachtwoorden zijn niet hetzelfde.");
           passwordResetStatus.className = "login-error";
           passwordResetStatus.hidden = false;
           return;
         }
         if (new TextEncoder().encode(password).length > 72) {
-          passwordResetStatus.textContent = "Het wachtwoord mag maximaal 72 bytes bevatten.";
+          passwordResetStatus.textContent = t("Het wachtwoord mag maximaal 72 bytes bevatten.");
           passwordResetStatus.className = "login-error";
           passwordResetStatus.hidden = false;
           return;
@@ -182,13 +183,13 @@
         inviteAcceptStatus.hidden = true;
         const password = inviteAcceptPassword.value;
         if (password !== inviteAcceptConfirm.value) {
-          inviteAcceptStatus.textContent = "De wachtwoorden zijn niet hetzelfde.";
+          inviteAcceptStatus.textContent = t("De wachtwoorden zijn niet hetzelfde.");
           inviteAcceptStatus.className = "login-error";
           inviteAcceptStatus.hidden = false;
           return;
         }
         if (new TextEncoder().encode(password).length > 72) {
-          inviteAcceptStatus.textContent = "Het wachtwoord mag maximaal 72 bytes bevatten.";
+          inviteAcceptStatus.textContent = t("Het wachtwoord mag maximaal 72 bytes bevatten.");
           inviteAcceptStatus.className = "login-error";
           inviteAcceptStatus.hidden = false;
           return;
@@ -214,7 +215,7 @@
           if (timelineDays.length > 0) renderTimeline();
           await refreshSharedHighlights();
           await loadTimeline();
-          setSyncStatus("Account geactiveerd. Je kunt nu reageren op de reis, highlights en foto’s.", "shared");
+          setSyncStatus(t("Account geactiveerd. Je kunt nu reageren op de reis, highlights en foto’s."), "shared");
         } catch (error) {
           inviteAcceptStatus.textContent = error.message;
           inviteAcceptStatus.className = "login-error";
@@ -243,9 +244,9 @@
           await refreshSharedHighlights();
           await loadTimeline();
           if (authenticated) await loadHelpfulLinks();
-          setSyncStatus(authenticated
+          setSyncStatus(t(authenticated
             ? "Verbonden met de gedeelde kaart."
-            : "Ingelogd. Je kunt nu reageren op de reis, highlights en foto’s.", "shared");
+            : "Ingelogd. Je kunt nu reageren op de reis, highlights en foto’s."), "shared");
         } catch (error) {
           loginError.textContent = error.message;
           loginError.hidden = false;
@@ -275,7 +276,7 @@
           if (timelineDays.length > 0) renderTimeline();
           await refreshSharedHighlights();
           await loadTimeline();
-          setSyncStatus("Account aangemaakt. Je kunt nu reageren op de reis, highlights en foto’s.", "shared");
+          setSyncStatus(t("Account aangemaakt. Je kunt nu reageren op de reis, highlights en foto’s."), "shared");
         } catch (error) {
           registerStatus.textContent = error.message;
           registerStatus.className = "login-error";
@@ -291,7 +292,7 @@
           result = await apiRequest("logout", { method: "POST", body: "{}" });
         } catch (error) {
           console.error("Uitloggen bij de gedeelde kaart is mislukt.", error);
-          setSyncStatus(`Uitloggen is mislukt: ${error.message}`, "error");
+          setSyncStatus(t("Uitloggen is mislukt: {error}", { error: error.message }), "error");
           return;
         }
         authenticated = false;
@@ -308,9 +309,9 @@
         renderHelpfulLinks();
         try {
           await Promise.all([refreshSharedHighlights(), loadTimeline()]);
-          setSyncStatus("Uitgelogd. Je ziet alleen highlights die aan een reisdag zijn gekoppeld.", "shared");
+          setSyncStatus(t("Uitgelogd. Je ziet alleen highlights die aan een reisdag zijn gekoppeld."), "shared");
         } catch (error) {
-          setSyncStatus(`De openbare reisplanning kon niet worden ververst: ${error.message}`, "error");
+          setSyncStatus(t("De openbare reisplanning kon niet worden ververst: {error}", { error: error.message }), "error");
         }
       });
 

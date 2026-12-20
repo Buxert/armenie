@@ -3,8 +3,8 @@
         (result.admins || []).forEach((admin) => {
           const item = document.createElement("div");
           item.className = "admin-admin";
-          const youSuffix = admin.username === currentUser ? " (jij)" : "";
-          item.innerHTML = `<strong>${escapeHtml(admin.username)}</strong>${escapeHtml(youSuffix)} — ${escapeHtml(admin.email || "Geen e-mailadres ingesteld")}`;
+          const youSuffix = admin.username === currentUser ? t(" (jij)") : "";
+          item.innerHTML = `<strong>${escapeHtml(admin.username)}</strong>${escapeHtml(youSuffix)} — ${escapeHtml(admin.email || t("Geen e-mailadres ingesteld"))}`;
           adminAdminList.append(item);
         });
 
@@ -15,28 +15,28 @@
           item.dataset.email = guest.email;
           const info = document.createElement("div");
           info.className = "admin-guest-info";
-          info.innerHTML = `<strong>${escapeHtml(guest.name)}</strong> · ${escapeHtml(guest.email)}<br>Aangemaakt op ${escapeHtml(formatAdminTimestamp(guest.createdAt))} · ${Number(guest.reactionCount) || 0} reacties, ${Number(guest.commentCount) || 0} opmerkingen`;
+          info.innerHTML = `<strong>${escapeHtml(guest.name)}</strong> · ${escapeHtml(guest.email)}<br>${t("Aangemaakt op {date} · {reactions} reacties, {comments} opmerkingen", { date: formatAdminTimestamp(guest.createdAt), reactions: Number(guest.reactionCount) || 0, comments: Number(guest.commentCount) || 0 })}`;
           item.append(info);
           const actions = document.createElement("div");
           actions.className = "admin-guest-actions";
-          actions.innerHTML = `<button type="button" data-edit-guest="${escapeHtml(guest.email)}">Bewerken</button><button type="button" data-delete-guest="${escapeHtml(guest.email)}">Verwijderen</button>`;
+          actions.innerHTML = `<button type="button" data-edit-guest="${escapeHtml(guest.email)}">${t("Bewerken")}</button><button type="button" data-delete-guest="${escapeHtml(guest.email)}">${t("Verwijderen")}</button>`;
           item.append(actions);
           const editForm = document.createElement("form");
           editForm.className = "admin-guest-edit-form";
           editForm.hidden = true;
-          editForm.innerHTML = `<label class="login-label">Naam<input name="name" type="text" maxlength="20" value="${escapeHtml(guest.name)}" required></label><label class="login-label">E-mailadres<input name="email" type="email" maxlength="254" value="${escapeHtml(guest.email)}" required></label><div class="admin-guest-edit-form-actions"><button type="submit">Opslaan</button><button type="button" data-cancel-edit-guest>Annuleren</button></div>`;
+          editForm.innerHTML = `<label class="login-label">${t("Naam")}<input name="name" type="text" maxlength="20" value="${escapeHtml(guest.name)}" required></label><label class="login-label">${t("E-mailadres")}<input name="email" type="email" maxlength="254" value="${escapeHtml(guest.email)}" required></label><div class="admin-guest-edit-form-actions"><button type="submit">${t("Opslaan")}</button><button type="button" data-cancel-edit-guest>${t("Annuleren")}</button></div>`;
           item.append(editForm);
           const deleteForm = document.createElement("form");
           deleteForm.className = "admin-guest-delete-form";
           deleteForm.hidden = true;
-          deleteForm.innerHTML = `<p class="login-help">Typ <strong>${escapeHtml(guest.name)}</strong> om het verwijderen te bevestigen.</p><input type="text" data-confirm-delete-name required><div class="admin-guest-delete-form-actions"><button type="submit" disabled>Definitief verwijderen</button><button type="button" data-cancel-delete-guest>Annuleren</button></div>`;
+          deleteForm.innerHTML = `<p class="login-help">${t("Typ {name} om het verwijderen te bevestigen.", { name: `<strong>${escapeHtml(guest.name)}</strong>` })}</p><input type="text" data-confirm-delete-name required><div class="admin-guest-delete-form-actions"><button type="submit" disabled>${t("Definitief verwijderen")}</button><button type="button" data-cancel-delete-guest>${t("Annuleren")}</button></div>`;
           item.append(deleteForm);
           adminGuestList.append(item);
         });
         if (!result.guests || result.guests.length === 0) {
           const empty = document.createElement("p");
           empty.className = "login-help";
-          empty.textContent = "Nog geen gastaccounts.";
+          empty.textContent = t("Nog geen gastaccounts.");
           adminGuestList.append(empty);
         }
 
@@ -47,18 +47,18 @@
           item.dataset.email = invitation.email;
           const info = document.createElement("div");
           info.className = "admin-invitation-info";
-          info.innerHTML = `<strong>${escapeHtml(invitation.name)}</strong> · ${escapeHtml(invitation.email)}<br>Verloopt op ${escapeHtml(formatAdminExpiry(invitation.expiresAt))}`;
+          info.innerHTML = `<strong>${escapeHtml(invitation.name)}</strong> · ${escapeHtml(invitation.email)}<br>${t("Verloopt op {date}", { date: formatAdminExpiry(invitation.expiresAt) })}`;
           item.append(info);
           const actions = document.createElement("div");
           actions.className = "admin-invitation-actions";
-          actions.innerHTML = `<button type="button" data-resend-invite="${escapeHtml(invitation.email)}">Opnieuw versturen</button><button type="button" data-cancel-invite="${escapeHtml(invitation.email)}">Intrekken</button>`;
+          actions.innerHTML = `<button type="button" data-resend-invite="${escapeHtml(invitation.email)}">${t("Opnieuw versturen")}</button><button type="button" data-cancel-invite="${escapeHtml(invitation.email)}">${t("Intrekken")}</button>`;
           item.append(actions);
           adminInvitationList.append(item);
         });
         if (!result.invitations || result.invitations.length === 0) {
           const empty = document.createElement("p");
           empty.className = "login-help";
-          empty.textContent = "Geen openstaande uitnodigingen.";
+          empty.textContent = t("Geen openstaande uitnodigingen.");
           adminInvitationList.append(empty);
         }
       }
@@ -105,7 +105,7 @@
           const item = document.createElement("div");
           item.className = "stats-breakdown-row";
           const label = document.createElement("span");
-          label.textContent = row[labelKey] || "Onbekend";
+          label.textContent = row[labelKey] || t("Onbekend");
           const count = document.createElement("strong");
           count.textContent = String(row.total);
           item.append(label, count);
@@ -120,12 +120,12 @@
           const result = await apiRequest("stats-summary");
           statsCards.replaceChildren();
           [
-            { value: result.totalSessions, label: "Bezoeken" },
-            { value: result.uniqueVisitors, label: "Unieke bezoekers" },
-            { value: result.newSessions, label: "Nieuwe bezoeken" },
-            { value: result.returningSessions, label: "Terugkerende bezoeken" },
-            { value: result.totalPageviews, label: "Paginaweergaven" },
-            { value: formatStatsDuration(result.avgDurationSeconds || 0), label: "Gem. sessieduur" }
+            { value: result.totalSessions, label: t("Bezoeken") },
+            { value: result.uniqueVisitors, label: t("Unieke bezoekers") },
+            { value: result.newSessions, label: t("Nieuwe bezoeken") },
+            { value: result.returningSessions, label: t("Terugkerende bezoeken") },
+            { value: result.totalPageviews, label: t("Paginaweergaven") },
+            { value: formatStatsDuration(result.avgDurationSeconds || 0), label: t("Gem. sessieduur") }
           ].forEach(({ value, label }) => {
             const card = document.createElement("div");
             card.className = "stats-card";
@@ -139,9 +139,9 @@
             statsCards.append(card);
           });
 
-          renderStatsBreakdown(statsDevices, result.deviceBreakdown || [], "device", "Nog geen apparaatgegevens.");
-          renderStatsBreakdown(statsCountries, result.countryBreakdown || [], "country", "Nog geen landgegevens.");
-          renderStatsBreakdown(statsPages, result.pageBreakdown || [], "path", "Nog geen paginagegevens.");
+          renderStatsBreakdown(statsDevices, result.deviceBreakdown || [], "device", t("Nog geen apparaatgegevens."));
+          renderStatsBreakdown(statsCountries, result.countryBreakdown || [], "country", t("Nog geen landgegevens."));
+          renderStatsBreakdown(statsPages, result.pageBreakdown || [], "path", t("Nog geen paginagegevens."));
 
           statsRecentBody.replaceChildren();
           const recentSessions = result.recentSessions || [];
@@ -150,14 +150,14 @@
             const cell = document.createElement("td");
             cell.colSpan = 8;
             cell.className = "stats-empty";
-            cell.textContent = "Nog geen bezoeken geregistreerd.";
+            cell.textContent = t("Nog geen bezoeken geregistreerd.");
             row.append(cell);
             statsRecentBody.append(row);
           } else {
             recentSessions.forEach((session) => {
               const row = document.createElement("tr");
               const dateCell = document.createElement("td");
-              dateCell.textContent = new Intl.DateTimeFormat("nl-NL", {
+              dateCell.textContent = new Intl.DateTimeFormat(dateLocale(), {
                 day: "numeric",
                 month: "short",
                 hour: "2-digit",
@@ -166,7 +166,7 @@
               const typeCell = document.createElement("td");
               const badge = document.createElement("span");
               badge.className = `stats-badge ${session.isReturning ? "returning" : "new"}`;
-              badge.textContent = session.isReturning ? "Terugkerend" : "Nieuw";
+              badge.textContent = t(session.isReturning ? "Terugkerend" : "Nieuw");
               typeCell.append(badge);
               const ipCell = document.createElement("td");
               ipCell.textContent = session.ip;
@@ -322,7 +322,7 @@
         }
         const cancelButton = event.target.closest("[data-cancel-invite]");
         if (cancelButton) {
-          if (!window.confirm("Deze uitnodiging intrekken?")) return;
+          if (!window.confirm(t("Deze uitnodiging intrekken?"))) return;
           try {
             await apiRequest("account-invite-cancel", { method: "POST", body: JSON.stringify({ email: cancelButton.dataset.cancelInvite }) });
             await loadAccounts();
@@ -344,7 +344,7 @@
             body: JSON.stringify({ name: adminInviteName.value, email: adminInviteEmail.value })
           });
           adminInviteForm.reset();
-          adminInviteStatus.textContent = "Uitnodiging verstuurd.";
+          adminInviteStatus.textContent = t("Uitnodiging verstuurd.");
           adminInviteStatus.className = "login-error success";
           adminInviteStatus.hidden = false;
           await loadAccounts();

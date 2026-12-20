@@ -33,7 +33,7 @@
           96: "Onweer met lichte hagel",
           99: "Onweer met zware hagel"
         };
-        return descriptions[code] || "Weersituatie onbekend";
+        return t(descriptions[code] || "Weersituatie onbekend");
       }
 
       function weatherIcon(code) {
@@ -68,7 +68,7 @@
         heading.className = "timeline-weather-heading";
         const headingText = document.createElement("div");
         const title = document.createElement("h4");
-        title.textContent = "Weer bij overnachtingsplek";
+        title.textContent = t("Weer bij overnachtingsplek");
         const location = document.createElement("p");
         location.className = "timeline-weather-location";
         const source = document.createElement("a");
@@ -83,7 +83,7 @@
 
         const overnight = highlights.find((highlight) => highlight.id === day.overnight_id);
         if (!overnight) {
-          location.textContent = "De opgeslagen overnachtingsplek is niet beschikbaar.";
+          location.textContent = t("De opgeslagen overnachtingsplek is niet beschikbaar.");
           return card;
         }
         title.textContent = overnightPlaceName(overnight);
@@ -91,7 +91,7 @@
         const latitude = Number(overnight.lat);
         const longitude = Number(overnight.lng);
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-          location.textContent = "Voor deze overnachtingsplek zijn geen kaartcoördinaten beschikbaar.";
+          location.textContent = t("Voor deze overnachtingsplek zijn geen kaartcoördinaten beschikbaar.");
           return card;
         }
         const coordinateKey = weatherCoordinateKey(latitude, longitude);
@@ -101,8 +101,8 @@
           message.className = "timeline-weather-message";
           const error = weatherForecastErrors.get(coordinateKey);
           message.textContent = error
-            ? `De weersverwachting is niet beschikbaar: ${error}`
-            : "Weersverwachting laden…";
+            ? t("De weersverwachting is niet beschikbaar: {error}", { error })
+            : t("Weersverwachting laden…");
           card.append(message);
           return card;
         }
@@ -114,8 +114,8 @@
           message.className = "timeline-weather-message";
           const lastForecastDate = daily?.time?.[daily.time.length - 1];
           message.textContent = lastForecastDate && day.day_date > lastForecastDate
-            ? "Voor deze datum is nog geen verwachting beschikbaar; Open-Meteo voorspelt maximaal 16 dagen vooruit."
-            : "Voor deze datum is geen weersverwachting beschikbaar.";
+            ? t("Voor deze datum is nog geen verwachting beschikbaar; Open-Meteo voorspelt maximaal 16 dagen vooruit.")
+            : t("Voor deze datum is geen weersverwachting beschikbaar.");
           card.append(message);
           return card;
         }
@@ -138,15 +138,15 @@
         conditions.className = "timeline-weather-message";
         conditions.textContent = Number.isFinite(weatherCode)
           ? weatherDescription(weatherCode)
-          : "Dagverwachting";
+          : t("Dagverwachting");
         summary.append(icon, conditions);
         card.append(summary);
 
         const periods = document.createElement("div");
         periods.className = "timeline-weather-periods";
         [
-          { label: "Minimum", values: daily.temperature_2m_min },
-          { label: "Maximum", values: daily.temperature_2m_max }
+          { label: t("Minimum"), values: daily.temperature_2m_min },
+          { label: t("Maximum"), values: daily.temperature_2m_max }
         ].forEach(({ label, values }) => {
           const rawTemperature = Array.isArray(values) ? values[forecastIndex] : null;
           const temperature = typeof rawTemperature === "number"
@@ -169,13 +169,13 @@
         } else {
           const message = document.createElement("p");
           message.className = "timeline-weather-message";
-          message.textContent = "Voor deze dag zijn nog geen temperaturen gepubliceerd.";
+          message.textContent = t("Voor deze dag zijn nog geen temperaturen gepubliceerd.");
           card.append(message);
         }
         if (weatherForecastStale.has(coordinateKey)) {
           const note = document.createElement("p");
           note.className = "timeline-weather-note";
-          note.textContent = "Open-Meteo is tijdelijk niet bereikbaar; dit is de laatst opgehaalde verwachting.";
+          note.textContent = t("Open-Meteo is tijdelijk niet bereikbaar; dit is de laatst opgehaalde verwachting.");
           card.append(note);
         }
         return card;
@@ -222,7 +222,7 @@
                 || !Array.isArray(result.forecast.daily?.time)
                 || typeof result.fetchedAt !== "number"
               ) {
-                throw new Error("De weersverwachting heeft een ongeldig formaat.");
+                throw new Error(t("De weersverwachting heeft een ongeldig formaat."));
               }
               weatherForecasts.set(coordinateKey, result.forecast);
               weatherForecastStale.delete(coordinateKey);

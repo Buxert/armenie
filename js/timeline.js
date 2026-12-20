@@ -4,12 +4,12 @@
         const button = document.createElement("button");
         button.className = "timeline-inline-photo-button";
         button.type = "button";
-        button.textContent = "Foto invoegen";
+        button.textContent = t("Foto invoegen");
         const input = document.createElement("input");
         input.className = "timeline-inline-photo-input";
         input.type = "file";
         input.accept = "image/jpeg,image/png,image/webp";
-        input.setAttribute("aria-label", "Kies een foto om in de tekst in te voegen");
+        input.setAttribute("aria-label", t("Kies een foto om in de tekst in te voegen"));
         button.addEventListener("click", () => input.click());
         input.addEventListener("change", async () => {
           const file = input.files?.[0];
@@ -34,7 +34,7 @@
             textarea.setRangeText(`${prefix}${marker}${suffix}`, cursorStart, cursorEnd, "end");
             day.photos.push({ id, legacy: false, localUrl });
             preview.innerHTML = renderTimelineText(textarea.value, day.photos);
-            setTimelineStatus("Foto ingevoegd. Bewaar de dag om de foto en tekst op te slaan.");
+            setTimelineStatus(t("Foto ingevoegd. Bewaar de dag om de foto en tekst op te slaan."));
           } catch (error) {
             setTimelineStatus(error.message, true);
           } finally {
@@ -54,7 +54,7 @@
         const toggle = document.createElement("button");
         toggle.type = "button";
         toggle.className = "activity-picker-toggle timeline-highlight-picker-toggle";
-        toggle.textContent = "Koppel aan highlight";
+        toggle.textContent = t("Koppel aan highlight");
         toggle.setAttribute("aria-expanded", "false");
         const options = document.createElement("div");
         options.className = "activity-picker-options";
@@ -64,7 +64,7 @@
           const quill = richTextEditors.get(textarea);
           const range = quill?.getSelection();
           if (!quill || !range || range.length === 0) {
-            setTimelineStatus("Selecteer eerst tekst om aan een highlight te koppelen.", true);
+            setTimelineStatus(t("Selecteer eerst tekst om aan een highlight te koppelen."), true);
             return;
           }
           storedRange = range;
@@ -78,7 +78,7 @@
         });
         highlights
           .slice()
-          .sort((first, second) => first.name.localeCompare(second.name, "nl"))
+          .sort((first, second) => first.name.localeCompare(second.name, getLang()))
           .forEach((highlight) => {
             const option = document.createElement("button");
             option.type = "button";
@@ -91,7 +91,7 @@
               quill.insertText(storedRange.index, `[[highlight:${highlight.id}]]`, "user");
               options.hidden = true;
               toggle.setAttribute("aria-expanded", "false");
-              setTimelineStatus(`Tekst gekoppeld aan highlight “${highlight.name}”.`);
+              setTimelineStatus(t("Tekst gekoppeld aan highlight “{name}”.", { name: highlight.name }));
             });
             options.append(option);
           });
@@ -107,7 +107,7 @@
       async function loadTimeline() {
         const result = await apiRequest("timeline");
         if (!Array.isArray(result.days) || result.days.length !== 11) {
-          throw new Error("De reisplanning heeft een ongeldig formaat.");
+          throw new Error(t("De reisplanning heeft een ongeldig formaat."));
         }
         timelineDays = result.days;
         planningVisibleToGuests = Boolean(result.planningVisibleToGuests);
@@ -118,15 +118,15 @@
           void loadWeatherForecast();
         }
         setTimelineStatus(authenticated
-          ? "De planning wordt gedeeld tussen Joeri en Benoit."
-          : "Openbare reisplanning met geplande en bezochte highlights.");
+          ? t("De planning wordt gedeeld tussen Joeri en Benoit.")
+          : t("Openbare reisplanning met geplande en bezochte highlights."));
       }
 
       function buildTimelineDayEntry(day, dayNumber) {
           const completed = day.day_status === "report";
           const dayEditing = authenticated && editingTimelineDays.has(day.day_date);
           const date = new Date(`${day.day_date}T12:00:00`);
-          const dateText = new Intl.DateTimeFormat("nl-NL", {
+          const dateText = new Intl.DateTimeFormat(dateLocale(), {
             weekday: "short",
             day: "numeric",
             month: "short"
@@ -136,11 +136,14 @@
           dayLink.type = "button";
           dayLink.dataset.timelineDate = day.day_date;
           dayLink.setAttribute("aria-current", day.day_date === activeTimelineDate ? "date" : "false");
-          dayLink.setAttribute("aria-label", `Dag ${dayNumber}, ${new Intl.DateTimeFormat("nl-NL", {
-            weekday: "long",
-            day: "numeric",
-            month: "long"
-          }).format(date)}`);
+          dayLink.setAttribute("aria-label", t("Dag {n}, {date}", {
+            n: dayNumber,
+            date: new Intl.DateTimeFormat(dateLocale(), {
+              weekday: "long",
+              day: "numeric",
+              month: "long"
+            }).format(date)
+          }));
           const dayLinkMarker = document.createElement("span");
           dayLinkMarker.className = "timeline-day-link-marker";
           dayLinkMarker.textContent = String(dayNumber);
@@ -163,7 +166,7 @@
           titleGroup.className = "timeline-day-title-group";
           const dateLabel = document.createElement("p");
           dateLabel.className = "timeline-day-date";
-          dateLabel.textContent = new Intl.DateTimeFormat("nl-NL", {
+          dateLabel.textContent = new Intl.DateTimeFormat(dateLocale(), {
             weekday: "long",
             day: "numeric",
             month: "long"
@@ -172,16 +175,16 @@
           title.className = "timeline-day-title";
           const titlePrefix = document.createElement("span");
           titlePrefix.className = "timeline-day-title-prefix";
-          titlePrefix.textContent = `Dag ${dayNumber}`;
+          titlePrefix.textContent = t("Dag {n}", { n: dayNumber });
           title.append(titlePrefix);
           if (dayEditing) {
             const titleInput = document.createElement("input");
             titleInput.type = "text";
             titleInput.className = "timeline-day-title-input";
             titleInput.maxLength = 100;
-            titleInput.placeholder = "Titel van deze dag (optioneel)";
+            titleInput.placeholder = t("Titel van deze dag (optioneel)");
             titleInput.value = day.title || "";
-            titleInput.setAttribute("aria-label", "Titel van deze dag");
+            titleInput.setAttribute("aria-label", t("Titel van deze dag"));
             title.append(titleInput);
           } else if (day.title) {
             const titleText = document.createElement("span");
@@ -193,7 +196,7 @@
           if (dayEditing) {
             const authorLine = document.createElement("label");
             authorLine.className = "timeline-day-author";
-            authorLine.textContent = "Geschreven door ";
+            authorLine.textContent = t("Geschreven door ");
             const authorSelect = document.createElement("select");
             authorSelect.name = "author";
             authorSelect.className = "timeline-day-author-select";
@@ -206,7 +209,7 @@
           } else if (day.author) {
             const authorLine = document.createElement("p");
             authorLine.className = "timeline-day-author";
-            authorLine.textContent = `Geschreven door ${day.author}`;
+            authorLine.textContent = t("Geschreven door {name}", { name: day.author });
             titleGroup.append(authorLine);
           }
           heading.append(titleGroup);
@@ -214,16 +217,16 @@
             const editToggleButton = document.createElement("button");
             editToggleButton.className = "timeline-edit-toggle";
             editToggleButton.type = "button";
-            editToggleButton.textContent = dayEditing ? "Opslaan" : "✎ Bewerken";
+            editToggleButton.textContent = dayEditing ? t("Opslaan") : t("✎ Bewerken");
             editToggleButton.setAttribute(
               "aria-label",
-              dayEditing ? "Wijzigingen aan deze dag bewaren" : "Deze dag bewerken"
+              dayEditing ? t("Wijzigingen aan deze dag bewaren") : t("Deze dag bewerken")
             );
             editToggleButton.addEventListener("click", async () => {
               if (dayEditing) {
                 editToggleButton.disabled = true;
                 try {
-                  setTimelineStatus("Dag wordt bewaard…");
+                  setTimelineStatus(t("Dag wordt bewaard…"));
                   await saveTimelineDay(form);
                 } catch (error) {
                   console.error("De reisdag kon niet worden bewaard.", error);
@@ -239,7 +242,7 @@
           }
           const badge = document.createElement("span");
           badge.className = "timeline-badge";
-          badge.textContent = completed ? "Dagverslag" : "Planning";
+          badge.textContent = t(completed ? "Dagverslag" : "Planning");
           heading.append(badge);
           header.append(heading);
           const weatherCard = timelineWeatherCard(day);
@@ -254,7 +257,7 @@
           if (!completed) {
             const planTitle = document.createElement("label");
             planTitle.htmlFor = `timeline-plan-${day.day_date}`;
-            planTitle.textContent = "Planning voor deze dag";
+            planTitle.textContent = t("Planning voor deze dag");
             planLabel.append(planTitle);
           }
           if (dayEditing) {
@@ -263,8 +266,8 @@
             planInput.id = `timeline-plan-${day.day_date}`;
             planInput.maxLength = 20000;
             planInput.value = day.plan || "";
-            planInput.placeholder = "Wat willen we deze dag doen?";
-            if (completed) planInput.setAttribute("aria-label", "Planning voor deze dag");
+            planInput.placeholder = t("Wat willen we deze dag doen?");
+            if (completed) planInput.setAttribute("aria-label", t("Planning voor deze dag"));
             planLabel.append(planInput);
             const preview = appendLinkedText(
               planLabel,
@@ -279,7 +282,7 @@
                 ? renderStoredText(planInput.value, day.photos || [])
                 : "";
             });
-            createRichEditor(planInput, "Wat willen we deze dag doen?", 20000);
+            createRichEditor(planInput, t("Wat willen we deze dag doen?"), 20000);
             addHighlightLinkControls(planLabel, planInput);
           } else {
             appendLinkedText(planLabel, day.plan || "", "timeline-linked-text", day.photos || []);
@@ -290,7 +293,7 @@
             reportLabel.className = "timeline-rich-field";
             const reportTitle = document.createElement("label");
             reportTitle.htmlFor = `timeline-report-${day.day_date}`;
-            reportTitle.textContent = "Dagverslag van deze dag";
+            reportTitle.textContent = t("Dagverslag van deze dag");
             reportLabel.append(reportTitle);
             if (dayEditing) {
               const reportInput = document.createElement("textarea");
@@ -298,7 +301,7 @@
               reportInput.id = `timeline-report-${day.day_date}`;
               reportInput.maxLength = 20000;
               reportInput.value = day.report || "";
-              reportInput.placeholder = "Hoe was de dag? Wat willen we onthouden?";
+              reportInput.placeholder = t("Hoe was de dag? Wat willen we onthouden?");
               reportLabel.append(reportInput);
               const preview = appendLinkedText(
                 reportLabel,
@@ -313,7 +316,7 @@
                   ? renderStoredText(reportInput.value, day.photos || [])
                   : "";
               });
-              createRichEditor(reportInput, "Hoe was de dag? Wat willen we onthouden?", 20000);
+              createRichEditor(reportInput, t("Hoe was de dag? Wat willen we onthouden?"), 20000);
               addHighlightLinkControls(reportLabel, reportInput);
             } else {
               appendLinkedText(reportLabel, day.report || "", "timeline-linked-text", day.photos || []);
@@ -324,7 +327,7 @@
             const videoField = document.createElement("div");
             videoField.className = "timeline-rich-field";
             const videoTitle = document.createElement("label");
-            videoTitle.textContent = "YouTube-video's (optioneel)";
+            videoTitle.textContent = t("YouTube-video's (optioneel)");
             videoField.append(videoTitle);
             const videoRows = document.createElement("div");
             videoRows.className = "timeline-video-rows";
@@ -341,7 +344,7 @@
               const removeButton = document.createElement("button");
               removeButton.type = "button";
               removeButton.className = "timeline-video-remove";
-              removeButton.setAttribute("aria-label", "Video verwijderen");
+              removeButton.setAttribute("aria-label", t("Video verwijderen"));
               removeButton.textContent = "×";
               removeButton.addEventListener("click", () => row.remove());
               row.append(removeButton);
@@ -357,7 +360,7 @@
             const addVideoButton = document.createElement("button");
             addVideoButton.type = "button";
             addVideoButton.className = "timeline-video-add";
-            addVideoButton.textContent = "+ Video toevoegen";
+            addVideoButton.textContent = t("+ Video toevoegen");
             addVideoButton.addEventListener("click", () => addVideoRow(""));
             videoField.append(addVideoButton);
             form.append(videoField);
@@ -369,7 +372,7 @@
               videoWrap.className = "timeline-video";
               const videoFrame = document.createElement("iframe");
               videoFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
-              videoFrame.title = `Video ${videoIndex + 1} bij ${dateLabel.textContent}`;
+              videoFrame.title = t("Video {n} bij {date}", { n: videoIndex + 1, date: dateLabel.textContent });
               videoFrame.loading = "lazy";
               videoFrame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
               videoFrame.allowFullscreen = true;
@@ -384,7 +387,7 @@
             const photoIndex = photos.children.length;
             const item = document.createElement("div");
             item.className = "timeline-photo-item";
-            item.innerHTML = timelinePhotoMarkup(photo, `Foto ${photoIndex + 1} bij ${dateLabel.textContent}`, false, `day-${day.day_date}`);
+            item.innerHTML = timelinePhotoMarkup(photo, t("Foto {n} bij {date}", { n: photoIndex + 1, date: dateLabel.textContent }), false, `day-${day.day_date}`);
             if (dayEditing && !photo.legacy) {
               const orderableCount = (day.photos || []).filter((dayPhoto) => !dayPhoto.legacy).length;
               if (orderableCount > 1) {
@@ -393,16 +396,16 @@
                 const moveBackButton = document.createElement("button");
                 moveBackButton.type = "button";
                 moveBackButton.textContent = "‹";
-                moveBackButton.title = "Foto naar voren verplaatsen";
-                moveBackButton.setAttribute("aria-label", `Foto ${photoIndex + 1} bij ${dateLabel.textContent} naar voren verplaatsen`);
+                moveBackButton.title = t("Foto naar voren verplaatsen");
+                moveBackButton.setAttribute("aria-label", t("Foto {n} bij {date} naar voren verplaatsen", { n: photoIndex + 1, date: dateLabel.textContent }));
                 moveBackButton.addEventListener("click", () => {
                   void moveTimelinePhoto(day, photo, -1);
                 });
                 const moveForwardButton = document.createElement("button");
                 moveForwardButton.type = "button";
                 moveForwardButton.textContent = "›";
-                moveForwardButton.title = "Foto naar achteren verplaatsen";
-                moveForwardButton.setAttribute("aria-label", `Foto ${photoIndex + 1} bij ${dateLabel.textContent} naar achteren verplaatsen`);
+                moveForwardButton.title = t("Foto naar achteren verplaatsen");
+                moveForwardButton.setAttribute("aria-label", t("Foto {n} bij {date} naar achteren verplaatsen", { n: photoIndex + 1, date: dateLabel.textContent }));
                 moveForwardButton.addEventListener("click", () => {
                   void moveTimelinePhoto(day, photo, 1);
                 });
@@ -415,8 +418,8 @@
               deleteButton.className = "timeline-photo-delete";
               deleteButton.type = "button";
               deleteButton.textContent = "×";
-              deleteButton.setAttribute("aria-label", `Verwijder foto ${photoIndex + 1} bij ${dateLabel.textContent}`);
-              deleteButton.title = "Foto verwijderen";
+              deleteButton.setAttribute("aria-label", t("Verwijder foto {n} bij {date}", { n: photoIndex + 1, date: dateLabel.textContent }));
+              deleteButton.title = t("Foto verwijderen");
               deleteButton.addEventListener("click", () => {
                 void deleteTimelinePhoto(day, photo, deleteButton);
               });
@@ -450,9 +453,9 @@
           (day.photos || []).forEach(appendPhotoItem);
           form.append(photos);
           const flightInfo = day.day_date === "2026-12-04"
-            ? { richting: "heen", heading: "Heenvlucht Eindhoven → Yerevan", title: "Vluchtinformatie Eindhoven naar Yerevan" }
+            ? { richting: "heen", heading: t("Heenvlucht Eindhoven → Yerevan"), title: t("Vluchtinformatie Eindhoven naar Yerevan") }
             : day.day_date === "2026-12-14"
-              ? { richting: "terug", heading: "Terugvlucht Yerevan → Eindhoven", title: "Vluchtinformatie Yerevan naar Eindhoven" }
+              ? { richting: "terug", heading: t("Terugvlucht Yerevan → Eindhoven"), title: t("Vluchtinformatie Yerevan naar Eindhoven") }
               : null;
           if (flightInfo) {
             const flightSection = document.createElement("section");
@@ -460,7 +463,7 @@
             const flightHeading = document.createElement("h4");
             flightHeading.textContent = flightInfo.heading;
             const flightFrame = document.createElement("iframe");
-            flightFrame.src = `vlucht.html?richting=${flightInfo.richting}`;
+            flightFrame.src = `vlucht.html?richting=${flightInfo.richting}&lang=${getLang()}`;
             flightFrame.title = flightInfo.title;
             flightFrame.loading = "lazy";
             flightFrame.addEventListener("load", () => {
@@ -476,16 +479,16 @@
             form.append(flightSection);
           }
           const overnightLabel = document.createElement("label");
-          overnightLabel.textContent = "Overnachtingsplek";
+          overnightLabel.textContent = t("Overnachtingsplek");
           const overnightSelect = document.createElement("select");
           let overnightEditing = !day.overnight_id;
           const noOvernightOption = document.createElement("option");
           noOvernightOption.value = "";
-          noOvernightOption.textContent = "Geen overnachting gekozen";
+          noOvernightOption.textContent = t("Geen overnachting gekozen");
           overnightSelect.append(noOvernightOption);
           highlights
             .filter((highlight) => highlight.color === "#7256a5")
-            .sort((first, second) => first.name.localeCompare(second.name, "nl"))
+            .sort((first, second) => first.name.localeCompare(second.name, getLang()))
             .forEach((highlight) => {
               const option = document.createElement("option");
               option.value = highlight.id;
@@ -504,10 +507,10 @@
           const updateOvernightControls = () => {
             overnightSelect.disabled = !dayEditing || (!!day.overnight_id && !overnightEditing);
             overnightEditButton.hidden = !dayEditing || !day.overnight_id;
-            overnightEditButton.textContent = overnightEditing ? "Gereed" : "✎ Bewerken";
+            overnightEditButton.textContent = t(overnightEditing ? "Gereed" : "✎ Bewerken");
             overnightEditButton.setAttribute(
               "aria-label",
-              overnightEditing ? "Overnachtingsplek bewerken afronden" : "Overnachtingsplek bewerken"
+              t(overnightEditing ? "Overnachtingsplek bewerken afronden" : "Overnachtingsplek bewerken")
             );
           };
           updateOvernightControls();
@@ -528,7 +531,7 @@
           overnightMapLink.dataset.openOvernightHighlight = day.overnight_id || "";
           const selectedOvernight = highlights.find((highlight) => highlight.id === day.overnight_id);
           overnightMapLink.textContent = selectedOvernight
-            ? `Toon ${selectedOvernight.name} op de kaart`
+            ? t("Toon {name} op de kaart", { name: selectedOvernight.name })
             : "";
           overnightMapLink.addEventListener("click", () => {
             if (overnightMapLink.dataset.openOvernightHighlight) {
@@ -556,9 +559,9 @@
               const highlight = highlights.find((item) => item.id === selectedId);
               overnightMapLink.hidden = !highlight;
               overnightMapLink.dataset.openOvernightHighlight = highlight?.id || "";
-              overnightMapLink.textContent = highlight ? `Toon ${highlight.name} op de kaart` : "";
+              overnightMapLink.textContent = highlight ? t("Toon {name} op de kaart", { name: highlight.name }) : "";
               updateOvernightControls();
-              setTimelineStatus(selectedId ? "Overnachtingsplek opgeslagen." : "Overnachtingsplek verwijderd.");
+              setTimelineStatus(t(selectedId ? "Overnachtingsplek opgeslagen." : "Overnachtingsplek verwijderd."));
             } catch (error) {
               overnightSelect.value = previousId;
               updateOvernightControls();
@@ -575,16 +578,16 @@
             publicOvernight.className = "activity-field";
             const publicOvernightHeading = document.createElement("span");
             publicOvernightHeading.className = "activity-field-heading";
-            publicOvernightHeading.textContent = "Overnachtingsplek";
+            publicOvernightHeading.textContent = t("Overnachtingsplek");
             publicOvernight.append(publicOvernightHeading);
             const link = document.createElement("button");
             link.className = "timeline-public-highlight";
             link.type = "button";
-            link.setAttribute("aria-label", `Toon ${selectedOvernight.name} op de kaart`);
+            link.setAttribute("aria-label", t("Toon {name} op de kaart", { name: selectedOvernight.name }));
             const name = document.createElement("span");
             name.textContent = selectedOvernight.name;
             const category = document.createElement("small");
-            category.textContent = "Overnachting";
+            category.textContent = t("Overnachting");
             link.append(name, category);
             link.addEventListener("click", () => openHighlightOnMap(selectedOvernight.id));
             publicOvernight.append(link);
@@ -595,7 +598,7 @@
           activityLabel.className = "activity-field";
           const activityHeading = document.createElement("span");
           activityHeading.className = "activity-field-heading";
-          activityHeading.textContent = "Activiteiten en bezienswaardigheden";
+          activityHeading.textContent = t("Activiteiten en bezienswaardigheden");
           const activityPicker = document.createElement("div");
           activityPicker.className = "activity-picker";
           const activityToggle = document.createElement("button");
@@ -603,7 +606,7 @@
           activityToggle.type = "button";
           activityToggle.disabled = !dayEditing;
           activityToggle.setAttribute("aria-expanded", "false");
-          activityToggle.setAttribute("aria-label", "Selecteer activiteiten en bezienswaardigheden");
+          activityToggle.setAttribute("aria-label", t("Selecteer activiteiten en bezienswaardigheden"));
           const activitySummary = document.createElement("span");
           activitySummary.className = "activity-picker-summary";
           const activityArrow = document.createElement("span");
@@ -620,7 +623,7 @@
           const selectedActivityNames = [];
           highlights
             .filter((highlight) => highlight.color !== "#7256a5")
-            .sort((first, second) => first.name.localeCompare(second.name, "nl"))
+            .sort((first, second) => first.name.localeCompare(second.name, getLang()))
             .forEach((highlight) => {
               const optionLabel = document.createElement("label");
               optionLabel.className = "activity-picker-option";
@@ -634,8 +637,8 @@
                 const selectedNames = Array.from(activityOptions.querySelectorAll('input[name="activity_ids"]:checked'))
                   .map((input) => input.dataset.name);
                 activitySummary.textContent = selectedNames.length
-                  ? `${selectedNames.length} geselecteerd: ${selectedNames.join(", ")}`
-                  : "Geen activiteiten geselecteerd";
+                  ? t("{count} geselecteerd: {names}", { count: selectedNames.length, names: selectedNames.join(", ") })
+                  : t("Geen activiteiten geselecteerd");
               });
               checkbox.dataset.name = highlight.name;
               if (checkbox.checked) selectedActivityNames.push(highlight.name);
@@ -645,10 +648,10 @@
               activityOptions.append(optionLabel);
             });
           activitySummary.textContent = selectedActivityNames.length
-            ? `${selectedActivityNames.length} geselecteerd: ${selectedActivityNames.join(", ")}`
+            ? t("{count} geselecteerd: {names}", { count: selectedActivityNames.length, names: selectedActivityNames.join(", ") })
             : highlights.some((highlight) => highlight.color !== "#7256a5")
-              ? "Geen activiteiten geselecteerd"
-              : "Voeg eerst highlights toe";
+              ? t("Geen activiteiten geselecteerd")
+              : t("Voeg eerst highlights toe");
           activityToggle.addEventListener("click", () => {
             const isOpening = activityOptions.hidden;
             timelineContainer.querySelectorAll(".activity-picker-options").forEach((options) => {
@@ -675,7 +678,7 @@
                 const link = document.createElement("button");
                 link.className = "timeline-public-highlight";
                 link.type = "button";
-                link.setAttribute("aria-label", `Toon ${highlight.name} op de kaart`);
+                link.setAttribute("aria-label", t("Toon {name} op de kaart", { name: highlight.name }));
                 const name = document.createElement("span");
                 name.textContent = highlight.name;
                 const category = document.createElement("small");
@@ -691,7 +694,7 @@
 
           if (dayEditing) {
             const photoLabel = document.createElement("label");
-            photoLabel.textContent = "Foto’s";
+            photoLabel.textContent = t("Foto’s");
             const photoInput = document.createElement("input");
             photoInput.name = "photos";
             photoInput.type = "file";
@@ -709,21 +712,21 @@
               const files = Array.from(photoInput.files || []);
               photoInput.value = "";
               if (!files.length) {
-                setPhotoUploadStatus("Geen foto geselecteerd.");
+                setPhotoUploadStatus(t("Geen foto geselecteerd."));
                 return;
               }
               photoInput.disabled = true;
-              setPhotoUploadStatus(`${files.length === 1 ? "Foto" : "Foto’s"} wordt geüpload…`);
+              setPhotoUploadStatus(files.length === 1 ? t("Foto wordt geüpload…") : t("Foto's worden geüpload…"));
               try {
                 for (const [index, file] of files.entries()) {
-                  setPhotoUploadStatus(`Foto ${index + 1} van ${files.length} wordt verwerkt (${file.name})…`);
+                  setPhotoUploadStatus(t("Foto {n} van {total} wordt verwerkt ({filename})…", { n: index + 1, total: files.length, filename: file.name }));
                   const photoBlobs = await compressTimelinePhoto(file);
                   const photo = { id: newPhotoId(), ...photoBlobs, legacy: false };
                   await uploadTimelinePhoto(day.day_date, photo);
                   day.photos.push({ id: photo.id, legacy: false });
                   appendPhotoItem({ id: photo.id, legacy: false });
                 }
-                setPhotoUploadStatus(`${files.length === 1 ? "Foto" : "Foto’s"} toegevoegd.`);
+                setPhotoUploadStatus(files.length === 1 ? t("Foto toegevoegd.") : t("Foto's toegevoegd."));
               } catch (error) {
                 setPhotoUploadStatus(error.message, true);
               } finally {
@@ -734,7 +737,7 @@
             form.append(photoLabel);
             const photoHelp = document.createElement("p");
             photoHelp.className = "timeline-hint";
-            photoHelp.textContent = "Foto’s worden direct na selecteren geüpload en verkleind.";
+            photoHelp.textContent = t("Foto’s worden direct na selecteren geüpload en verkleind.");
             form.append(photoHelp);
             form.append(photoUploadStatus);
 
@@ -743,19 +746,19 @@
             const saveButton = document.createElement("button");
             saveButton.className = "timeline-save";
             saveButton.type = "submit";
-            saveButton.textContent = "Opslaan";
+            saveButton.textContent = t("Opslaan");
             const statusButton = document.createElement("button");
             statusButton.className = "timeline-status-toggle";
             statusButton.type = "button";
             statusButton.dataset.toggleDayStatus = day.day_date;
-            statusButton.textContent = completed ? "Terug naar planning" : "Zet om naar dagverslag";
+            statusButton.textContent = t(completed ? "Terug naar planning" : "Zet om naar dagverslag");
             formActions.append(saveButton, statusButton);
             form.append(formActions);
           }
           const commentsSection = document.createElement("section");
           commentsSection.className = "timeline-comments";
           const commentsHeading = document.createElement("h4");
-          commentsHeading.textContent = "Opmerkingen over deze dag";
+          commentsHeading.textContent = t("Opmerkingen over deze dag");
           const commentsList = document.createElement("div");
           commentsList.className = "timeline-comment-list";
           const comments = Array.isArray(day.comments) ? day.comments : [];
@@ -764,7 +767,7 @@
           } else {
             const emptyComments = document.createElement("p");
             emptyComments.className = "timeline-hint";
-            emptyComments.textContent = "Nog geen opmerkingen.";
+            emptyComments.textContent = t("Nog geen opmerkingen.");
             commentsList.append(emptyComments);
           }
           commentsSection.append(commentsHeading, commentsList);
@@ -772,7 +775,7 @@
             const commentForm = document.createElement("form");
             commentForm.className = "timeline-comment-form";
             commentForm.dataset.date = day.day_date;
-            commentForm.innerHTML = '<label>Opmerking toevoegen<textarea name="content" maxlength="1000" placeholder="Reageer op de planning of het dagverslag…" required></textarea></label><button type="submit">Opmerking plaatsen</button>';
+            commentForm.innerHTML = `<label>${t("Opmerking toevoegen")}<textarea name="content" maxlength="1000" placeholder="${t("Reageer op de planning of het dagverslag…")}" required></textarea></label><button type="submit">${t("Opmerking plaatsen")}</button>`;
             commentsSection.append(commentForm);
           }
           const reactions = document.createElement("div");
@@ -803,7 +806,7 @@
           if (!group.days.length) return;
           const heading = document.createElement("h3");
           heading.className = "timeline-block-heading";
-          heading.textContent = group.label;
+          heading.textContent = t(group.label);
           timelineContainer.append(heading);
           group.days.forEach((day) => {
             const dayNumber = timelineDays.indexOf(day) + 1;
@@ -817,10 +820,10 @@
 
       async function compressTimelinePhoto(file) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-          throw new Error(`${file.name}: kies een JPG-, PNG- of WebP-foto.`);
+          throw new Error(t("{filename}: kies een JPG-, PNG- of WebP-foto.", { filename: file.name }));
         }
         if (file.size > 20000000) {
-          throw new Error(`${file.name}: het originele bestand is groter dan 20 MB.`);
+          throw new Error(t("{filename}: het originele bestand is groter dan 20 MB.", { filename: file.name }));
         }
         const bitmap = await createImageBitmap(file);
         try {
@@ -829,7 +832,7 @@
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
           canvas.height = Math.max(1, Math.round(bitmap.height * scale));
           const context = canvas.getContext("2d");
-          if (!context) throw new Error("Foto’s verkleinen wordt niet ondersteund in deze browser.");
+          if (!context) throw new Error(t("Foto’s verkleinen wordt niet ondersteund in deze browser."));
           context.fillStyle = "#fff";
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -838,7 +841,7 @@
           thumbnailCanvas.width = Math.max(1, Math.round(bitmap.width * thumbnailScale));
           thumbnailCanvas.height = Math.max(1, Math.round(bitmap.height * thumbnailScale));
           const thumbnailContext = thumbnailCanvas.getContext("2d");
-          if (!thumbnailContext) throw new Error("Foto’s verkleinen wordt niet ondersteund in deze browser.");
+          if (!thumbnailContext) throw new Error(t("Foto’s verkleinen wordt niet ondersteund in deze browser."));
           thumbnailContext.fillStyle = "#fff";
           thumbnailContext.fillRect(0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
           thumbnailContext.drawImage(bitmap, 0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
@@ -849,12 +852,12 @@
                 thumbnailCanvas.toBlob(resolve, "image/jpeg", 0.72)
               );
               if (!thumbnail || thumbnail.size > 524288) {
-                throw new Error(`${file.name}: de kleinere voorbeeldfoto kon niet worden gemaakt.`);
+                throw new Error(t("{filename}: de kleinere voorbeeldfoto kon niet worden gemaakt.", { filename: file.name }));
               }
               return { blob, thumbnail };
             }
           }
-          throw new Error(`${file.name}: kies een kleinere foto.`);
+          throw new Error(t("{filename}: kies een kleinere foto.", { filename: file.name }));
         } finally {
           bitmap.close();
         }
@@ -870,7 +873,7 @@
       }
 
       async function deleteTimelinePhoto(day, photo, button) {
-        if (!authenticated || !window.confirm("Wil je deze foto definitief verwijderen?")) return;
+        if (!authenticated || !window.confirm(t("Wil je deze foto definitief verwijderen?"))) return;
         button.disabled = true;
         try {
           const result = await apiRequest("timeline-photo-delete", {
@@ -878,7 +881,7 @@
             body: JSON.stringify({ id: photo.id, legacy: photo.legacy === true })
           });
           if (result.date !== day.day_date) {
-            throw new Error("De foto hoort niet bij deze reisdag.");
+            throw new Error(t("De foto hoort niet bij deze reisdag."));
           }
           day.photos = day.photos.filter((item) =>
             item.id !== photo.id || (item.legacy === true) !== (photo.legacy === true)
@@ -898,7 +901,7 @@
               : "";
           });
           button.closest(".timeline-photo-item")?.remove();
-          setTimelineStatus("Foto verwijderd.");
+          setTimelineStatus(t("Foto verwijderd."));
         } catch (error) {
           button.disabled = false;
           setTimelineStatus(error.message, true);
@@ -931,7 +934,7 @@
           typeof overnightId !== "string" ||
           activityIds.some((activityId) => typeof activityId !== "string")
         ) {
-          throw new Error("Vul geldige tekst in voor planning en reisverslag.");
+          throw new Error(t("Vul geldige tekst in voor planning en reisverslag."));
         }
         const pendingInlinePhotos = form.pendingInlinePhotos || [];
         const button = form.querySelector(".timeline-save");
@@ -959,7 +962,7 @@
           editingTimelineDays.delete(date);
           await loadTimeline();
           pendingInlinePhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
-          setTimelineStatus("Planning, dagverslag en foto’s zijn bewaard.");
+          setTimelineStatus(t("Planning, dagverslag en foto’s zijn bewaard."));
         } finally {
           button.disabled = false;
           if (statusButton) statusButton.disabled = false;
@@ -1022,9 +1025,9 @@
         button.disabled = true;
         try {
           await saveTimelineDay(form);
-          setTimelineStatus(nextStatus === "report"
+          setTimelineStatus(t(nextStatus === "report"
             ? "Dag omgezet naar dagverslag."
-            : "Dag teruggezet naar planning.");
+            : "Dag teruggezet naar planning."));
         } catch (error) {
           form.dataset.dayStatus = currentStatus;
           setTimelineStatus(error.message, true);
@@ -1048,7 +1051,7 @@
               body: JSON.stringify({ date: commentForm.dataset.date, content })
             });
             await loadTimeline();
-            setTimelineStatus("Opmerking geplaatst.");
+            setTimelineStatus(t("Opmerking geplaatst."));
           } catch (error) {
             setTimelineStatus(error.message, true);
             submitButton.disabled = false;
@@ -1060,7 +1063,7 @@
         event.preventDefault();
         if (!authenticated) return;
         try {
-          setTimelineStatus("Dag wordt bewaard…");
+          setTimelineStatus(t("Dag wordt bewaard…"));
           await saveTimelineDay(form);
         } catch (error) {
           console.error("De reisdag kon niet worden bewaard.", error);

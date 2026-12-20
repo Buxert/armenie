@@ -28,6 +28,7 @@
         if (options.body && csrfToken) headers["X-CSRF-Token"] = csrfToken;
         const url = new URL("api.php", window.location.href);
         url.searchParams.set("action", action);
+        url.searchParams.set("lang", getLang());
         Object.entries(query).forEach(([key, value]) => url.searchParams.set(key, String(value)));
         const response = await fetch(url.toString(), {
           credentials: "same-origin",
@@ -36,7 +37,7 @@
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
-          const error = new Error(result.error || `Serverfout (${response.status})`);
+          const error = new Error(result.error || t("Serverfout ({status})", { status: response.status }));
           error.status = response.status;
           throw error;
         }
