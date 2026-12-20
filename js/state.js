@@ -95,6 +95,9 @@
       const routeTrackLayer = L.featureGroup().addTo(map);
       const routeTrackCache = new Map();
       const routeTrackLoading = new Set();
+      const myLocationLayer = L.layerGroup().addTo(map);
+      let myLocationWatchId = null;
+      let myLocationFirstFix = true;
       let suppressNextMapClick = false;
       const locationSearchInput = document.getElementById("location-search-input");
       const locationSearchButton = document.getElementById("location-search-button");
@@ -160,6 +163,7 @@
       const visitedFilters = [...document.querySelectorAll("[data-visited-filter]")];
       const baseMapInputs = [...document.querySelectorAll('input[name="base-map"]')];
       const mapLabel = document.getElementById("map-label");
+      const mapLocateStatus = document.getElementById("map-locate-status");
       const baseMapPicker = document.getElementById("base-map-picker");
       const baseMapToggle = document.getElementById("base-map-toggle");
       const timelineNavigation = document.getElementById("timeline-navigation");

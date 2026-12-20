@@ -327,12 +327,20 @@
         "Kon de GPX-track niet lezen; kies de locatie handmatig.": "Could not read the GPX track; choose the location manually.",
         "Bestaande highlightfoto {n}": "Existing highlight photo {n}",
         "Nieuwe foto {n}": "New photo {n}",
+        "Versleep highlightfoto {n} om de volgorde te wijzigen": "Drag highlight photo {n} to reorder",
         "Verwijder highlightfoto {n}": "Delete highlight photo {n}",
         "Per highlight kun je maximaal 5 foto’s toevoegen.": "You can add a maximum of 5 photos per highlight.",
         "Wil je deze highlightfoto definitief verwijderen?": "Do you want to permanently delete this highlight photo?",
         "Foto verwijderd.": "Photo deleted.",
         "Volledig scherm": "Full screen",
         "Volledig scherm verlaten": "Exit full screen",
+        "Mijn locatie tonen": "Show my location",
+        "Mijn locatie verbergen": "Hide my location",
+        "Je locatie wordt bepaald…": "Determining your location…",
+        "Locatietoegang geweigerd. Sta locatietoegang toe in je browser- of telefooninstellingen.": "Location access denied. Allow location access in your browser or phone settings.",
+        "Het ophalen van je locatie duurde te lang. Probeer het opnieuw.": "Getting your location took too long. Please try again.",
+        "Je locatie kon niet worden bepaald.": "Your location could not be determined.",
+        "Locatiebepaling wordt niet ondersteund door deze browser.": "Location detection is not supported by this browser.",
         "Geen highlights binnen deze filters.": "No highlights match these filters.",
         "Geen highlights gevonden voor deze zoekopdracht.": "No highlights found for this search.",
         "Toegevoegd door {name}": "Added by {name}",
@@ -393,10 +401,8 @@
         "+ Video toevoegen": "+ Add video",
         "Video {n} bij {date}": "Video {n} on {date}",
         "Foto {n} bij {date}": "Photo {n} on {date}",
-        "Foto {n} bij {date} naar voren verplaatsen": "Move photo {n} on {date} earlier",
-        "Foto naar voren verplaatsen": "Move photo earlier",
-        "Foto {n} bij {date} naar achteren verplaatsen": "Move photo {n} on {date} later",
-        "Foto naar achteren verplaatsen": "Move photo later",
+        "Sleep om de volgorde te wijzigen": "Drag to reorder",
+        "Versleep foto {n} bij {date} om de volgorde te wijzigen": "Drag photo {n} on {date} to reorder",
         "Verwijder foto {n} bij {date}": "Delete photo {n} on {date}",
         "Foto verwijderen": "Delete photo",
         "Heenvlucht Eindhoven → Yerevan": "Outbound flight Eindhoven → Yerevan",
@@ -498,6 +504,13 @@
         }
         currentLang = lang;
         localStorage.setItem(LANG_STORAGE_KEY, lang);
+        const newPath = lang === "en" ? "/en" : "/";
+        if (window.location.pathname !== newPath) {
+          const params = new URLSearchParams(window.location.search);
+          params.delete("lang");
+          const search = params.toString();
+          window.history.replaceState(null, "", `${newPath}${search ? `?${search}` : ""}${window.location.hash}`);
+        }
         applyStaticTranslations();
         updateLangSwitcherUI();
         const options = document.getElementById("lang-switcher-options");

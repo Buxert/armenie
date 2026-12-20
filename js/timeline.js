@@ -391,26 +391,15 @@
             if (dayEditing && !photo.legacy) {
               const orderableCount = (day.photos || []).filter((dayPhoto) => !dayPhoto.legacy).length;
               if (orderableCount > 1) {
-                const moveControls = document.createElement("div");
-                moveControls.className = "timeline-photo-move";
-                const moveBackButton = document.createElement("button");
-                moveBackButton.type = "button";
-                moveBackButton.textContent = "‹";
-                moveBackButton.title = t("Foto naar voren verplaatsen");
-                moveBackButton.setAttribute("aria-label", t("Foto {n} bij {date} naar voren verplaatsen", { n: photoIndex + 1, date: dateLabel.textContent }));
-                moveBackButton.addEventListener("click", () => {
-                  void moveTimelinePhoto(day, photo, -1);
-                });
-                const moveForwardButton = document.createElement("button");
-                moveForwardButton.type = "button";
-                moveForwardButton.textContent = "›";
-                moveForwardButton.title = t("Foto naar achteren verplaatsen");
-                moveForwardButton.setAttribute("aria-label", t("Foto {n} bij {date} naar achteren verplaatsen", { n: photoIndex + 1, date: dateLabel.textContent }));
-                moveForwardButton.addEventListener("click", () => {
-                  void moveTimelinePhoto(day, photo, 1);
-                });
-                moveControls.append(moveBackButton, moveForwardButton);
-                item.append(moveControls);
+                item.dataset.dragId = photo.id;
+                const dragHandle = document.createElement("button");
+                dragHandle.type = "button";
+                dragHandle.className = "photo-drag-handle";
+                dragHandle.textContent = "⠿";
+                dragHandle.title = t("Sleep om de volgorde te wijzigen");
+                dragHandle.setAttribute("aria-label", t("Versleep foto {n} bij {date} om de volgorde te wijzigen", { n: photoIndex + 1, date: dateLabel.textContent }));
+                dragHandle.setAttribute("data-drag-handle", "");
+                item.append(dragHandle);
               }
             }
             if (dayEditing && (!photo.legacy || photo.author === currentUser)) {
@@ -427,21 +416,17 @@
             }
             photos.append(item);
           };
-          async function moveTimelinePhoto(day, photo, direction) {
+          async function reorderTimelinePhotos(order) {
             const nonLegacy = day.photos.filter((item) => !item.legacy);
             const legacy = day.photos.filter((item) => item.legacy);
-            const currentIndex = nonLegacy.findIndex((item) => item.id === photo.id);
-            const targetIndex = currentIndex + direction;
-            if (currentIndex === -1 || targetIndex < 0 || targetIndex >= nonLegacy.length) return;
-            [nonLegacy[currentIndex], nonLegacy[targetIndex]] = [nonLegacy[targetIndex], nonLegacy[currentIndex]];
+            const reordered = order.map((id) => nonLegacy.find((item) => item.id === id)).filter(Boolean);
+            if (reordered.length !== nonLegacy.length) return;
             const previousOrder = day.photos;
-            day.photos = [...nonLegacy, ...legacy];
-            photos.replaceChildren();
-            day.photos.forEach(appendPhotoItem);
+            day.photos = [...reordered, ...legacy];
             try {
               await apiRequest("timeline-photo-reorder", {
                 method: "POST",
-                body: JSON.stringify({ date: day.day_date, order: nonLegacy.map((item) => item.id) })
+                body: JSON.stringify({ date: day.day_date, order })
               });
             } catch (error) {
               day.photos = previousOrder;
@@ -451,6 +436,11 @@
             }
           }
           (day.photos || []).forEach(appendPhotoItem);
+          enableDragReorder(photos, {
+            onReorder: (order) => {
+              void reorderTimelinePhotos(order);
+            }
+          });
           form.append(photos);
           const flightInfo = day.day_date === "2026-12-04"
             ? { richting: "heen", heading: t("Heenvlucht Eindhoven → Yerevan"), title: t("Vluchtinformatie Eindhoven naar Yerevan") }

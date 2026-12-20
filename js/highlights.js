@@ -307,13 +307,25 @@
 
       function renderHighlightPhotoPreviews(highlight = null) {
         highlightPhotoPreview.replaceChildren();
-        (highlight?.photos || []).forEach((photo, index) => {
+        const existingPhotos = highlight?.photos || [];
+        existingPhotos.forEach((photo, index) => {
           const item = document.createElement("div");
           item.className = "timeline-photo-item";
           const image = document.createElement("img");
           image.src = timelinePhotoUrl(photo, "thumbnail");
           image.alt = t("Bestaande highlightfoto {n}", { n: index + 1 });
           item.append(image);
+          if (existingPhotos.length > 1) {
+            item.dataset.dragId = photo.id;
+            const dragHandle = document.createElement("button");
+            dragHandle.type = "button";
+            dragHandle.className = "photo-drag-handle";
+            dragHandle.textContent = "⠿";
+            dragHandle.title = t("Sleep om de volgorde te wijzigen");
+            dragHandle.setAttribute("aria-label", t("Versleep highlightfoto {n} om de volgorde te wijzigen", { n: index + 1 }));
+            dragHandle.setAttribute("data-drag-handle", "");
+            item.append(dragHandle);
+          }
           const remove = document.createElement("button");
           remove.className = "timeline-photo-delete";
           remove.type = "button";
@@ -333,6 +345,31 @@
           highlightPhotoPreview.append(item);
         });
       }
+
+      async function reorderHighlightPhotos(order) {
+        const highlight = highlights.find((item) => item.id === editingId);
+        if (!highlight) return;
+        const previousPhotos = highlight.photos;
+        const reordered = order.map((id) => previousPhotos.find((photo) => photo.id === id)).filter(Boolean);
+        if (reordered.length !== previousPhotos.length) return;
+        highlight.photos = reordered;
+        try {
+          await apiRequest("highlight-photo-reorder", {
+            method: "POST",
+            body: JSON.stringify({ highlightId: editingId, order })
+          });
+        } catch (error) {
+          highlight.photos = previousPhotos;
+          renderHighlightPhotoPreviews(highlight);
+          setSyncStatus(error.message, "error");
+        }
+      }
+
+      enableDragReorder(highlightPhotoPreview, {
+        onReorder: (order) => {
+          void reorderHighlightPhotos(order);
+        }
+      });
 
       highlightPhotoInput.addEventListener("change", () => {
         pendingHighlightPhotos.forEach((photo) => URL.revokeObjectURL(photo.localUrl));
@@ -436,6 +473,102 @@
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && mapWrap.classList.contains("is-fullscreen")) toggleMapFullscreen();
       });
+
+      const LOCATE_ICON = `<svg width="15" height="15" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="8" cy="8" r="2.4" fill="currentColor"/><path d="M8 0v3M8 13v3M0 8h3M13 8h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+      const LocateControl = L.Control.extend({
+        options: { position: "bottomright" },
+        onAdd() {
+          const container = L.DomUtil.create("div", "leaflet-bar leaflet-control");
+          const button = L.DomUtil.create("a", "leaflet-control-locate-button", container);
+          button.href = "#";
+          button.title = t("Mijn locatie tonen");
+          button.setAttribute("role", "button");
+          button.setAttribute("aria-label", t("Mijn locatie tonen"));
+          button.innerHTML = LOCATE_ICON;
+          L.DomEvent.disableClickPropagation(container);
+          L.DomEvent.on(button, "click", (event) => {
+            L.DomEvent.preventDefault(event);
+            toggleMyLocation();
+          });
+          this._button = button;
+          return container;
+        }
+      });
+      const locateControl = new LocateControl().addTo(map);
+
+      function setLocateStatus(message, isError = false) {
+        mapLocateStatus.textContent = message || "";
+        mapLocateStatus.classList.toggle("error", isError);
+      }
+
+      function stopMyLocation() {
+        if (myLocationWatchId !== null) {
+          navigator.geolocation.clearWatch(myLocationWatchId);
+          myLocationWatchId = null;
+        }
+        myLocationLayer.clearLayers();
+        myLocationFirstFix = true;
+        locateControl._button.classList.remove("active");
+        locateControl._button.title = t("Mijn locatie tonen");
+        locateControl._button.setAttribute("aria-label", locateControl._button.title);
+      }
+
+      function onLocationUpdate(position) {
+        const { latitude, longitude, accuracy } = position.coords;
+        myLocationLayer.clearLayers();
+        L.circle([latitude, longitude], {
+          radius: accuracy,
+          color: "#2f6fed",
+          weight: 1,
+          fillColor: "#2f6fed",
+          fillOpacity: 0.12,
+          interactive: false
+        }).addTo(myLocationLayer);
+        L.circleMarker([latitude, longitude], {
+          radius: 7,
+          color: "#fff",
+          weight: 2,
+          fillColor: "#2f6fed",
+          fillOpacity: 1,
+          interactive: false
+        }).addTo(myLocationLayer);
+        setLocateStatus("");
+        if (myLocationFirstFix) {
+          myLocationFirstFix = false;
+          map.flyTo([latitude, longitude], Math.max(map.getZoom(), 15));
+        }
+      }
+
+      function onLocationError(error) {
+        stopMyLocation();
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocateStatus(t("Locatietoegang geweigerd. Sta locatietoegang toe in je browser- of telefooninstellingen."), true);
+        } else if (error.code === error.TIMEOUT) {
+          setLocateStatus(t("Het ophalen van je locatie duurde te lang. Probeer het opnieuw."), true);
+        } else {
+          setLocateStatus(t("Je locatie kon niet worden bepaald."), true);
+        }
+      }
+
+      function toggleMyLocation() {
+        if (myLocationWatchId !== null) {
+          stopMyLocation();
+          return;
+        }
+        if (!("geolocation" in navigator)) {
+          setLocateStatus(t("Locatiebepaling wordt niet ondersteund door deze browser."), true);
+          return;
+        }
+        setLocateStatus(t("Je locatie wordt bepaald…"));
+        locateControl._button.classList.add("active");
+        locateControl._button.title = t("Mijn locatie verbergen");
+        locateControl._button.setAttribute("aria-label", locateControl._button.title);
+        myLocationWatchId = navigator.geolocation.watchPosition(onLocationUpdate, onLocationError, {
+          enableHighAccuracy: true,
+          maximumAge: 10000,
+          timeout: 20000
+        });
+      }
 
       sidebarToggle.addEventListener("click", () => {
         const collapsed = app.classList.toggle("sidebar-collapsed");
@@ -598,7 +731,10 @@
           .on("click", (event) => {
             L.DomEvent.stop(event);
             suppressNextMapClick = true;
-            window.setTimeout(() => { suppressNextMapClick = false; }, 0);
+            // Op touchscreens kan de map zijn eigen (vertraagde) synthetische "click" nog tot
+            // enkele honderden ms na deze tap afvuren; een reset na 0ms komt daar te vroeg voor,
+            // waardoor showElevationAt() alsnog de net geopende highlight-popup wegklikt.
+            window.setTimeout(() => { suppressNextMapClick = false; }, 350);
             map.flyTo([highlight.lat, highlight.lng], Math.max(map.getZoom(), 16));
             highlightMarkers.get(highlight.id)?.openPopup();
           });

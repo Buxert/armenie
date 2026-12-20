@@ -315,6 +315,105 @@
           : button;
       }
 
+      function enableDragReorder(container, { onReorder } = {}) {
+        let dragItem = null;
+        let pointerId = null;
+        let ghost = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        function dragItems() {
+          return Array.from(container.querySelectorAll("[data-drag-id]"));
+        }
+
+        function flip(oldRects) {
+          dragItems().forEach((item) => {
+            const oldRect = oldRects.get(item);
+            if (!oldRect) return;
+            const newRect = item.getBoundingClientRect();
+            const dx = oldRect.left - newRect.left;
+            const dy = oldRect.top - newRect.top;
+            if (!dx && !dy) return;
+            item.style.transition = "none";
+            item.style.transform = `translate(${dx}px, ${dy}px)`;
+            requestAnimationFrame(() => {
+              item.style.transition = "transform .18s ease";
+              item.style.transform = "";
+            });
+          });
+        }
+
+        function endDrag() {
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          window.removeEventListener("pointercancel", onPointerUp);
+          if (ghost) ghost.remove();
+          if (dragItem) dragItem.classList.remove("drag-placeholder");
+          dragItems().forEach((item) => {
+            item.style.transition = "";
+            item.style.transform = "";
+          });
+          ghost = null;
+          dragItem = null;
+          pointerId = null;
+        }
+
+        function onPointerMove(event) {
+          if (!dragItem || event.pointerId !== pointerId) return;
+          event.preventDefault();
+          ghost.style.left = `${event.clientX - offsetX}px`;
+          ghost.style.top = `${event.clientY - offsetY}px`;
+          const overEl = document.elementFromPoint(event.clientX, event.clientY);
+          const targetItem = overEl ? overEl.closest("[data-drag-id]") : null;
+          if (!targetItem || targetItem === dragItem || targetItem.parentElement !== dragItem.parentElement) return;
+          const items = dragItems();
+          const dragIndex = items.indexOf(dragItem);
+          const targetIndex = items.indexOf(targetItem);
+          const oldRects = new Map(items.map((item) => [item, item.getBoundingClientRect()]));
+          if (dragIndex < targetIndex) {
+            targetItem.after(dragItem);
+          } else {
+            targetItem.before(dragItem);
+          }
+          flip(oldRects);
+        }
+
+        function onPointerUp(event) {
+          if (!dragItem || event.pointerId !== pointerId) return;
+          const order = dragItems().map((item) => item.dataset.dragId);
+          endDrag();
+          if (onReorder) onReorder(order);
+        }
+
+        container.addEventListener("pointerdown", (event) => {
+          if (dragItem || (event.button !== undefined && event.button !== 0)) return;
+          const handle = event.target.closest("[data-drag-handle]");
+          if (!handle) return;
+          const item = handle.closest("[data-drag-id]");
+          if (!item) return;
+          event.preventDefault();
+          dragItem = item;
+          pointerId = event.pointerId;
+          const rect = item.getBoundingClientRect();
+          offsetX = event.clientX - rect.left;
+          offsetY = event.clientY - rect.top;
+          ghost = item.cloneNode(true);
+          ghost.className = `${item.className} drag-ghost`;
+          ghost.style.position = "fixed";
+          ghost.style.margin = "0";
+          ghost.style.left = `${rect.left}px`;
+          ghost.style.top = `${rect.top}px`;
+          ghost.style.width = `${rect.width}px`;
+          ghost.style.height = `${rect.height}px`;
+          document.body.append(ghost);
+          item.classList.add("drag-placeholder");
+          try { handle.setPointerCapture(pointerId); } catch (error) { /* onbelangrijk, drag werkt ook zonder capture */ }
+          window.addEventListener("pointermove", onPointerMove);
+          window.addEventListener("pointerup", onPointerUp);
+          window.addEventListener("pointercancel", onPointerUp);
+        });
+      }
+
       function removePhotoMarker(text, photoId) {
         return text
           .replace(new RegExp(`(?:\\r?\\n)?\\[\\[photo:${photoId}\\]\\](?:\\r?\\n)?`, "g"), "\n")

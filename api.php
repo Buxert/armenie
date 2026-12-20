@@ -39,6 +39,7 @@ function translateApiText(string $text): string
         'De kleinere voorbeeldfoto heeft een ongeldig formaat.' => 'The smaller preview photo has an invalid format.',
         'De kleinere voorbeeldfoto kon niet worden verwerkt.' => 'The smaller preview photo could not be processed.',
         'De opgegeven volgorde komt niet overeen met de foto’s van deze dag.' => 'The given order does not match the photos for this day.',
+        'De opgegeven volgorde komt niet overeen met de foto’s van deze highlight.' => 'The given order does not match the photos for this highlight.',
         'De opgemaakte planning of het dagverslag is te lang.' => 'The formatted plan or journal entry is too long.',
         'De resetlink of het nieuwe wachtwoord is ongeldig. Wachtwoorden moeten minimaal 12 tekens en maximaal 72 bytes bevatten.' => 'The reset link or the new password is invalid. Passwords must be at least 12 characters and at most 72 bytes.',
         'De titel van de dag mag maximaal 100 tekens zijn.' => "The day's title may be at most 100 characters.",
@@ -764,6 +765,13 @@ try {
                 REFERENCES highlights (id) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
+    $highlightPhotoSortOrderColumn = $pdo->query(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'highlight_photos' AND COLUMN_NAME = 'sort_order'"
+    )->fetchColumn();
+    if ((int)$highlightPhotoSortOrderColumn === 0) {
+        $pdo->exec('ALTER TABLE highlight_photos ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER created_at');
+    }
     $pdo->exec(
         'CREATE TABLE IF NOT EXISTS highlight_comments (
             id CHAR(32) NOT NULL PRIMARY KEY,
@@ -3002,7 +3010,7 @@ try {
         }
         unset($row);
         $photoRows = $pdo->query(
-            'SELECT id, highlight_id FROM highlight_photos ORDER BY created_at'
+            'SELECT id, highlight_id FROM highlight_photos ORDER BY sort_order, created_at'
         )->fetchAll();
         $highlightIndexes = [];
         foreach ($rows as $index => $row) {
@@ -3176,16 +3184,51 @@ try {
                 respond(400, ['error' => 'De voorbeeldfoto heeft een ongeldig formaat.']);
             }
         }
+        $nextSortOrder = $pdo->prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 FROM highlight_photos WHERE highlight_id = ?');
+        $nextSortOrder->execute([$highlightId]);
         $savePhoto = $pdo->prepare(
-            'INSERT INTO highlight_photos (id, highlight_id, mime_type, image_data, thumbnail_data) VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO highlight_photos (id, highlight_id, mime_type, image_data, thumbnail_data, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
         );
         $savePhoto->bindValue(1, $photoId);
         $savePhoto->bindValue(2, $highlightId);
         $savePhoto->bindValue(3, $imageInfo['mime']);
         $savePhoto->bindValue(4, $imageData, PDO::PARAM_LOB);
         $savePhoto->bindValue(5, $thumbnailData, $thumbnailData === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
+        $savePhoto->bindValue(6, (int)$nextSortOrder->fetchColumn(), PDO::PARAM_INT);
         $savePhoto->execute();
         respond(201, ['id' => $photoId]);
+    }
+
+    if ($action === 'highlight-photo-reorder' && $method === 'POST') {
+        requireCsrfToken();
+        $input = requestData();
+        $highlightId = $input['highlightId'] ?? '';
+        $order = $input['order'] ?? null;
+        if (!is_string($highlightId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $highlightId)) {
+            respond(400, ['error' => 'Ongeldige highlight-ID.']);
+        }
+        if (!is_array($order) || count($order) === 0) {
+            respond(400, ['error' => 'Ongeldige foto-volgorde.']);
+        }
+        foreach ($order as $photoId) {
+            if (!is_string($photoId) || !preg_match('/^[a-f0-9]{32}$/', $photoId)) {
+                respond(400, ['error' => 'Ongeldige foto-volgorde.']);
+            }
+        }
+        if (count($order) !== count(array_unique($order))) {
+            respond(400, ['error' => 'Ongeldige foto-volgorde.']);
+        }
+        $existingIds = $pdo->prepare('SELECT id FROM highlight_photos WHERE highlight_id = ?');
+        $existingIds->execute([$highlightId]);
+        $existingIdList = $existingIds->fetchAll(PDO::FETCH_COLUMN);
+        if (array_diff($existingIdList, $order) !== [] || array_diff($order, $existingIdList) !== []) {
+            respond(400, ['error' => 'De opgegeven volgorde komt niet overeen met de foto’s van deze highlight.']);
+        }
+        $updateOrder = $pdo->prepare('UPDATE highlight_photos SET sort_order = ? WHERE id = ? AND highlight_id = ?');
+        foreach ($order as $index => $photoId) {
+            $updateOrder->execute([$index, $photoId, $highlightId]);
+        }
+        respond(200, ['saved' => true]);
     }
 
     if ($action === 'highlight-photo-delete' && $method === 'POST') {
